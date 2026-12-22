@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "revision": "1.0.2",
+  "revision": "1.0.3",
   "files": {
     "runtime.js": {
-      "sha256": "623a763b81c950fe8f4fb52233a618c2bba8d4a08b9ad77e4788d4fe4a1379a4",
-      "bytes": 30842
+      "sha256": "756879fef3df4715de60ff0d115b59d85e007d8f0c97d76d94cde8024ae38cb9",
+      "bytes": 30833
     },
     "dict.json": {
-      "sha256": "3ea1bf8ad5c65aa9b5daef44fec035700d5586254d086509c9c9bce964ba55b3",
-      "bytes": 2990233
+      "sha256": "039dd86c0bfd0401d2b3dc57c8115d9d9a2be72bdf0e6e3de776b9e5617a34fa",
+      "bytes": 2995450
     }
   }
 }

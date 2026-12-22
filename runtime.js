@@ -34,11 +34,11 @@
     [/^entre na sala [^0-9]*(\d.*)$/, '加入房間 · $1'],
     // 動態數字長說明：整句 key 會因等級數字不同對不到，改句型捕捉
     [/^Once a day per character, from level (\d+)\. There are 4 acts \(Fire, Ice, Wind and Earth\): the horde comes in through the gates, the judges on the towers cast spells on the floor and each act's champion steps into the arena\. At the end, Fenrir leaps from the royal box\. Run from the red floor: it fills up and strikes\. You need base level (\d+) \(you're at (\d+)\)\.$/,
-      '每名角色每天一次，$1 級起。共有 4 幕（火、冰、風、地）：怪潮從大門湧入，塔上的裁判在地板上施放法術，每一幕的冠軍會走進競技場。最後，芬里爾從皇家包廂躍出。快離開紅色地板：它會蓄滿並發動攻擊。你需要 Base 等級 $2（你目前是 $3）。'],
-    [/^Once a day per 角色, from 等級 (\d+)\. 有 4 幕 \(火、冰, 風 and 地\): 該 horde comes in through the 大門[,，] (?:the )?裁判 在塔上施放 地板上的法術 and 每個 act's champion steps into the arena\. 在 end, 芬里爾從皇家包廂躍出\. Run 來自 red floor: it fills up and strikes\. 你需要 基礎等級 (\d+) \(you're at (\d+)\)\.$/,
-      '每名角色每天一次，$1 級起。共有 4 幕（火、冰、風、地）：怪潮從大門湧入，塔上的裁判在地板上施放法術，每一幕的冠軍會走進競技場。最後，芬里爾從皇家包廂躍出。快離開紅色地板：它會蓄滿並發動攻擊。你需要 Base 等級 $2（你目前是 $3）。'],
+      '每名角色每天一次，$1 級起。共有 4 幕（火、冰、風、地）：怪潮從大門湧入，塔上的裁判在地板上施放法術，每一幕的冠軍會走進競技場。最後，潘利爾從皇家包廂躍出。快離開紅色地板：它會蓄滿並發動攻擊。你需要 Base 等級 $2（你目前是 $3）。'],
+    [/^Once a day per 角色, from 等級 (\d+)\. 有 4 幕 \(火、冰, 風 and 地\): 該 horde comes in through the 大門[,，] (?:the )?裁判 在塔上施放 地板上的法術 and 每個 act's champion steps into the arena\. 在 end, 潘利爾從皇家包廂躍出\. Run 來自 red floor: it fills up and strikes\. 你需要 基礎等級 (\d+) \(you're at (\d+)\)\.$/,
+      '每名角色每天一次，$1 級起。共有 4 幕（火、冰、風、地）：怪潮從大門湧入，塔上的裁判在地板上施放法術，每一幕的冠軍會走進競技場。最後，潘利爾從皇家包廂躍出。快離開紅色地板：它會蓄滿並發動攻擊。你需要 Base 等級 $2（你目前是 $3）。'],
     [/^Uma vez por dia em cada personagem, a partir do nível (\d+)\. São 4 atos \(Fogo, Gelo, Vento e Terra\): a horda entra pelas portas, os juízes das torres lançam feitiços no chão e o campeão de cada ato desce na arena\. No fim, a Fenrir salta do camarote\. Fuja do chão vermelho: ele enche e cai\.(?: Você precisa do nível de base (\d+) \(está no (\d+)\)\.)?$/,
-      '每個角色每天一次，Base 等級 $1 起。共有 4 幕（火、冰、風與地）：怪物群從門口湧入，塔上的裁判在地面施放法術，每幕的冠軍會降臨競技場。最後，芬里爾會從貴賓席躍下。躲開紅色地面：它會填滿後落下。'],
+      '每個角色每天一次，Base 等級 $1 起。共有 4 幕（火、冰、風與地）：怪物群從門口湧入，塔上的裁判在地面施放法術，每幕的冠軍會降臨競技場。最後，潘利爾會從貴賓席躍下。躲開紅色地面：它會填滿後落下。'],
     [/^Once a day per character, from level (\d+)\. At the bottom of the Nest waits the Skeletal Detardeurus, which can drop one of the 6 unique weapons\. You need base level (\d+) \(you're at (\d+)\)\.$/,
       '每名角色每日一次，$1 級起。巢穴深處等著骷髏迪塔勒，可以掉落 6 把獨特武器之一。你需要 Base 等級 $2（你目前 $3 級）。'],
     [/^You need base level (\d+) \(you're at (\d+)\)\.?$/, '你需要 Base 等級 $1（你目前是 $2）。'],
@@ -85,25 +85,25 @@
         .replace(/Fogueira de São João/g, '聖約翰篝火')
         .replace(/Chapéu de Vanilmirth/g, '巴尼米爾特帽子')
         .replace(/Vanilmirth 帽子/g, '巴尼米爾特帽子')
-        .replace(/Carta Drainliar/g, '嗜血蝙蝠卡片')
-        .replace(/Drainliar 卡片/g, '嗜血蝙蝠卡片')
-        .replace(/Carta Munak/g, '木乃伊卡片')
-        .replace(/Munak 卡片/g, '木乃伊卡片')
+        .replace(/Carta Drainliar/g, '紅蝙蝠卡片')
+        .replace(/Drainliar 卡片/g, '紅蝙蝠卡片')
+        .replace(/Carta Munak/g, '殭屍卡片')
+        .replace(/Munak 卡片/g, '殭屍卡片')
         .replace(/Campos de Prontera/g, '普隆德拉原野')
         .replace(/Caverna de Payon/g, '斐揚洞窟')
         .replace(/Vulcão de Thor/g, '托爾火山')
-        .replace(/Ombreira/g, '肩甲')
-        .replace(/Rosário/g, '玫瑰念珠')
+        .replace(/Ombreira/g, '護肩甲')
+        .replace(/Rosário/g, '幸運珠鏈')
         .replace(/Chapéu de (\S+)/g, '$1 帽子')
         .replace(/Carta Rabo-de-Verme/g, '蟲尾卡片')
-        .replace(/Carta Ferus Verde/g, '綠色飛龍卡片')
-        .replace(/綠色 Ferus 卡片/g, '綠色飛龍卡片')
+        .replace(/Carta Ferus Verde/g, '綠貝勒斯卡片')
+        .replace(/綠色 Ferus 卡片/g, '綠貝勒斯卡片')
         .replace(/Luvas de Orleans/g, '奧爾良手套')
         .replace(/Floresta do Pé Grande/g, '大腳熊森林')
         .replace(/Núcleo de Juperos/g, '朱佩羅斯核心')
-        .replace(/Carta Poporing/g, '毒波利卡片')
+        .replace(/Carta Poporing/g, '波波利卡片')
         .replace(/Broquel de Pedra/g, '石製圓盾')
-        .replace(/Alma do Minotauro/g, '牛頭怪之魂')
+        .replace(/Alma do Minotauro/g, '米洛斯之魂')
         .replace(/Carta (\S+) Verde/g, '綠色 $1 卡片')
         .replace(/Carta (\S+)/g, '$1 卡片')
         .replace(/\[Rara\]/g, '[稀有]')
