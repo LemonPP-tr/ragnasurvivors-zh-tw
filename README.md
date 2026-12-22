@@ -1,0 +1,26 @@
+# Ragna Survivors 繁體中文翻譯
+
+RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁體中文翻譯，以油猴（Tampermonkey）userscript 套用。
+
+## 安裝
+
+1. 安裝 [Tampermonkey](https://www.tampermonkey.net/)
+2. 點這個連結，Tampermonkey 會跳出安裝畫面：https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
+3. 進入遊戲即自動顯示繁體中文，之後更新會自動同步
+
+## 翻譯原則
+
+- 譯名以 RO 台版慣用譯名優先（例：普隆德拉、斐揚、夢羅克、波利、劍士、狂擊）
+- 其次參考 [rAthenaCN](https://github.com/rAthenaCN/rAthenaCN) 的譯名，簡體一律轉繁體
+- 遊戲本身已有 PT / EN / ES 語言系統，長期目標是請開發者加入 zh-TW 語言檔
+
+## 狀態
+
+- v0.9.0：字典共 23,185 條，涵蓋介面、NPC、職業、技能、怪物、道具、卡片、寵物（含寵物效果）、地圖、wiki 文章與說明文字。腳本改為短載入器（79 行），每次開啟遊戲從本 repo 抓取 `runtime.js` 與 `dict.json`（SHA-256 驗證，失敗時用本地快取），更新翻譯不需重裝腳本，重新整理遊戲即生效
+- 已知缺口：少數冷門怪物譯名為音譯，待遊戲內校正；跨批譯名可能有少數不一致
+- 腳本內建未翻譯字串收集：遊戲左下角「下載未翻譯清單」按鈕可匯出新出現的動態文字，補譯後更新字典
+- `dict.json` 為合併後的翻譯字典，`manifest.json` 為載入器驗證用清單
+
+## 說明
+
+本專案為玩家自製翻譯，與遊戲開發者及 Gravity 無關。遊戲文字版權屬原開發者；公開散布前建議先取得開發者同意。

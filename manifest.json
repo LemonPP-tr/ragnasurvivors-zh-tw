@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "revision": "0.9.0",
+  "files": {
+    "runtime.js": {
+      "sha256": "4a6efbace097143a0a1e578d9f169e34c1ec1797514ba5d4d0e4a571b65af10d",
+      "bytes": 10017
+    },
+    "dict.json": {
+      "sha256": "17c6dd4cf5b7309bef0ac0b67ac6fc99ab78c514e6ac02cedabd1f9c4ccfeb25",
+      "bytes": 2001008
+    }
+  }
+}
