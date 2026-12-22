@@ -31,7 +31,59 @@
     [/^你 tem (\d+)$/, '你有 $1'],
     [/^你 tem (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你有 $1 · 自等級 $2 起掉落（階段 $3+）'],
     [/^(?:Você|你) foi para o canal (\d+)\.$/, '你已前往頻道 $1。'],
-    [/^entre na sala · (.+)$/, '加入房間 · $1'],
+    [/^entre na sala [^0-9]*(\d.*)$/, '加入房間 · $1'],
+    // 動態數字長說明：整句 key 會因等級數字不同對不到，改句型捕捉
+    [/^Once a day per character, from level (\d+)\. There are 4 acts \(Fire, Ice, Wind and Earth\): the horde comes in through the gates, the judges on the towers cast spells on the floor and each act's champion steps into the arena\. At the end, Fenrir leaps from the royal box\. Run from the red floor: it fills up and strikes\. You need base level (\d+) \(you're at (\d+)\)\.$/,
+      '每名角色每天一次，$1 級起。共有 4 幕（火、冰、風、地）：怪潮從大門湧入，塔上的裁判在地板上施放法術，每一幕的冠軍會走進競技場。最後，芬里爾從皇家包廂躍出。快離開紅色地板：它會蓄滿並發動攻擊。你需要 Base 等級 $2（你目前是 $3）。'],
+    [/^Once a day per 角色, from 等級 (\d+)\. 有 4 幕 \(火、冰, 風 and 地\): 該 horde comes in through the 大門[,，] (?:the )?裁判 在塔上施放 地板上的法術 and 每個 act's champion steps into the arena\. 在 end, 芬里爾從皇家包廂躍出\. Run 來自 red floor: it fills up and strikes\. 你需要 基礎等級 (\d+) \(you're at (\d+)\)\.$/,
+      '每名角色每天一次，$1 級起。共有 4 幕（火、冰、風、地）：怪潮從大門湧入，塔上的裁判在地板上施放法術，每一幕的冠軍會走進競技場。最後，芬里爾從皇家包廂躍出。快離開紅色地板：它會蓄滿並發動攻擊。你需要 Base 等級 $2（你目前是 $3）。'],
+    [/^Uma vez por dia em cada personagem, a partir do nível (\d+)\. São 4 atos \(Fogo, Gelo, Vento e Terra\): a horda entra pelas portas, os juízes das torres lançam feitiços no chão e o campeão de cada ato desce na arena\. No fim, a Fenrir salta do camarote\. Fuja do chão vermelho: ele enche e cai\.(?: Você precisa do nível de base (\d+) \(está no (\d+)\)\.)?$/,
+      '每個角色每天一次，Base 等級 $1 起。共有 4 幕（火、冰、風與地）：怪物群從門口湧入，塔上的裁判在地面施放法術，每幕的冠軍會降臨競技場。最後，芬里爾會從貴賓席躍下。躲開紅色地面：它會填滿後落下。'],
+    [/^Once a day per character, from level (\d+)\. At the bottom of the Nest waits the Skeletal Detardeurus, which can drop one of the 6 unique weapons\. You need base level (\d+) \(you're at (\d+)\)\.$/,
+      '每名角色每日一次，$1 級起。巢穴深處等著骷髏迪塔勒，可以掉落 6 把獨特武器之一。你需要 Base 等級 $2（你目前 $3 級）。'],
+    [/^You need base level (\d+) \(you're at (\d+)\)\.?$/, '你需要 Base 等級 $1（你目前是 $2）。'],
+    [/^Você precisa do nível de base (\d+) \(está no (\d+)\)\.?$/, '你需要 Base 等級 $1（你目前是 $2）。'],
+    [/^Base level (\d+) or higher \(you: (\d+)\)$/, 'Base 等級 $1 以上（你目前：$2）'],
+    [/^(\d+) jogadores têm$/, '$1 位玩家擁有'],
+    [/^1 jogador tem$/, '1 位玩家擁有'],
+    [/^(?:Pass|通行證) Lv\. (\d+) · (\d+) levels? to go ?·?$/, '通行證 Lv. $1 · 還差 $2 級 ·'],
+    [/^(?:Pass|通行證) Lv\. (\d+) · Reached · requires an (?:active pass|啟用中 通行證)$/, '通行證 Lv. $1 · 已達成 · 需要啟用中的通行證'],
+    [/^Every 5 days another 5 looks from the list of (\d+) come in$/, '每 5 天再從 $1 款外觀清單中輪入 5 款'],
+    [/^· closes in (\d+) h (\d+) min$/, '· 還剩 $1 小時 $2 分鐘結束'],
+    [/^· closes in (\d+) min$/, '· 還剩 $1 分鐘結束'],
+    [/^of (\d+) medals$/, '共 $1 枚獎牌'],
+    [/^(Swordman|Mage|Archer|Acolyte|Merchant|Thief|Knight|Crusader|Wizard|Sage|Hunter|Bard|Dancer|Priest|Monk|Blacksmith|Alchemist|Assassin|Rogue|Super Novice|Ninja|Gunslinger|Taekwon|Occultist|Necromancer) · Base (\d+) · Job (\d+)$/,
+      (m, cls, b, j) => ({ Swordman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' }[cls] || cls) + ' · Base ' + b + ' · Job ' + j],
+    [/^\[Evento\] ⚡ Double XP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
+      '[活動] ⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+    [/^\[Evento\] ⚡ 雙倍 EXP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
+      '[活動] ⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+    [/^⚡ (?:Double|雙倍) XP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
+      '⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+    [/^\[Evento\] 🎟 Grande Rifa: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da Sorte em Prontera\.$/,
+      '[活動] 🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
+    [/^\[Evento\] 🎟 大抽獎: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da 運氣 em 普隆德拉\.$/,
+      '[活動] 🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
+    [/^🎟 Grand Raffle: the draw is in (\d+) min! (\d+) tickets sold\. Talk to the Lucky Raffle Lady in Prontera\.$/,
+      '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
+    [/^🎟 Grande Rifa: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da Sorte em Prontera\.$/,
+      '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
+    // 玩家獲得道具公告：名字保留，道具/地點做已知詞彙替換
+    [/^(\S+) conseguiu (.+) em (.+)!$/, (m, who, item, place) => {
+      const fix = (s) => s
+        .replace(/Vulcão Corrompido de Thor/g, '腐化托爾火山')
+        .replace(/Campos Corrompidos de Niflheim/g, '腐化尼夫菲姆原野')
+        .replace(/Campos de Niflheim/g, '尼夫菲姆原野')
+        .replace(/Atlas do Cristal/g, '水晶地圖集')
+        .replace(/地圖集 do Cristal/g, '水晶地圖集')
+        .replace(/Torre sem Fim/g, '無限塔')
+        .replace(/塔 sem Fim/g, '無限塔')
+        .replace(/Ampulheta de Morroc/g, '夢羅克沙漏')
+        .replace(/Carta (\S+)/g, '$1 卡片')
+        .replace(/\[Rara\]/g, '[稀有]')
+        .replace(/\[Lendário\]/g, '[傳說級]');
+      return who + ' 在' + fix(place) + '獲得了' + fix(item) + '！';
+    }],
     [/^(\d+) of (\d+) tickets sold$/, '已售出 $1 / $2 張票券'],
     [/^(\d+) de (\d+) (?:tickets|bilhetes|boletos) vendidos?$/, '已售出 $1 / $2 張票券'],
     [/^(\d+) listings · (?:página|page) (\d+) (?:de|of) (\d+)$/, '$1 件上架商品 · 第 $2 / $3 頁'],
@@ -76,6 +128,7 @@
   const SUBSTRING_INDEX = new Map();
   for (const k of Object.keys(DICT)) {
     if (k.length < 4 || k.length > 60) continue;
+    if (/\{\d+\}/.test(k)) continue; // 數字範本條目不做子字串替換
     const first = (k.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/) || [])[0];
     if (!first) continue;
     if (!SUBSTRING_INDEX.has(first)) SUBSTRING_INDEX.set(first, []);
@@ -116,9 +169,24 @@
     if (/^[\d\s.,:%+\-/()×x]+$/i.test(s)) return false; // 純數值
     if (/^[A-Za-z0-9_]{2,20}:\s/.test(s)) return false; // 聊天前綴樣式 Name: ...
     if (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && /[0-9_]/.test(s)) return false; // 玩家名字樣式
-    // 已大多是中文、只剩一兩個外文詞（多半專有名詞）就不機翻，避免整句被機翻改掉
-    if (/[\u4e00-\u9fff]/.test(s) && (s.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length < 2) return false;
-    return true;
+    // 中英混雜判定：數外文詞（排除遊戲慣用縮寫/專名），
+    // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
+    // 只剩 1 個外文詞多半是專有名詞，不機翻，避免整句被機翻改掉；
+    // 2-3 個時看外文字母是否多於中文字數，多才機翻。
+    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO']);
+    const foreign = (s.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).filter((w) => !KEPT.has(w));
+    if (!foreign.length) return false;
+    if (!/[\u4e00-\u9fff]/.test(s)) return true;
+    if (foreign.length >= 4) return true;
+    if (foreign.length < 2) return false;
+    const foreignLetters = foreign.join('').length;
+    const cjk = (s.match(/[\u4e00-\u9fff]/g) || []).length;
+    return foreignLetters > cjk;
+  }
+
+  // 字串是否仍殘留值得機翻的外文（子字串替換後檢查用）
+  function hasForeignResidue(s) {
+    return mtEligible(s);
   }
 
   function mtDailyCount() {
@@ -227,6 +295,32 @@
     return null;
   }
 
+  // 數字正規化範本比對（通用解法）：含動態數字（等級/數量/百分比/時間/千分位）
+  // 的長說明，整句 key 會因數字不同對不到。查字典前把數字抽換成 {0}{1}…
+  // 佔位符，用範本 key 查字典（dict.json 同時存範本條目），命中後把原數字
+  // 依佔位符編號填回譯文（譯文數字順序不同也正確；重複數字各佔一個編號）。
+  // 範本對不到或填回失敗就退回原流程（子字串/機翻）。
+  const NUM_RE = /\d+:\d{2}(?::\d{2})?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\d+/g;
+  function normalizeNumbers(s) {
+    const nums = [];
+    const template = s.replace(NUM_RE, (m) => '{' + (nums.push(m) - 1) + '}');
+    return { template, nums };
+  }
+  function templateLookup(trimmed) {
+    if (!/\d/.test(trimmed) || trimmed.length < 25) return null;
+    const { template, nums } = normalizeNumbers(trimmed);
+    if (!nums.length || template === trimmed) return null;
+    const hit = DICT[template];
+    if (typeof hit !== 'string') return null;
+    let ok = true;
+    const filled = hit.replace(/\{(\d+)\}/g, (m, i) => {
+      const n = nums[Number(i)];
+      if (n === undefined) { ok = false; return m; }
+      return n;
+    });
+    return ok ? filled : null;
+  }
+
   const TRANSLATE_CACHE = new Map();
   function translate(text) {
     if (typeof text !== 'string' || !text) return text;
@@ -240,8 +334,13 @@
   function translateUncached(text) {
     const trimmed = text.trim();
     if (DICT[trimmed]) return text.replace(trimmed, () => DICT[trimmed]);
+    const tmpl = templateLookup(trimmed);
+    if (tmpl) return text.replace(trimmed, () => tmpl);
     for (const [re, rep] of PATTERNS) {
-      if (re.test(trimmed)) return text.replace(trimmed, trimmed.replace(re, rep));
+      if (re.test(trimmed)) {
+        const done = trimmed.replace(re, rep);
+        return text.replace(trimmed, () => done);
+      }
     }
     const words = new Set(text.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/g) || []);
     const candidates = [];
@@ -262,9 +361,11 @@
     if (out !== text) {
       if (/[A-Za-zÀ-ÿ]{3,}/.test(out)) {
         collectMissing(trimmed);
-        // 半翻譯殘留外文：機翻整句當備援（字典補上後自動取代）
-        const mt = mtFallback(trimmed);
-        if (mt) return text.replace(trimmed, () => mt);
+        // 半翻譯殘留大量外文（≥4 詞或外文字母多於中文）：機翻原文整句當備援
+        if (hasForeignResidue(out)) {
+          const mt = mtFallback(trimmed);
+          if (mt) return text.replace(trimmed, () => mt);
+        }
       }
       return out;
     }
