@@ -1,5 +1,7 @@
 // Ragna Survivors 繁體中文翻譯 runtime（由載入器注入，字典來自 dict.json）
-// 譯名原則：RO 台版慣用譯名優先，其次 rAthenaCN 譯名簡轉繁
+// 譯名原則：RO 台版慣用譯名優先，其次 rAthenaCN 譯名簡轉繁；
+// 非 RO 名詞用遊戲既有譯法與台灣 MMO/倖存者玩家慣用語。
+// 優先序：字典 > 句型 > 子字串 > 機翻備援（Google 翻譯，經載入器 GM 通道）。
 (function () {
   'use strict';
   const DICT = window.__ragnaZhTwDict || {};
@@ -29,6 +31,15 @@
     [/^你 tem (\d+)$/, '你有 $1'],
     [/^你 tem (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你有 $1 · 自等級 $2 起掉落（階段 $3+）'],
     [/^(?:Você|你) foi para o canal (\d+)\.$/, '你已前往頻道 $1。'],
+    [/^entre na sala · (.+)$/, '加入房間 · $1'],
+    [/^(\d+) of (\d+) tickets sold$/, '已售出 $1 / $2 張票券'],
+    [/^(\d+) de (\d+) (?:tickets|bilhetes|boletos) vendidos?$/, '已售出 $1 / $2 張票券'],
+    [/^(\d+) listings · (?:página|page) (\d+) (?:de|of) (\d+)$/, '$1 件上架商品 · 第 $2 / $3 頁'],
+    [/^(\d+) streamers? now$/, '目前 $1 位實況主'],
+    [/^(\d+) slots · ★ = (?:Saved|已保留)$/, '$1 個欄位 · ★ = 已保留'],
+    [/^(\d+) (?:天|days?) VIP$/, '$1 天 VIP'],
+    [/^([\d.,]+) Ragna Points$/, '$1 Ragna 點數'],
+    [/^([\d.,]+) Ragna Points（僅限使用 Pix 付款）$/, '$1 Ragna 點數（僅限使用 Pix 付款）'],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
@@ -75,6 +86,147 @@
   }
   for (const rules of SUBSTRING_INDEX.values()) rules.sort((a, b) => b[2] - a[2]);
 
+  // 機翻備援（最後手段）：字典/句型/子字串都沒處理乾淨的外文字串，
+  // 排隊經載入器的 GM_xmlhttpRequest 通道送 Google 翻譯（sl=auto&tl=zh-TW），
+  // 結果快取在 localStorage。字典永遠優先：之後字典補上正式翻譯，
+  // translateUncached 會先命中字典，機翻快取自動被取代。
+  // 不機翻：玩家名字樣式、聊天前綴、ID/路徑/URL/email、純數值、過長字串。
+  const MT_CACHE_KEY = 'zhTwMtCache';
+  const MT_DAILY_KEY = 'zhTwMtDaily';
+  const MT_DAILY_MAX = 800; // 每日機翻字串上限，避免濫用非官方端點
+  const MT_SESSION_MAX = 500;
+  let mtCache = {};
+  try { mtCache = JSON.parse(localStorage.getItem(MT_CACHE_KEY) || '{}') || {}; } catch (e) { mtCache = {}; }
+  const mtPending = new Set();
+  const mtQueue = [];
+  const mtRequests = new Map();
+  let mtTimer = null;
+  let mtReqId = 0;
+  let mtSessionCount = 0;
+  let mtSaveTimer = null;
+  let mtDomTimer = null;
+
+  function mtEligible(s) {
+    if (s.length < 3 || s.length > 500) return false;
+    if (!/[A-Za-zÀ-ÿ]{3,}/.test(s)) return false;
+    if (/https?:\/\/|www\.|@/.test(s)) return false; // URL / email
+    if (/\.(png|jpg|jpeg|gif|webp|mp3|ogg|wav|json|js|css|woff2?)$/i.test(s)) return false;
+    if (/^[a-z0-9]+([_-][a-z0-9]+)+$/i.test(s)) return false; // id / key
+    if (/^[A-Za-z0-9+/=]{40,}$/.test(s)) return false; // base64
+    if (/^[\d\s.,:%+\-/()×x]+$/i.test(s)) return false; // 純數值
+    if (/^[A-Za-z0-9_]{2,20}:\s/.test(s)) return false; // 聊天前綴樣式 Name: ...
+    if (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && /[0-9_]/.test(s)) return false; // 玩家名字樣式
+    // 已大多是中文、只剩一兩個外文詞（多半專有名詞）就不機翻，避免整句被機翻改掉
+    if (/[\u4e00-\u9fff]/.test(s) && (s.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length < 2) return false;
+    return true;
+  }
+
+  function mtDailyCount() {
+    try {
+      const d = JSON.parse(localStorage.getItem(MT_DAILY_KEY) || '{}');
+      const today = new Date().toISOString().slice(0, 10);
+      return d.date === today ? (d.count || 0) : 0;
+    } catch (e) { return 0; }
+  }
+  function mtDailyAdd(n) {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      localStorage.setItem(MT_DAILY_KEY, JSON.stringify({ date: today, count: mtDailyCount() + n }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function mtSaveCache() {
+    clearTimeout(mtSaveTimer);
+    mtSaveTimer = setTimeout(() => {
+      try {
+        const keys = Object.keys(mtCache);
+        if (keys.length > 3000) {
+          const trimmed = {};
+          keys.slice(-3000).forEach((k) => { trimmed[k] = mtCache[k]; });
+          mtCache = trimmed;
+        }
+        localStorage.setItem(MT_CACHE_KEY, JSON.stringify(mtCache));
+      } catch (e) {
+        // 超出配額就砍半再試一次，失敗也不影響遊戲
+        try {
+          const keys = Object.keys(mtCache);
+          const trimmed = {};
+          keys.slice(-Math.floor(keys.length / 2)).forEach((k) => { trimmed[k] = mtCache[k]; });
+          mtCache = trimmed;
+          localStorage.setItem(MT_CACHE_KEY, JSON.stringify(mtCache));
+        } catch (e2) { /* ignore */ }
+      }
+    }, 1000);
+  }
+
+  function mtEnqueue(s) {
+    if (mtCache[s] || mtPending.has(s)) return;
+    if (mtSessionCount >= MT_SESSION_MAX) return;
+    if (mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
+    mtPending.add(s);
+    mtQueue.push(s);
+    clearTimeout(mtTimer);
+    mtTimer = setTimeout(mtFlush, 600); // 收集一小批再送，節流
+  }
+
+  function mtFlush() {
+    if (!mtQueue.length) return;
+    const batch = mtQueue.splice(0, 20);
+    mtSessionCount += batch.length;
+    mtDailyAdd(batch.length);
+    const id = ++mtReqId;
+    mtRequests.set(id, batch);
+    setTimeout(() => { // 載入器沒回應就放棄這批，維持原文
+      if (mtRequests.delete(id)) batch.forEach((s) => mtPending.delete(s));
+    }, 20000);
+    try {
+      document.dispatchEvent(new CustomEvent('ragna-zhtw-mt-request', {
+        detail: JSON.stringify({ id, texts: batch }),
+      }));
+    } catch (e) {
+      mtRequests.delete(id);
+      batch.forEach((s) => mtPending.delete(s));
+    }
+    if (mtQueue.length) {
+      clearTimeout(mtTimer);
+      mtTimer = setTimeout(mtFlush, 800);
+    }
+  }
+
+  document.addEventListener('ragna-zhtw-mt-response', (e) => {
+    let payload;
+    try { payload = JSON.parse(e.detail); } catch (err) { return; }
+    const batch = mtRequests.get(payload.id);
+    if (!batch) return;
+    mtRequests.delete(payload.id);
+    let changed = false;
+    batch.forEach((s, i) => {
+      mtPending.delete(s);
+      const r = payload.results && payload.results[i];
+      if (typeof r === 'string' && r && r !== s && /[\u4e00-\u9fff]/.test(r)) {
+        mtCache[s] = r;
+        changed = true;
+      }
+    });
+    if (!changed) return;
+    mtSaveCache();
+    // 清掉相關的翻譯快取，讓畫面文字重新套用機翻結果
+    for (const key of [...TRANSLATE_CACHE.keys()]) {
+      if (mtCache[key.trim()]) TRANSLATE_CACHE.delete(key);
+    }
+    clearTimeout(mtDomTimer);
+    mtDomTimer = setTimeout(() => {
+      if (document.body) translateNode(document.body);
+    }, 300);
+  });
+
+  // 回傳機翻快取或排入佇列；null 表示目前沒有機翻可用（先顯示原文/半翻譯）
+  function mtFallback(trimmed) {
+    if (mtCache[trimmed]) return mtCache[trimmed];
+    if (mtEligible(trimmed)) mtEnqueue(trimmed);
+    return null;
+  }
+
   const TRANSLATE_CACHE = new Map();
   function translate(text) {
     if (typeof text !== 'string' || !text) return text;
@@ -108,10 +260,17 @@
     }
     out = out.replace(/\uE000(\d+)\uE001/g, (m, i) => placeholders[Number(i)]);
     if (out !== text) {
-      if (/[A-Za-zÀ-ÿ]{3,}/.test(out)) collectMissing(trimmed);
+      if (/[A-Za-zÀ-ÿ]{3,}/.test(out)) {
+        collectMissing(trimmed);
+        // 半翻譯殘留外文：機翻整句當備援（字典補上後自動取代）
+        const mt = mtFallback(trimmed);
+        if (mt) return text.replace(trimmed, () => mt);
+      }
       return out;
     }
     collectMissing(trimmed);
+    const mt = mtFallback(trimmed);
+    if (mt) return text.replace(trimmed, () => mt);
     return text;
   }
 
