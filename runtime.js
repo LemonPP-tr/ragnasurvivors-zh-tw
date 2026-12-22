@@ -79,6 +79,19 @@
         .replace(/Torre sem Fim/g, '無限塔')
         .replace(/塔 sem Fim/g, '無限塔')
         .replace(/Ampulheta de Morroc/g, '夢羅克沙漏')
+        .replace(/Floresta de Payon/g, '斐揚森林')
+        .replace(/Templo de Odin/g, '奧丁神殿')
+        .replace(/Abismo Corrompido/g, '腐化深淵')
+        .replace(/Carta Rabo-de-Verme/g, '蟲尾卡片')
+        .replace(/Carta Ferus Verde/g, '綠色飛龍卡片')
+        .replace(/綠色 Ferus 卡片/g, '綠色飛龍卡片')
+        .replace(/Luvas de Orleans/g, '奧爾良手套')
+        .replace(/Floresta do Pé Grande/g, '大腳熊森林')
+        .replace(/Núcleo de Juperos/g, '朱佩羅斯核心')
+        .replace(/Carta Poporing/g, '毒波利卡片')
+        .replace(/Broquel de Pedra/g, '石製圓盾')
+        .replace(/Alma do Minotauro/g, '牛頭怪之魂')
+        .replace(/Carta (\S+) Verde/g, '綠色 $1 卡片')
         .replace(/Carta (\S+)/g, '$1 卡片')
         .replace(/\[Rara\]/g, '[稀有]')
         .replace(/\[Lendário\]/g, '[傳說級]');
@@ -92,6 +105,14 @@
     [/^(\d+) (?:天|days?) VIP$/, '$1 天 VIP'],
     [/^([\d.,]+) Ragna Points$/, '$1 Ragna 點數'],
     [/^([\d.,]+) Ragna Points（僅限使用 Pix 付款）$/, '$1 Ragna 點數（僅限使用 Pix 付款）'],
+    [/^(\d+) hits$/, '$1 次命中'],
+    [/^(\d+) people (?:online|線上) in game now \(all (?:channels|頻道)\)$/, '目前遊戲內有 $1 人在線（所有頻道）'],
+    [/^See (.+)'s 個人檔案$/, '查看 $1 的個人檔案'],
+    [/^(?:Buy ticket|Buy 票券) \(([\d.,]+) z\)$/, '購買票券（$1 z）'],
+    [/^Novas missões em (\d+) h (\d+) min$/, '新任務將於 $1 小時 $2 分鐘後刷新'],
+    [/^My account \((.+)\)$/, '我的帳號（$1）'],
+    [/^Base 經驗值: ([\d,]+) \/ ([\d,]+)$/, 'Base 經驗值：$1 / $2'],
+    [/^通行證 Lv\. (\d+) · (\d+) levels? to go ?·?$/, '通行證 Lv. $1 · 還差 $2 級 ·'],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
