@@ -95,6 +95,11 @@
         .replace(/Ombreira/g, '護肩甲')
         .replace(/Rosário/g, '幸運珠鏈')
         .replace(/Chapéu de (\S+)/g, '$1 帽子')
+        .replace(/Carta Serial Killer/g, '連環殺手卡片')
+        .replace(/Serial 卡片 Killer/g, '連環殺手卡片')
+        .replace(/Guitarra Frenética/g, '狂熱吉他')
+        .replace(/Chapéu da Flor do Luar/g, '月夜花帽子')
+        .replace(/Cavaleiros de Glast Heim/g, '格拉斯海姆騎士')
         .replace(/Carta Rabo-de-Verme/g, '蟲尾卡片')
         .replace(/Carta Ferus Verde/g, '綠貝勒斯卡片')
         .replace(/綠色 Ferus 卡片/g, '綠貝勒斯卡片')
@@ -141,6 +146,46 @@
       (m, n, el, race) => 'Lv ' + n + ' · ' +
         ({ Veneno: '毒', Terra: '地', Neutro: '無屬性', Fogo: '火', 'Água': '水', Vento: '風' }[el] || el) +
         ' · ' + ({ Planta: '植物', Inseto: '昆蟲', Bruto: '野獸' }[race] || race)],
+    // 怪物屬性標籤 Lv N · 屬性 · 種族（英/葡/半翻譯全形）
+    [/^Lv (\d+) · ([^·]+?) · ([^·]+)$/, (m, n, el, race) => {
+      const EL = { Neutral: '無屬性', Water: '水', Earth: '地', Fire: '火', Wind: '風', Poison: '毒', Holy: '神聖', Shadow: '暗影', Ghost: '幽靈', Undead: '不死族',
+        Neutro: '無屬性', 'Água': '水', Terra: '地', Fogo: '火', Vento: '風', Veneno: '毒', Sagrado: '神聖', Sombrio: '暗影', Fantasma: '幽靈', 'Morto-vivo': '不死族',
+        '無': '無屬性', '水': '水', '地': '地', '火': '火', '風': '風', '毒': '毒', '神聖': '神聖', '黑暗': '暗影', '暗影': '暗影', '鬼': '幽靈', '幽靈': '幽靈', '生死存亡': '不死族', '死而復生': '不死族', '不死族': '不死族' };
+      const RA = { Formless: '不定形', Undead: '不死族', Brute: '野獸', Plant: '植物', Insect: '昆蟲', Fish: '魚類', Demon: '惡魔', 'Demi-Human': '人形', Angel: '天使', Dragon: '龍族',
+        Amorfo: '不定形', 'Morto-vivo': '不死族', Bruto: '野獸', Planta: '植物', Inseto: '昆蟲', Peixe: '魚類', 'Demônio': '惡魔', Humanoide: '人形', Anjo: '天使', 'Dragão': '龍族',
+        '無形': '不定形', '不定形': '不定形', '生死存亡': '不死族', '野獸': '野獸', '植物': '植物', '昆蟲': '昆蟲', '魚類': '魚類', '惡魔': '惡魔', '人形': '人形', '天使': '天使', '龍族': '龍族' };
+      const e = EL[el.trim()], r = RA[race.trim()];
+      return (e && r) ? 'Lv ' + n + ' · ' + e + ' · ' + r : m;
+    }],
+    // 插槽標籤
+    [/^(.+?) · (\d+(?:\/\d+)?) slots?$/, (m, head, n) => {
+      const H = { Arma: '武器', Equipamento: '裝備', 'Comum · Arma': '普通 · 武器', '普通 · 武器': '普通 · 武器', '武器': '武器', '裝備': '裝備' };
+      return (H[head] || head) + ' · ' + n + ' 個插槽';
+    }],
+    [/^Goes in: (.+)$/, (m, s) => '裝備部位：' + ({ Weapon: '武器', Armor: '防具', Shield: '盾牌', Garment: '披肩', Footgear: '鞋子', Accessory: '飾品' }[s] || s)],
+    [/^Required (?:Level|等級): (\d+)$/, '需求等級：$1'],
+    [/^解鎖 at Lv (\d+)$/, 'Lv $1 解鎖'],
+    [/^查看 (.+)'s profile$/, '查看 $1 的個人檔案'],
+    [/^查看 (.+) 的個人檔案$/, '查看 $1 的個人檔案'],
+    [/^歡迎來到普隆德拉，(.+)！$/, '歡迎來到普隆德拉，$1！'],
+    [/^(.+)擁有的$/, '$1擁有的'],
+    [/^Go to page (\d+)$/, '前往第 $1 頁'],
+    [/^([\d,]+) \/ ([\d,]+) EXP$/, '$1 / $2 EXP'],
+    [/^Base EXP: ([\d,]+) \/ ([\d,]+)$/, 'Base 經驗值：$1 / $2'],
+    [/^Today: (\d+) of (\d+) · (?:Deep|深): (\d+) of (\d+)$/, '今日：$1 / $2 · 深度：$3 / $4'],
+    [/^(?:Orc Lord|獸人酋長) · prêmio de MVP$/, '獸人酋長 · MVP 獎勵'],
+    [/^(?:Orc Lord|獸人酋長) · só com as (\d+) barras em (\d+)%$/, '獸人酋長 · 僅在 $1 條量表都達 $2% 時'],
+    [/^\(未啟用: 你的 職業 is (.+)\)$/, '（未啟用：你的職業是 $1）'],
+    [/^這 角色 is 等級 (\d+)\.$/, '這個角色是等級 $1。'],
+    [/^(.+): (\d+) in 總計 · (\d+) 可交易 · (\d+) 綁定$/, '$1：總計 $2 · 可交易 $3 · 綁定 $4'],
+    [/^you only have (\d+) tradable$/, '你只有 $1 個可交易的'],
+    // 大抽獎結果公告（英/葡/半翻譯，名字保留）
+    [/^\[(?:Evento|活動)\] 🎟 (?:Grande Rifa|Grand Raffle|大抽獎): 1º (.+), 2º (.+), 3º (.+)! (?:Parabéns|Congratulations|恭喜)! \((\d+) (?:bilhetes|tickets|票券)\)$/,
+      '[活動] 🎟 大抽獎：1º $1、2º $2、3º $3！恭喜！（$4 張票券）'],
+    [/^🎟 (?:Grande Rifa|Grand Raffle|大抽獎): 1º (.+), 2º (.+), 3º (.+)! (?:Parabéns|Congratulations|恭喜)! \((\d+) (?:bilhetes|tickets|票券)\)$/,
+      '🎟 大抽獎：1º $1、2º $2、3º $3！恭喜！（$4 張票券）'],
+    [/^🎟 大獎：1° (.+)、2° (.+)、3° (.+)！恭喜！ ?[（(](\d+)張門票[）)]$/,
+      '🎟 大抽獎：1º $1、2º $2、3º $3！恭喜！（$4 張票券）'],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
@@ -226,10 +271,15 @@
     const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
     if (!foreign.length) return false;
     if (!/[\u4e00-\u9fff]/.test(s)) {
-      // 短標籤也要機翻；單一首字大寫詞視為玩家名字/專名，不機翻
-      if (/^[A-ZÀ-Þ][a-zà-ÿ]+$/.test(s.trim())) return false;
+      // 玩家 ID/名字不機翻：單一英文詞（POIL、windyu）、雙詞人名樣式（Azhi Dahaki）
+      if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(s.trim())) return false;
+      if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s.trim())) return false;
       return true;
     }
+    // 中英混雜但殘留外文全是 ID 樣式（全大寫/含數字底線）時不機翻，
+    // 避免把玩家 ID 送去機翻改掉（如「查看 POIL 的個人檔案」）
+    if (foreign.every((w) => /^[A-ZÀ-Þ]{2,}$/.test(w) || /[0-9_]/.test(w))) return false;
+    if (/個人檔案|歡迎來到|擁有的/.test(s)) return false;
     // 中英混雜：只要殘留 1 個外文詞（≥3 字母）就機翻整句當備援，
     // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上
     return foreign.some((w) => w.length >= 3);
