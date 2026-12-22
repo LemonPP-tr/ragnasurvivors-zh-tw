@@ -82,6 +82,19 @@
         .replace(/Floresta de Payon/g, '斐揚森林')
         .replace(/Templo de Odin/g, '奧丁神殿')
         .replace(/Abismo Corrompido/g, '腐化深淵')
+        .replace(/Fogueira de São João/g, '聖約翰篝火')
+        .replace(/Chapéu de Vanilmirth/g, '巴尼米爾特帽子')
+        .replace(/Vanilmirth 帽子/g, '巴尼米爾特帽子')
+        .replace(/Carta Drainliar/g, '嗜血蝙蝠卡片')
+        .replace(/Drainliar 卡片/g, '嗜血蝙蝠卡片')
+        .replace(/Carta Munak/g, '木乃伊卡片')
+        .replace(/Munak 卡片/g, '木乃伊卡片')
+        .replace(/Campos de Prontera/g, '普隆德拉原野')
+        .replace(/Caverna de Payon/g, '斐揚洞窟')
+        .replace(/Vulcão de Thor/g, '托爾火山')
+        .replace(/Ombreira/g, '肩甲')
+        .replace(/Rosário/g, '玫瑰念珠')
+        .replace(/Chapéu de (\S+)/g, '$1 帽子')
         .replace(/Carta Rabo-de-Verme/g, '蟲尾卡片')
         .replace(/Carta Ferus Verde/g, '綠色飛龍卡片')
         .replace(/綠色 Ferus 卡片/g, '綠色飛龍卡片')
@@ -113,6 +126,14 @@
     [/^My account \((.+)\)$/, '我的帳號（$1）'],
     [/^Base 經驗值: ([\d,]+) \/ ([\d,]+)$/, 'Base 經驗值：$1 / $2'],
     [/^通行證 Lv\. (\d+) · (\d+) levels? to go ?·?$/, '通行證 Lv. $1 · 還差 $2 級 ·'],
+    // 難度畫面：戰利品倍率（動態倍率照原版位置呈現）
+    [/^Loot ×([\d.,]+)$/, '戰利品 ×$1'],
+    [/^Loot x([\d.,]+)$/, '戰利品 ×$1'],
+    // 怪物屬性標籤 Lv N · 屬性 · 種族（葡文/半翻譯）
+    [/^Lv (\d+) · (Veneno|Terra|Neutro|無屬性|Fogo|Água|Vento|毒|地|火|水|風) · (Planta|Inseto|Bruto|植物|昆蟲|野獸)$/,
+      (m, n, el, race) => 'Lv ' + n + ' · ' +
+        ({ Veneno: '毒', Terra: '地', Neutro: '無屬性', Fogo: '火', 'Água': '水', Vento: '風' }[el] || el) +
+        ' · ' + ({ Planta: '植物', Inseto: '昆蟲', Bruto: '野獸' }[race] || race)],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
