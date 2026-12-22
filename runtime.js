@@ -69,7 +69,7 @@
     [/^🎟 Grande Rifa: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da Sorte em Prontera\.$/,
       '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
     // 玩家獲得道具公告：名字保留，道具/地點做已知詞彙替換
-    [/^(\S+) conseguiu (.+) em (.+)!$/, (m, who, item, place) => {
+    [/^(.+?) conseguiu (.+) em (.+)!$/, (m, who, item, place) => {
       const fix = (s) => s
         .replace(/Vulcão Corrompido de Thor/g, '腐化托爾火山')
         .replace(/Campos Corrompidos de Niflheim/g, '腐化尼夫菲姆原野')
@@ -186,6 +186,13 @@
       '🎟 大抽獎：1º $1、2º $2、3º $3！恭喜！（$4 張票券）'],
     [/^🎟 大獎：1° (.+)、2° (.+)、3° (.+)！恭喜！ ?[（(](\d+)張門票[）)]$/,
       '🎟 大抽獎：1º $1、2º $2、3º $3！恭喜！（$4 張票券）'],
+    // 玩家名字句型：名字原樣保留，只翻句型部分（玩家名字一律不翻譯）
+    [/^Welcome, ([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?)!$/, '歡迎，$1！'],
+    [/^Bem-vindo, ([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?)!$/, '歡迎，$1！'],
+    [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) joined the party\.?$/, '$1 加入了隊伍'],
+    [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) left the party\.?$/, '$1 離開了隊伍'],
+    [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) entrou no grupo\.?$/, '$1 加入了隊伍'],
+    [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) saiu do grupo\.?$/, '$1 離開了隊伍'],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
@@ -198,6 +205,10 @@
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
     if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
+    // 玩家 ID/名字不收集（單一 ID 樣式詞、雙詞人名、ID 聊天前綴）
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_£$.-]*$/.test(s) && idLikeTokens(s).length) return;
+    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s)) return;
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*:\s/.test(s) && idLikeTokens(s.split(':')[0]).length) return;
     if (MISSING.has(s)) return;
     MISSING.add(s);
     clearTimeout(saveTimer);
@@ -233,12 +244,60 @@
   }
   for (const rules of SUBSTRING_INDEX.values()) rules.sort((a, b) => b[2] - a[2]);
 
+  // 玩家 ID/名字保護：ID 樣式詞（全大寫如 POIL、含數字/底線如 B3ve、
+  // 駝峰如 DoubleDD/GQGMerc）一律不翻譯。字典裡有的遊戲詞（BUFF、NEW、
+  // PlayStation 等）與慣用縮寫（EXP、MVP…）不算 ID，照常翻譯。
+  const ID_KEPT_CAPS = new Set(['EXP', 'HP', 'SP', 'ATK', 'MATK', 'DEF', 'MDEF', 'STR', 'AGI', 'VIT', 'INT', 'DEX', 'LUK', 'VIP', 'MVP', 'BOSS', 'NPC', 'PVP', 'FPS', 'DPS', 'HUD', 'OK', 'RO', 'AI', 'PC', 'XP', 'ID', 'URL', 'GM', 'ADM', 'UTC', 'GMT']);
+  function isIdLikeToken(tok) {
+    if (!tok || DICT[tok] || ID_KEPT_CAPS.has(tok.toUpperCase())) return false;
+    if (/^[A-ZÀ-Þ]{2,}$/.test(tok)) return true; // POIL
+    if (/[0-9_]/.test(tok) && /[A-Za-zÀ-ÿ]/.test(tok) && !/^(Lv|Base|Job)\d*$/i.test(tok)) return true; // B3ve、wind_yu
+    if (/[a-zà-ÿ][A-ZÀ-Þ]/.test(tok)) return true; // DoubleDD
+    if (/^[A-ZÀ-Þ]{2,}[a-zà-ÿ]/.test(tok)) return true; // GQGMerc
+    return false;
+  }
+  function idLikeTokens(s) {
+    const toks = s.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_]*/g) || [];
+    return [...new Set(toks.filter(isIdLikeToken))];
+  }
+  // 送機翻前把 ID 樣式詞遮罩成佔位符，回來再還原；佔位符遺失就整條丟棄，
+  // 絕不讓機翻音譯玩家名字（如 POIL 被翻成波伊爾）。
+  function maskIdTokens(s) {
+    const tokens = idLikeTokens(s);
+    let masked = s;
+    tokens.forEach((tok, i) => {
+      masked = masked.replace(new RegExp('(?<![A-Za-zÀ-ÿ0-9_])' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ0-9_])', 'g'), 'Zqx' + i + 'zqx');
+    });
+    return { masked, tokens };
+  }
+  function unmaskIdTokens(s, tokens) {
+    let ok = true;
+    const out = s.replace(/Zqx\s*(\d+)\s*zqx/gi, (m, i) => {
+      const tok = tokens[Number(i)];
+      if (tok === undefined) { ok = false; return m; }
+      return tok;
+    });
+    if (/zqx/i.test(out)) ok = false;
+    tokens.forEach((tok) => { if (!out.includes(tok)) ok = false; });
+    return ok ? out : null;
+  }
+  // 機翻快取條目是否可用：原文現在仍可機翻、且譯文完整保留 ID 樣式詞。
+  // 舊版快取（如 POIL→波伊爾、聊天整句）不符合就丟棄，不再套用。
+  function mtCacheUsable(key, value) {
+    if (typeof value !== 'string' || !value || value === key) return false;
+    if (!/[\u4e00-\u9fff]/.test(value)) return false;
+    if (!mtEligible(key)) return false;
+    return idLikeTokens(key).every((tok) => value.includes(tok));
+  }
+
   // 機翻備援（最後手段）：字典/句型/子字串都沒處理乾淨的外文字串，
   // 排隊經載入器的 GM_xmlhttpRequest 通道送 Google 翻譯（sl=auto&tl=zh-TW），
   // 結果快取在 localStorage。字典永遠優先：之後字典補上正式翻譯，
   // translateUncached 會先命中字典，機翻快取自動被取代。
   // 不機翻：玩家名字樣式、聊天前綴、ID/路徑/URL/email、純數值、過長字串。
-  const MT_CACHE_KEY = 'zhTwMtCache';
+  // 快取升版 v2：舊版 zhTwMtCache 可能存了玩家名字被機翻的結果，直接清除失效
+  const MT_CACHE_KEY = 'zhTwMtCacheV2';
+  try { localStorage.removeItem('zhTwMtCache'); } catch (e) { /* ignore */ }
   const MT_DAILY_KEY = 'zhTwMtDaily';
   const MT_DAILY_MAX = 800; // 每日機翻字串上限，避免濫用非官方端點
   const MT_SESSION_MAX = 500;
@@ -262,6 +321,12 @@
     if (/^[A-Za-z0-9+/=]{40,}$/.test(s)) return false; // base64
     if (/^[\d\s.,:%+\-/()×x]+$/i.test(s)) return false; // 純數值
     if (/^[A-Za-z0-9_]{2,20}:\s/.test(s)) return false; // 聊天前綴樣式 Name: ...
+    // 玩家名牌樣式不機翻（所有玩家名字一律不翻譯）：排行榜 1. Name、[Name]、
+    // Name · 職業、Name Lv. 99、Name (公會)、雙詞名聊天前綴 Name Surname: ...
+    const NAME = '[A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][A-Za-zÀ-ÿ0-9_£$.-]*){0,2}';
+    if (new RegExp('^(?:#?\\d+[.)]?\\s*|[\\[(]\\s*)?' + NAME + '\\s*(?:[\\])]|·\\s*\\S+(?: \\S+)?|Lv\\.?\\s*\\d+|\\(.+\\))?$').test(s.trim())
+      && !/[.!?。！？]/.test(s.replace(/Lv\./g, '').replace(/^\s*#?\d+[.)]/, ''))) return false;
+    if (new RegExp('^' + NAME + ':\\s').test(s)) return false; // 雙詞名聊天
     if (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && /[0-9_]/.test(s)) return false; // 玩家名字樣式
     // 中英混雜判定：數外文詞（排除遊戲慣用縮寫/專名），
     // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
@@ -270,6 +335,9 @@
     const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Insert', 'PageUp', 'PageDown', 'Shift', 'Tab', 'Alt', 'Esc', 'Space', 'Lumi', 'TopIdle', 'ms', 'MB', 'Hz', 'USB', 'Chrome', 'iOS', 'Android']);
     const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
     if (!foreign.length) return false;
+    // 殘留外文全是玩家 ID 樣式（1. POIL、[POIL]、POIL Lv. 99、查看 POIL…）不機翻，
+    // 名字原樣保留；句中另有一般外文時可機翻，但送出前會遮罩 ID（見 maskIdTokens）
+    if (foreign.every((w) => isIdLikeToken(w))) return false;
     if (!/[\u4e00-\u9fff]/.test(s)) {
       // 玩家 ID/名字不機翻：單一英文詞（POIL、windyu）、雙詞人名樣式（Azhi Dahaki）
       if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(s.trim())) return false;
@@ -288,6 +356,17 @@
   // 字串是否仍殘留值得機翻的外文（子字串替換後檢查用）
   function hasForeignResidue(s) {
     return mtEligible(s);
+  }
+
+  // 載入後逐條驗證機翻快取：含玩家 ID 樣式且譯文沒保留名字的條目清除
+  {
+    let dropped = 0;
+    for (const k of Object.keys(mtCache)) {
+      if (!mtCacheUsable(k, mtCache[k])) { delete mtCache[k]; dropped++; }
+    }
+    if (dropped) {
+      try { localStorage.setItem(MT_CACHE_KEY, JSON.stringify(mtCache)); } catch (e) { /* ignore */ }
+    }
   }
 
   function mtDailyCount() {
@@ -329,11 +408,13 @@
   }
 
   function mtEnqueue(s) {
+    if (!mtEligible(s)) return;
     if (mtCache[s] || mtPending.has(s)) return;
     if (mtSessionCount >= MT_SESSION_MAX) return;
     if (mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
+    const { masked, tokens } = maskIdTokens(s); // 玩家名字遮罩後才送機翻
     mtPending.add(s);
-    mtQueue.push(s);
+    mtQueue.push({ orig: s, send: masked, tokens });
     clearTimeout(mtTimer);
     mtTimer = setTimeout(mtFlush, 600); // 收集一小批再送，節流
   }
@@ -346,15 +427,15 @@
     const id = ++mtReqId;
     mtRequests.set(id, batch);
     setTimeout(() => { // 載入器沒回應就放棄這批，維持原文
-      if (mtRequests.delete(id)) batch.forEach((s) => mtPending.delete(s));
+      if (mtRequests.delete(id)) batch.forEach((item) => mtPending.delete(item.orig));
     }, 20000);
     try {
       document.dispatchEvent(new CustomEvent('ragna-zhtw-mt-request', {
-        detail: JSON.stringify({ id, texts: batch }),
+        detail: JSON.stringify({ id, texts: batch.map((item) => item.send) }),
       }));
     } catch (e) {
       mtRequests.delete(id);
-      batch.forEach((s) => mtPending.delete(s));
+      batch.forEach((item) => mtPending.delete(item.orig));
     }
     if (mtQueue.length) {
       clearTimeout(mtTimer);
@@ -369,11 +450,13 @@
     if (!batch) return;
     mtRequests.delete(payload.id);
     let changed = false;
-    batch.forEach((s, i) => {
-      mtPending.delete(s);
-      const r = payload.results && payload.results[i];
-      if (typeof r === 'string' && r && r !== s && /[\u4e00-\u9fff]/.test(r)) {
-        mtCache[s] = r;
+    batch.forEach((item, i) => {
+      mtPending.delete(item.orig);
+      const raw = payload.results && payload.results[i];
+      if (typeof raw !== 'string' || !raw) return;
+      const r = unmaskIdTokens(raw, item.tokens); // 還原玩家名字，佔位符遺失就丟棄
+      if (r && r !== item.orig && /[\u4e00-\u9fff]/.test(r) && mtCacheUsable(item.orig, r)) {
+        mtCache[item.orig] = r;
         changed = true;
       }
     });
@@ -391,7 +474,12 @@
 
   // 回傳機翻快取或排入佇列；null 表示目前沒有機翻可用（先顯示原文/半翻譯）
   function mtFallback(trimmed) {
-    if (mtCache[trimmed]) return mtCache[trimmed];
+    // 先驗證再套用快取：舊快取若把玩家名字翻掉，丟棄不用
+    if (mtCache[trimmed]) {
+      if (mtCacheUsable(trimmed, mtCache[trimmed])) return mtCache[trimmed];
+      delete mtCache[trimmed];
+      mtSaveCache();
+    }
     if (mtEligible(trimmed)) mtEnqueue(trimmed);
     return null;
   }
@@ -460,14 +548,22 @@
       }
     }
     if (isNonText(trimmed)) return text;
-    const words = new Set(text.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/g) || []);
+    // 子字串替換前先保護玩家 ID 樣式詞，避免名字裡的詞被換掉
+    const idTokens = idLikeTokens(text);
+    let protectedText = text;
+    idTokens.forEach((tok, i) => {
+      protectedText = protectedText.replace(
+        new RegExp('(?<![A-Za-zÀ-ÿ0-9_])' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ0-9_])', 'g'),
+        '\uE100' + i + '\uE101');
+    });
+    const words = new Set(protectedText.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/g) || []);
     const candidates = [];
     for (const w of words) {
       const rules = SUBSTRING_INDEX.get(w);
       if (rules) candidates.push(...rules);
     }
     candidates.sort((a, b) => b[2] - a[2]);
-    let out = text;
+    let out = protectedText;
     const placeholders = [];
     for (const [re, rep] of candidates) {
       out = out.replace(re, () => {
@@ -476,6 +572,7 @@
       });
     }
     out = out.replace(/\uE000(\d+)\uE001/g, (m, i) => placeholders[Number(i)]);
+    out = out.replace(/\uE100(\d+)\uE101/g, (m, i) => idTokens[Number(i)]);
     if (out !== text) {
       if (/[A-Za-zÀ-ÿ]{3,}/.test(out)) {
         collectMissing(trimmed);
@@ -547,6 +644,10 @@
   }
 
   // 1) DOM 文字替換
+  // 輸入框裡玩家填的名字/ID 絕對不翻譯、不改動：永遠不碰 input/textarea 的
+  // value，也不翻它們與 contenteditable 內部的文字；只翻 placeholder/title/
+  // aria-label/alt 這類畫面標籤屬性（創角畫面 Name 欄位的 placeholder 照翻）。
+  const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   function translateNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
       const t = translate(node.nodeValue);
@@ -554,13 +655,15 @@
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
-    for (const attr of ['placeholder', 'title', 'aria-label']) {
+    for (const attr of TRANSLATED_ATTRS) {
       const v = node.getAttribute && node.getAttribute(attr);
       if (v) {
         const t = translate(v);
         if (t !== v) node.setAttribute(attr, t);
       }
     }
+    const tag = (node.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || node.isContentEditable) return;
     node.childNodes.forEach(translateNode);
   }
 
@@ -586,10 +689,19 @@
     translateNode(document.body);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
-        if (m.type === 'characterData') translateNode(m.target);
+        if (m.type === 'characterData') {
+          // 輸入框/可編輯區內的文字是玩家輸入的，不翻
+          const p = m.target.parentNode;
+          const tag = p && (p.tagName || '').toUpperCase();
+          if (tag !== 'TEXTAREA' && !(p && p.isContentEditable)) translateNode(m.target);
+        }
+        if (m.type === 'attributes') translateNode(m.target); // placeholder 等標籤屬性後到也要翻
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }).observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
+    });
   }
 
   // 2) Canvas 文字攔截（遊戲若用 Canvas 畫字）
