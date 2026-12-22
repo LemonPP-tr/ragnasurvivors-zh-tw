@@ -129,6 +129,13 @@
     // 難度畫面：戰利品倍率（動態倍率照原版位置呈現）
     [/^Loot ×([\d.,]+)$/, '戰利品 ×$1'],
     [/^Loot x([\d.,]+)$/, '戰利品 ×$1'],
+    [/^([\d.,]+) Ragna Points \(only when paying by Pix\)$/, '$1 Ragna 點數（僅限使用 Pix 付款）'],
+    [/^([\d.,]+) Ragna Points \(só pagando no Pix\)$/, '$1 Ragna 點數（僅限使用 Pix 付款）'],
+    [/^(\d+) (?:levels|níveis) · ([\d.,]+) Ragna Points$/, '$1 等級 · $2 Ragna 點數'],
+    [/^Max (HP|SP)$/, '$1 上限'],
+    [/^NEW!$/, '新！'],
+    [/^(\d+) h (\d+) min$/, '$1 小時 $2 分鐘'],
+    [/^See (.+)$/, '查看 $1'],
     // 怪物屬性標籤 Lv N · 屬性 · 種族（葡文/半翻譯）
     [/^Lv (\d+) · (Veneno|Terra|Neutro|無屬性|Fogo|Água|Vento|毒|地|火|水|風) · (Planta|Inseto|Bruto|植物|昆蟲|野獸)$/,
       (m, n, el, race) => 'Lv ' + n + ' · ' +
@@ -145,7 +152,7 @@
   let saveTimer = null;
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
-    if (!/[A-Za-zÀ-ÿ]{3,}/.test(s)) return; // 至少 3 個拉丁字母，跳過純數字/符號
+    if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
     if (MISSING.has(s)) return;
     MISSING.add(s);
     clearTimeout(saveTimer);
@@ -175,7 +182,7 @@
     if (!first) continue;
     if (!SUBSTRING_INDEX.has(first)) SUBSTRING_INDEX.set(first, []);
     SUBSTRING_INDEX.get(first).push([
-      new RegExp('(?<![A-Za-zÀ-ÿ0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ0-9])', 'g'),
+      new RegExp('(?<![A-Za-zÀ-ÿ0-9_])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ0-9_])', 'g'),
       DICT[k], k.length,
     ]);
   }
@@ -202,8 +209,8 @@
   let mtDomTimer = null;
 
   function mtEligible(s) {
-    if (s.length < 3 || s.length > 500) return false;
-    if (!/[A-Za-zÀ-ÿ]{3,}/.test(s)) return false;
+    if (s.length < 2 || s.length > 500) return false;
+    if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return false;
     if (/https?:\/\/|www\.|@/.test(s)) return false; // URL / email
     if (/\.(png|jpg|jpeg|gif|webp|mp3|ogg|wav|json|js|css|woff2?)$/i.test(s)) return false;
     if (/^[a-z0-9]+([_-][a-z0-9]+)+$/i.test(s)) return false; // id / key
@@ -215,15 +222,17 @@
     // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
     // 只剩 1 個外文詞多半是專有名詞，不機翻，避免整句被機翻改掉；
     // 2-3 個時看外文字母是否多於中文字數，多才機翻。
-    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO']);
-    const foreign = (s.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).filter((w) => !KEPT.has(w));
+    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Insert', 'PageUp', 'PageDown', 'Shift', 'Tab', 'Alt', 'Esc', 'Space', 'Lumi', 'TopIdle', 'ms', 'MB', 'Hz', 'USB', 'Chrome', 'iOS', 'Android']);
+    const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
     if (!foreign.length) return false;
-    if (!/[\u4e00-\u9fff]/.test(s)) return true;
-    if (foreign.length >= 4) return true;
-    if (foreign.length < 2) return false;
-    const foreignLetters = foreign.join('').length;
-    const cjk = (s.match(/[\u4e00-\u9fff]/g) || []).length;
-    return foreignLetters > cjk;
+    if (!/[\u4e00-\u9fff]/.test(s)) {
+      // 短標籤也要機翻；單一首字大寫詞視為玩家名字/專名，不機翻
+      if (/^[A-ZÀ-Þ][a-zà-ÿ]+$/.test(s.trim())) return false;
+      return true;
+    }
+    // 中英混雜：只要殘留 1 個外文詞（≥3 字母）就機翻整句當備援，
+    // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上
+    return foreign.some((w) => w.length >= 3);
   }
 
   // 字串是否仍殘留值得機翻的外文（子字串替換後檢查用）
@@ -363,6 +372,22 @@
     return ok ? filled : null;
   }
 
+
+  // 非文字字串（檔名/路徑/CSS/色碼/ID/指令/時區/公式）不翻譯、不收集、不機翻，
+  // 避免子字串替換改壞 black_hammer.bmp 這類檔名
+  function isNonText(s) {
+    const t = s.trim();
+    if (/^#[0-9a-fA-F]{3,8}$/.test(t)) return true;
+    if (/\.(bmp|png|jpg|jpeg|gif|webp|mp3|ogg|wav|json|js|css|woff2?|ttf|tga)\b/i.test(t) && !/[\u4e00-\u9fff]/.test(t)) return true;
+    if (/^\/[A-Za-z0-9]+$/.test(t)) return true; // 表情指令本身
+    if (/^(https?:\/\/|www\.)\S+$/.test(t) || /^\S+@\S+\.\S+$/.test(t)) return true;
+    if (/^(America|Asia|Europe|Africa|Pacific|Atlantic|Australia)\/[A-Za-z_]+$/.test(t)) return true;
+    if (/rgba?\(|sans-serif|\dpx\b/.test(t)) return true;
+    if (/^[a-z]{2,4}[*\/+]\d/.test(t)) return true; // 公式 blv*5
+    if (!/\s/.test(t) && /^[A-Za-z0-9_./#-]+$/.test(t) && /[_\/#]/.test(t) && !/[\u4e00-\u9fff]/.test(t)) return true;
+    return false;
+  }
+
   const TRANSLATE_CACHE = new Map();
   function translate(text) {
     if (typeof text !== 'string' || !text) return text;
@@ -384,6 +409,7 @@
         return text.replace(trimmed, () => done);
       }
     }
+    if (isNonText(trimmed)) return text;
     const words = new Set(text.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/g) || []);
     const candidates = [];
     for (const w of words) {
@@ -420,8 +446,8 @@
   // 3) 資料攔截收集：遊戲內容（NPC、道具、技能說明等）若是動態載入的
   // JSON/API 資料，JS 檔案裡抓不到，就在資料進到遊戲時先把文字字串收集起來。
   function looksLikeText(s) {
-    if (s.length < 3 || s.length > 500) return false;
-    if (!/[A-Za-zÀ-ÿ]{3,}/.test(s)) return false;
+    if (s.length < 2 || s.length > 500) return false;
+    if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return false;
     if (/^(https?:)?\/\//.test(s)) return false; // URL
     if (/^[a-z0-9]+([_-][a-z0-9]+)+$/.test(s)) return false; // id / key
     if (/\.(png|jpg|jpeg|gif|webp|mp3|ogg|wav|json|js|css|woff2?)$/i.test(s)) return false;
