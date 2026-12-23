@@ -4,7 +4,29 @@
 // 優先序：字典 > 句型 > 子字串 > 機翻備援（Google 翻譯，經載入器 GM 通道）。
 (function () {
   'use strict';
-  const DICT = window.__ragnaZhTwDict || {};
+  // 字典相容：舊扁平格式直接用；v2 分類格式（_format:2）攤平主原文→zh。
+  const DICT = (() => {
+    const raw = window.__ragnaZhTwDict || {};
+    if (raw._format !== 2) return raw;
+    const out = {};
+    const walk = (node, section, key) => {
+      if (Array.isArray(node)) { for (const v of node) walk(v, section, key); return; }
+      if (!node || typeof node !== 'object') return;
+      if ('zh' in node && Object.keys(node).every((k) => ['en', 'zh', 'name'].includes(k))) {
+        const src = ['ui_en', 'chars.other', 'hardcoded', 'templates', 'collected'].includes(section) ? key
+          : section === 'chars.mobs' ? node.name : node.en;
+        if (src && node.zh && !(src in out)) out[src] = node.zh;
+        return;
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (!k.startsWith('_')) walk(v, section === 'chars' && ['mobs', 'other'].includes(k) ? `chars.${k}` : section, k);
+      }
+    };
+    for (const sec of ['en', 'ui_en', 'data', 'items', 'chars', 'hardcoded', 'templates', 'collected']) {
+      if (raw[sec]) walk(raw[sec], sec, null);
+    }
+    return out;
+  })();
   // 名稱佔位符句型共用：道具/歌曲/禮包/職業/地點名查字典，查不到原樣保留；
   // 玩家名/公會名/配裝名等使用者自訂名不走這裡，句型直接原樣捕捉保留。
   function nameZh(s) {

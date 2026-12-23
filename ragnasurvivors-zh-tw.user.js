@@ -230,6 +230,38 @@
       });
   });
 
+  // v2 分類字典合併：舊扁平字典為底，v2 各段主原文有填 zh 的補上/覆蓋。
+  // 只對應主原文（ui_en/chars.other/hardcoded/templates/collected 用 key、
+  // en/data/items 用 en、chars.mobs 用 name），避免葡文譯文蓋掉英文 key 的既有譯文。
+  // v2 抓不到或格式壞掉就只用舊字典，翻譯成果不變差。
+  function mergeDict(oldDict, v2) {
+    const out = { ...oldDict };
+    if (!v2 || v2._format !== 2) return out;
+    const marks = (t) => (String(t).match(/\{\w*%?}|<[^>]*>?/g) ?? []).sort().join();
+    const put = (src, zh) => {
+      if (typeof src === 'string' && src && typeof zh === 'string' && zh
+        && marks(zh) === marks(src) && !(src in out)) out[src] = zh;
+    };
+    const walk = (node, section, key) => {
+      if (Array.isArray(node)) { for (const v of node) walk(v, section, key); return; }
+      if (!node || typeof node !== 'object') return;
+      if ('zh' in node && Object.keys(node).every((k) => ['en', 'zh', 'name'].includes(k))) {
+        if (['ui_en', 'chars.other', 'hardcoded', 'templates', 'collected'].includes(section)) put(key, node.zh);
+        else if (section === 'chars.mobs') put(node.name, node.zh);
+        else put(node.en, node.zh);
+        return;
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (k.startsWith('_')) continue;
+        walk(v, section === 'chars' && ['mobs', 'other'].includes(k) ? `chars.${k}` : section, k);
+      }
+    };
+    for (const sec of ['en', 'ui_en', 'data', 'items', 'chars', 'hardcoded', 'templates', 'collected']) {
+      if (v2[sec]) walk(v2[sec], sec, null);
+    }
+    return out;
+  }
+
   (async () => {
     try {
       const manifest = JSON.parse(await fetchText('manifest.json'));
@@ -239,10 +271,18 @@
         verify('runtime.js', runtime, manifest.files['runtime.js']),
         verify('dict.json', dictText, manifest.files['dict.json']),
       ]);
-      JSON.parse(dictText); // 確認字典是合法 JSON 才注入
-      dispatchDict(dictText); // main 最新字典送給 import map 源頭攔截
-      inject(runtime, dictText);
-      try { GM_setValue('zhTwCache', { runtime, dictText, revision: manifest.revision }); }
+      let mergedText = dictText;
+      try {
+        if (manifest.files['dict.v2.json']) {
+          const v2Text = await fetchText('dict.v2.json');
+          await verify('dict.v2.json', v2Text, manifest.files['dict.v2.json']);
+          mergedText = JSON.stringify(mergeDict(JSON.parse(dictText), JSON.parse(v2Text)));
+        }
+      } catch (e) { console.warn('[Ragna 繁中] v2 字典載入失敗，只用舊字典', e); }
+      JSON.parse(mergedText); // 確認字典是合法 JSON 才注入
+      dispatchDict(mergedText); // main 最新字典送給 import map 源頭攔截
+      inject(runtime, mergedText);
+      try { GM_setValue('zhTwCache', { runtime, dictText: mergedText, revision: manifest.revision }); }
       catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
     } catch (err) {
       useCache(err);

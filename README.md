@@ -22,6 +22,7 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - 左下角「手殘專用」自動移動：可勾選啟用、設定格數與每格毫秒速度，隨便走／繞圈圈兩種模式，以小地圖座標定位範圍，撞到障礙物自動轉向
 - 腳本內建未翻譯字串收集：遊戲左下角「下載未翻譯清單」按鈕可匯出新出現的動態文字，補譯後更新字典
 - `dict.json` 為合併後的翻譯字典，`manifest.json` 為載入器驗證用清單
+- `dict.v2.json` 為 v2 分類字典（en／ui_en／data／items／chars／hardcoded／templates／collected），載入器與舊字典合併使用，v2 載入失敗時只用舊字典
 
 ## 說明
 
