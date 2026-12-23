@@ -55,11 +55,22 @@
     try { hookLevel = sessionStorage.getItem('zhTwHookLevel') || 'full'; } catch (e) { /* 忽略 */ }
     window.__zhTwHookLevel = hookLevel;
     if (hookLevel === 'none') { window.__i18nHook = 'fallback'; window.__bodyHook = 'fallback'; return; }
+    // 注入太晚（Firefox Tampermonkey 常見）：模組 script 已在 DOM 代表載入
+    // 已開始，import map 插了也會被瀏覽器拒絕；直接退回畫面替換，
+    // 不要先同步抓 i18n＋9 檔本體 JS 白白卡住載入
+    if (document.querySelector('script[type=module][src]')) {
+      window.__i18nHook = 'fallback'; window.__bodyHook = 'fallback';
+      console.warn('[Ragna 繁中] import map 攔截失敗，退回畫面替換：注入太晚，模組已載入');
+      return;
+    }
     // patch 版模組開頭防護：橋接 script 若被擋/太晚，__zh.t 退回原文不讓模組崩掉卡載入
     const ZH_GUARD = 'window.__zh??={t:s=>s,ready:Promise.resolve(null),applySafe(){},items:async j=>j};\n';
-    // 頁面橋接：window.__zh 供 patch 版 i18n 模組呼叫
-    const bridge = document.createElement('script');
-    bridge.textContent = `(() => {
+    // 頁面橋接：window.__zh 供 patch 版 i18n/本體模組呼叫。
+    // 橋接函式以 toString 注入頁面，不可用模板字串包程式碼：模板字串
+    // 會把 regex 的 \d \s 吃成 d s、\n 變真換行塞進 regex，造成
+    // unterminated regex、bridge 整段語法錯誤（round73 加 t() 後即如此，
+    // 源頭攔截靠 ZH_GUARD 空轉、只剩畫面替換，Firefox 主控台才看得到）
+    function bridgeMain() {
       let dict = {};
       let dictReady = false; // 就緒旗標：t() 熱路徑不可用 Object.keys(dict) 判斷（4.5 萬鍵每次建陣列會凍結畫面）
       let resolveReady;
@@ -70,7 +81,7 @@
         dictReady = Object.keys(dict).length > 0;
         resolveReady(dict);
       });
-      const marks = (t) => (String(t).match(/\\{\\w*%?}|<[^>]*>?/g) ?? []).sort();
+      const marks = (t) => (String(t).match(/\{\w*%?}|<[^>]*>?/g) ?? []).sort();
       // 佔位符/標籤子集判定（與 mergeDict 一致）：zh 可省略原文佔位符
       // （葡文複數後綴 {1} 中文不需保留），不可新增原文沒有的
       const marksOk = (src, out) => {
@@ -170,7 +181,9 @@
           return json;
         },
       };
-    })();`;
+    }
+    const bridge = document.createElement('script');
+    bridge.textContent = '(' + bridgeMain.toString() + ')();';
     (document.documentElement || document).appendChild(bridge);
     bridge.remove();
 
