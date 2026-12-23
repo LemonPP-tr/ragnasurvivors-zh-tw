@@ -1636,7 +1636,7 @@
   }
   window.__zhTwDownload = downloadMissing;
 
-  // === 手殘專用：自動移動 ===
+  // === 懶人模式：自動移動 ===
   // 座標閉迴路導航：以勾選當下小地圖實際座標為中心，選範圍內目標座標，
   // 每 150ms 依目前座標與目標的 dx/dy 決定按哪個 WASD（斜向同時按兩鍵），
   // 到達（距離<=1）換新目標，不再用時間估算步數。讀不到座標才退回虛擬估算。
@@ -3062,12 +3062,12 @@
     // 右下角，右邊留 64px 避開遊戲右側一排按鍵（? + - 等）；下方留給下載未翻譯清單按鈕，面板往上/往左展開
     wrap.style.cssText = 'position:fixed;right:64px;bottom:44px;z-index:999999;font-size:15px;color:#fff;display:flex;flex-direction:column;align-items:flex-end';
     const btn = document.createElement('button');
-    btn.textContent = '手殘專用';
+    btn.textContent = '懶人模式';
     btn.style.cssText = 'font-size:15px;padding:7px 14px;opacity:.85;background:#5b3a8e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
     const panel = document.createElement('div');
     panel.style.cssText = 'display:none;margin-bottom:8px;padding:14px 16px;background:rgba(24,18,38,.94);border:1px solid #b79ced;border-radius:10px;line-height:2.1;min-width:260px;font-size:15px';
     const title = document.createElement('div');
-    title.textContent = '手殘專用 · 自動移動';
+    title.textContent = '懶人模式 · 自動移動';
     title.style.cssText = 'font-weight:bold;margin-bottom:2px';
     const row1 = document.createElement('label');
     const chk = document.createElement('input');
@@ -3111,7 +3111,7 @@
     pickupChk.type = 'checkbox'; pickupChk.checked = am.pickup;
     pickupChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
     rowPickup.appendChild(pickupChk);
-    rowPickup.appendChild(document.createTextNode(' 自動撿物品（測試）'));
+    rowPickup.appendChild(document.createTextNode(' 自動撿物品'));
     const rowColors = document.createElement('div');
     const colorChks = {};
     AM_PICKUP_COLORS.forEach(({ key, label, swatch }) => {
@@ -3126,7 +3126,7 @@
       dot.style.cssText = 'color:' + swatch + ';margin:0 2px';
       lab.appendChild(c);
       lab.appendChild(dot);
-      lab.appendChild(document.createTextNode(label + '（測試）'));
+      lab.appendChild(document.createTextNode(label + ''));
       rowColors.appendChild(lab);
     });
     const rowChest = document.createElement('label');
@@ -3138,7 +3138,7 @@
     chestDot.textContent = ' ★';
     chestDot.style.cssText = 'color:#e0bb46';
     rowChest.appendChild(chestDot);
-    rowChest.appendChild(document.createTextNode(' 優先大寶箱（測試）'));
+    rowChest.appendChild(document.createTextNode(' 優先大寶箱'));
     const rowRed = document.createElement('label');
     const redChk = document.createElement('input');
     redChk.type = 'checkbox'; redChk.checked = am.avoidRed;
@@ -3255,11 +3255,11 @@
       townPhase: am.townPhase, closedReason: am.closedReason,
     }),
   };
-  // === 手殘專用結束 ===
+  // === 懶人模式結束 ===
 
   function startDom() {
     if (!document.body) return;
-    // 右下角小按鈕（手殘專用下方、避開右側按鍵列）：下載收集到的未翻譯清單，傳給翻譯者補齊
+    // 右下角小按鈕（懶人模式下方、避開右側按鍵列）：下載收集到的未翻譯清單，傳給翻譯者補齊
     const btn = document.createElement('button');
     btn.setAttribute('data-zh-tw-ui', '1');
     missingBtn = btn;
@@ -3267,7 +3267,7 @@
     btn.style.cssText = 'position:fixed;right:64px;bottom:8px;z-index:999999;font-size:12px;padding:4px 8px;opacity:.75;background:#222;color:#fff;border:1px solid #888;border-radius:6px;cursor:pointer';
     btn.addEventListener('click', downloadMissing);
     document.body.appendChild(btn);
-    document.body.appendChild(amBuildUi()); // 手殘專用按鈕在右下角下載按鈕上方（避開右側按鍵列）
+    document.body.appendChild(amBuildUi()); // 懶人模式按鈕在右下角下載按鈕上方（避開右側按鍵列）
     translateNode(document.body);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
