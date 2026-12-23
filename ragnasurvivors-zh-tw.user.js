@@ -69,7 +69,20 @@
           try { for (const m of getMods()) walk(m && m.default, 0); }
           catch (e) { console.warn('[Ragna 繁中] 源頭套用失敗，退回畫面替換', e); }
         },
-        async items(json) { await ready; try { walk(json, 0); } catch (e) {} return json; },
+        async items(json) {
+          await ready;
+          try {
+            walk(json, 0);
+            // 同英文不同分類：道具名依 ID 覆蓋（扁平字典放 UI/怪物/技能名）
+            const byId = { 947:'硬角',1213:'大駒短劍',1214:'大駒短劍',1215:'大駒短劍',1237:'魔短劍 闇噬',1252:'卡塔勒拳刃',1253:'卡塔勒拳刃',1504:'鐵錘',1505:'鐵錘',1506:'鐵錘',1528:'聖錘 十字星',1540:'聖錘 十字星',1607:'智慧魔杖',1608:'智慧魔杖',1609:'智慧魔杖',1752:'火箭矢',1814:'秘拳套 閃光',1816:'秘拳套 閃光',1960:'瑪哪鞭子',2105:'鋼盾',2106:'鋼盾',2403:'長靴',2404:'長靴',5054:'卡滋爆米花假髮',5150:'活動帽',5226:'夢想升空竹蜻蜓',7033:'毒魔菇芽孢',13009:'古錠劍' };
+            if (json && typeof json === 'object') {
+              for (const [id, name] of Object.entries(byId)) {
+                if (json[id] && typeof json[id].n === 'string') json[id].n = name;
+              }
+            }
+          } catch (e) {}
+          return json;
+        },
       };
     })();`;
     (document.documentElement || document).appendChild(bridge);

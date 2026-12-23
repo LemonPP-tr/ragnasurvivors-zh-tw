@@ -960,7 +960,9 @@
   // Shell（外殼/堅硬外殼）、Root（樹根/根源）、Paper（紙/布）等，整句/範本命中才翻，
   // 避免未見句子被單字條目誤譯（封存按鈕曾變海豹寶寶）。
   const SUBSTRING_BLOCK = new Set(['Good', 'Best', 'Nice', 'Fine', 'Well', 'High', 'Low', 'More', 'Less', 'Much', 'Many', 'Some', 'This', 'That', 'Your', 'Yours', 'Here', 'There', 'What', 'When', 'With', 'From', 'Into', 'Over', 'Under', 'bom', 'boa',
-    'Seal', 'Drops', 'Cap', 'Staff', 'Guard', 'Wave', 'Shell', 'Root', 'Paper']);
+    'Seal', 'Drops', 'Cap', 'Staff', 'Guard', 'Wave', 'Shell', 'Root', 'Paper',
+    'Horn', 'Explosion', 'Dagger', 'Katar', 'Mace', 'Shield', 'Shoes', 'Whip',
+    'Fury', 'Sprint', 'Tracking']);
   for (const k of Object.keys(DICT)) {
     if (k.length < 4 || k.length > 60) continue;
     if (SUBSTRING_BLOCK.has(k)) continue; // 通用短詞不做子字串替換，避免 +10% Good. 變 +10% 好。
@@ -1416,6 +1418,18 @@
   }
   // 純函式（可獨立測試）：輸入解析後的 items 物件，回傳換好中文的新物件；
   // 形狀不符回傳 null。只換 n/d，其他欄位原樣保留；查不到字典的維持原文。
+  // 同英文不同分類（道具名 vs UI 類型/怪物/技能）：扁平字典只能選一個，
+  // 道具名依 ID 覆蓋，避免短劍類型變大駒短劍、鍬形蟲變硬角之類混淆。
+  const ITEM_ID_NAME = {
+    947: '硬角', 1213: '大駒短劍', 1214: '大駒短劍', 1215: '大駒短劍',
+    1237: '魔短劍 闇噬', 1252: '卡塔勒拳刃', 1253: '卡塔勒拳刃',
+    1504: '鐵錘', 1505: '鐵錘', 1506: '鐵錘', 1528: '聖錘 十字星', 1540: '聖錘 十字星',
+    1607: '智慧魔杖', 1608: '智慧魔杖', 1609: '智慧魔杖', 1752: '火箭矢',
+    1814: '秘拳套 閃光', 1816: '秘拳套 閃光', 1960: '瑪哪鞭子',
+    2105: '鋼盾', 2106: '鋼盾', 2403: '長靴', 2404: '長靴',
+    5054: '卡滋爆米花假髮', 5150: '活動帽', 5226: '夢想升空竹蜻蜓',
+    7033: '毒魔菇芽孢', 13009: '古錠劍',
+  };
   function translateItemsData(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
     const out = {};
@@ -1425,7 +1439,8 @@
       if (!v || typeof v !== 'object' || typeof v.n !== 'string') return null;
       total++;
       const entry = { ...v };
-      if (DICT[v.n]) { entry.n = DICT[v.n]; replaced++; }
+      if (ITEM_ID_NAME[id]) { entry.n = ITEM_ID_NAME[id]; replaced++; }
+      else if (DICT[v.n]) { entry.n = DICT[v.n]; replaced++; }
       else collectMissing(v.n);
       if (Array.isArray(v.d)) {
         entry.d = v.d.map((line) => {
