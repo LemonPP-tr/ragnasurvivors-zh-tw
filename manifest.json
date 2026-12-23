@@ -3,12 +3,12 @@
   "revision": "1.0.32",
   "files": {
     "runtime.js": {
-      "sha256": "1e5596a0cbc944a7a90a63580ab1ca67277200686875c6d1c116bc4c851f3c2e",
-      "bytes": 42797
+      "sha256": "39c9d4dcffc94c249535c2190805eb2c83281681234eb19ad39c9ff1bbc94179",
+      "bytes": 46947
     },
     "dict.json": {
-      "sha256": "0278c81258140018078a2a289f6aa9cab255950e85415e4ad748c3f06e78986a",
-      "bytes": 3000431
+      "sha256": "274574c38b2ea05612904995b89add0d4f30cfe028d78716c370b65d9b2a6d06",
+      "bytes": 3022862
     }
   }
 }

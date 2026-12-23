@@ -26,10 +26,10 @@
     [/^item level (\d+)$/i, '道具等級 $1'],
     [/^Canal (\d+) · (\d+) jogador(?:es)? online/, '頻道 $1 · $2 人在線'],
     [/^頻道 (\d+) · (\d+) jogador(?:es)? 線上/, '頻道 $1 · $2 人在線'],
-    [/^Você tem (\d+)$/, '你有 $1'],
-    [/^Você tem (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你有 $1 · 自等級 $2 起掉落（階段 $3+）'],
-    [/^你 tem (\d+)$/, '你有 $1'],
-    [/^你 tem (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你有 $1 · 自等級 $2 起掉落（階段 $3+）'],
+    [/^Você tem (\d+)$/, '你擁有 $1'],
+    [/^Você tem (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你擁有 $1 · 自等級 $2 起掉落（關卡 $3+）'],
+    [/^你 tem (\d+)$/, '你擁有 $1'],
+    [/^你 tem (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你擁有 $1 · 自等級 $2 起掉落（關卡 $3+）'],
     [/^(?:Você|你) foi para o canal (\d+)\.$/, '你已前往頻道 $1。'],
     [/^entre na sala [^0-9]*(\d.*)$/, '加入房間 · $1'],
     // 動態數字長說明：整句 key 會因等級數字不同對不到，改句型捕捉
@@ -193,6 +193,23 @@
     [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) left the party\.?$/, '$1 離開了隊伍'],
     [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) entrou no grupo\.?$/, '$1 加入了隊伍'],
     [/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][a-zà-ÿ]+)?) saiu do grupo\.?$/, '$1 離開了隊伍'],
+    // 高塔/記憶大師（截圖半翻譯類：片段+數字即時組裝，整句字典對不上）
+    [/^(?:You have|You 擁有|Você tem|你有) (\d+) · cai a partir do nível (\d+) \(fase (\d+)\+\)$/, '你擁有 $1 · 自等級 $2 起掉落（關卡 $3+）'],
+    [/^(?:You have|You 擁有|Você tem|你有) (\d+)$/, '你擁有 $1'],
+    [/^(?:Floors|樓層) (\d+) (?:to|TO|到) (\d+)$/, '樓層 $1 到 $2'],
+    [/^(\d+) floors · (?:Level|等級) ([IVX]+) rooms$/, '$1 個樓層 · 等級 $2 房間'],
+    [/^(?:Level|等級) ([IVX]+) rooms: the chest (?:gives|給予) x([\d.,]+)$/, '等級 $1 房間：寶箱給予 x$2'],
+    [/^(?:Floor|樓層) (\d+): (?:a )?(?:Memory Stone|記憶石) ([IVX]+), even if the chest is lost$/, '樓層 $1：記憶石 $2，就算寶箱遺失也給'],
+    [/^Climbs: (\d+) · Wins: (\d+)$/, '攀登：$1 · 勝場：$2'],
+    [/^(?:Needs a record of floor|需要 a 紀錄 of floor) (\d+) \(yours is (\d+)\)\.?$/, '需要樓層 $1 的紀錄（你的紀錄是 $2）。'],
+    [/^I: The (?:first|第一) Zeny chest (?:of the run )?is (?:free|免費)$/, 'I：本局第一個 Zeny 寶箱免費'],
+    [/^II: The (?:first|第一) chest is (?:free|免費)(?: and the others cost| 且其他花費少) (\d+)%(?: less)?$/, 'II：第一個寶箱免費，其他寶箱便宜 $1%'],
+    [/^III: The (?:first|第一) chest is (?:free|免費)[,，] others cost (\d+)% less (?:and the floor has|且樓層有) (\d+) (?:extra chest|個額外寶箱)$/, 'III：第一個寶箱免費，其他寶箱便宜 $1%，且該樓層多 $2 個寶箱'],
+    [/^(?:Record|紀錄) (\d+): (?:the )?(?:Memory Master|記憶大師) makes the (?:Level|等級) ([IVX]+) (?:stone|石頭)$/, '紀錄 $1：記憶大師會製作等級 $2 石頭'],
+    [/^(?:Record|紀錄) (\d+): (?:and the|與) (?:Level|等級) ([IVX]+) one$/, '紀錄 $1：還有等級 $2 的那顆'],
+    [/^Each climb starts on floor (\d+)\. Your record is carved on the tower board, in the courtyard\.$/, '每次攀登都從第 $1 層開始。你的紀錄會刻在塔庭院的塔之告示板上。'],
+    [/^(?:NO|No) (?:RECORD|紀錄|record) (?:YET|yet)$/, '尚無紀錄'],
+    [/^Not (?:cleared|已通關) yet\.?$/, '尚未通關。'],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
@@ -247,9 +264,14 @@
   // 玩家 ID/名字保護：ID 樣式詞（全大寫如 POIL、含數字/底線如 B3ve、
   // 駝峰如 DoubleDD/GQGMerc）一律不翻譯。字典裡有的遊戲詞（BUFF、NEW、
   // PlayStation 等）與慣用縮寫（EXP、MVP…）不算 ID，照常翻譯。
-  const ID_KEPT_CAPS = new Set(['EXP', 'HP', 'SP', 'ATK', 'MATK', 'DEF', 'MDEF', 'STR', 'AGI', 'VIT', 'INT', 'DEX', 'LUK', 'VIP', 'MVP', 'BOSS', 'NPC', 'PVP', 'FPS', 'DPS', 'HUD', 'OK', 'RO', 'AI', 'PC', 'XP', 'ID', 'URL', 'GM', 'ADM', 'UTC', 'GMT']);
+  const ID_KEPT_CAPS = new Set(['EXP', 'HP', 'SP', 'ATK', 'MATK', 'DEF', 'MDEF', 'STR', 'AGI', 'VIT', 'INT', 'DEX', 'LUK', 'VIP', 'MVP', 'BOSS', 'NPC', 'PVP', 'FPS', 'DPS', 'HUD', 'OK', 'RO', 'AI', 'PC', 'XP', 'ID', 'URL', 'GM', 'ADM', 'UTC', 'GMT',
+    'TO', 'OF', 'IN', 'ON', 'AT', 'BY', 'NO', 'YET', 'THE', 'AND', 'FOR', 'ALL', 'NEW', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']);
   function isIdLikeToken(tok) {
-    if (!tok || DICT[tok] || ID_KEPT_CAPS.has(tok.toUpperCase())) return false;
+    // 字典有這個詞（不分大小寫，如 RECORD/Record）就是遊戲詞，不是玩家 ID，
+    // 避免 NO RECORD YET 這類全大寫標題被當成名字保護起來不翻
+    if (!tok || DICT[tok] || DICT[tok.toLowerCase()] ||
+      DICT[tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase()] ||
+      ID_KEPT_CAPS.has(tok.toUpperCase())) return false;
     if (/^[A-ZÀ-Þ]{2,}$/.test(tok)) return true; // POIL
     if (/[0-9_]/.test(tok) && /[A-Za-zÀ-ÿ]/.test(tok) && !/^(Lv|Base|Job)\d*$/i.test(tok)) return true; // B3ve、wind_yu
     if (/[a-zà-ÿ][A-ZÀ-Þ]/.test(tok)) return true; // DoubleDD
@@ -287,6 +309,12 @@
     if (typeof value !== 'string' || !value || value === key) return false;
     if (!/[\u4e00-\u9fff]/.test(value)) return false;
     if (!mtEligible(key)) return false;
+    // 機翻結果本身還是半翻譯（殘留 ≥2 個一般外文詞）就不套用，避免快取
+    // 把半翻譯固定下來；玩家名字與慣用縮寫不算殘留
+    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc']);
+    const residue = (value.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
+      .filter((w) => !KEPT.has(w) && !isIdLikeToken(w) && !DICT[w]);
+    if (residue.length >= 2) return false;
     return idLikeTokens(key).every((tok) => value.includes(tok));
   }
 
@@ -320,13 +348,20 @@
     if (/^[a-z0-9]+([_-][a-z0-9]+)+$/i.test(s)) return false; // id / key
     if (/^[A-Za-z0-9+/=]{40,}$/.test(s)) return false; // base64
     if (/^[\d\s.,:%+\-/()×x]+$/i.test(s)) return false; // 純數值
-    if (/^[A-Za-z0-9_]{2,20}:\s/.test(s)) return false; // 聊天前綴樣式 Name: ...
+    // 聊天前綴樣式 Name: ... 不機翻；但標籤句型不是聊天：羅馬數字等級
+    // （I:/II:/III: 寶箱說明）、冒號後含數字/%/中文的標籤（Climbs: 0）要放行，
+    // 否則這類半翻譯永遠等不到機翻備援
+    const chatPrefix = s.match(/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]{0,19}):\s(.*)$/);
+    if (chatPrefix && !/^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/.test(chatPrefix[1]) &&
+      !/[\d%·]/.test(chatPrefix[2]) && !/[\u4e00-\u9fff]/.test(chatPrefix[2])) return false;
     // 玩家名牌樣式不機翻（所有玩家名字一律不翻譯）：排行榜 1. Name、[Name]、
     // Name · 職業、Name Lv. 99、Name (公會)、雙詞名聊天前綴 Name Surname: ...
     const NAME = '[A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][A-Za-zÀ-ÿ0-9_£$.-]*){0,2}';
     if (new RegExp('^(?:#?\\d+[.)]?\\s*|[\\[(]\\s*)?' + NAME + '\\s*(?:[\\])]|·\\s*\\S+(?: \\S+)?|Lv\\.?\\s*\\d+|\\(.+\\))?$').test(s.trim())
       && !/[.!?。！？]/.test(s.replace(/Lv\./g, '').replace(/^\s*#?\d+[.)]/, ''))) return false;
-    if (new RegExp('^' + NAME + ':\\s').test(s)) return false; // 雙詞名聊天
+    // 雙詞名聊天（Name Surname: ...）；單詞冒號標籤已由上面 chatPrefix 判定，
+    // 這裡不可再用 NAME（會誤殺 I:/Climbs: 這類標籤句）
+    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+:\s/.test(s) && !/[\d%]/.test(s)) return false;
     if (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && /[0-9_]/.test(s)) return false; // 玩家名字樣式
     // 中英混雜判定：數外文詞（排除遊戲慣用縮寫/專名），
     // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
@@ -349,8 +384,11 @@
     if (foreign.every((w) => /^[A-ZÀ-Þ]{2,}$/.test(w) || /[0-9_]/.test(w))) return false;
     if (/個人檔案|歡迎來到|擁有的/.test(s)) return false;
     // 中英混雜：只要殘留 1 個外文詞（≥3 字母）就機翻整句當備援，
-    // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上
-    return foreign.some((w) => w.length >= 3);
+    // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上；
+    // 2 字母功能詞（to/of/in/on/at/by/from/with/and/or/the/is）也算殘留，
+    // 如樓層 6 TO 10
+    const FUNC = new Set(['to', 'of', 'in', 'on', 'at', 'by', 'from', 'with', 'and', 'or', 'the', 'is', 'are', 'de', 'do', 'da', 'em', 'no', 'na', 'a', 'o', 'e']);
+    return foreign.some((w) => w.length >= 3 || FUNC.has(w.toLowerCase()));
   }
 
   // 字串是否仍殘留值得機翻的外文（子字串替換後檢查用）
@@ -574,7 +612,7 @@
     out = out.replace(/\uE000(\d+)\uE001/g, (m, i) => placeholders[Number(i)]);
     out = out.replace(/\uE100(\d+)\uE101/g, (m, i) => idTokens[Number(i)]);
     if (out !== text) {
-      if (/[A-Za-zÀ-ÿ]{3,}/.test(out)) {
+      if (/[A-Za-zÀ-ÿ]{2,}/.test(out)) {
         collectMissing(trimmed);
         // 半翻譯殘留大量外文（≥4 詞或外文字母多於中文）：機翻原文整句當備援
         if (hasForeignResidue(out)) {
