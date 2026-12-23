@@ -72,8 +72,8 @@
     [/^(.+?) conseguiu (.+) em (.+)!$/, (m, who, item, place) => {
       const fix = (s) => s
         .replace(/Vulcão Corrompido de Thor/g, '腐化托爾火山')
-        .replace(/Campos Corrompidos de Niflheim/g, '腐化尼夫菲姆原野')
-        .replace(/Campos de Niflheim/g, '尼夫菲姆原野')
+        .replace(/Campos Corrompidos de Niflheim/g, '腐化尼芙菲姆原野')
+        .replace(/Campos de Niflheim/g, '尼芙菲姆原野')
         .replace(/Atlas do Cristal/g, '水晶地圖集')
         .replace(/地圖集 do Cristal/g, '水晶地圖集')
         .replace(/Torre sem Fim/g, '無限塔')
@@ -99,7 +99,7 @@
         .replace(/Serial 卡片 Killer/g, '連環殺手卡片')
         .replace(/Guitarra Frenética/g, '狂熱吉他')
         .replace(/Chapéu da Flor do Luar/g, '月夜花帽子')
-        .replace(/Cavaleiros de Glast Heim/g, '格拉斯海姆騎士')
+        .replace(/Cavaleiros de Glast Heim/g, '克雷斯特漢姆騎士')
         .replace(/Carta Rabo-de-Verme/g, '蟲尾卡片')
         .replace(/Carta Ferus Verde/g, '綠貝勒斯卡片')
         .replace(/綠色 Ferus 卡片/g, '綠貝勒斯卡片')
@@ -339,7 +339,7 @@
     if (!mtEligible(key)) return false;
     // 機翻結果本身還是半翻譯（殘留 ≥2 個一般外文詞）就不套用，避免快取
     // 把半翻譯固定下來；玩家名字與慣用縮寫不算殘留
-    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc']);
+    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'Zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc']);
     const residue = (value.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
       .filter((w) => !KEPT.has(w) && !isIdLikeToken(w) && !DICT[w]);
     const origForeign = (key.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
@@ -399,7 +399,7 @@
     // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
     // 只剩 1 個外文詞多半是專有名詞，不機翻，避免整句被機翻改掉；
     // 2-3 個時看外文字母是否多於中文字數，多才機翻。
-    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Insert', 'PageUp', 'PageDown', 'Shift', 'Tab', 'Alt', 'Esc', 'Space', 'Lumi', 'TopIdle', 'ms', 'MB', 'Hz', 'USB', 'Chrome', 'iOS', 'Android']);
+    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'Zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Insert', 'PageUp', 'PageDown', 'Shift', 'Tab', 'Alt', 'Esc', 'Space', 'Lumi', 'TopIdle', 'ms', 'MB', 'Hz', 'USB', 'Chrome', 'iOS', 'Android']);
     const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
     if (!foreign.length) return false;
     // 殘留外文全是玩家 ID 樣式（1. POIL、[POIL]、POIL Lv. 99、查看 POIL…）不機翻，
