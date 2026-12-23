@@ -865,6 +865,7 @@
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
   // 取消勾選立即放鍵；使用者自己按 WASD 暫停讓路；輸入框聚焦不送鍵。
   // 自動撿物品：掃 canvas 找藍/黃/灰倒三角形（勾選顏色），優先導航去撿。
+  // 回主城自動關閉：左上角主城大標題「普隆德拉」出現（打完一場回城）就自己關掉。
   const AM_DIRS = {
     up: { key: 'w', code: 'KeyW', keyCode: 87, dx: 0, dy: -1 },
     left: { key: 'a', code: 'KeyA', keyCode: 65, dx: -1, dy: 0 },
@@ -1182,6 +1183,45 @@
   function amPickupSort(candidates) {
     return candidates.slice().sort((a, b) => a.distTiles - b.distTiles);
   }
+  // 回主城偵測（純函式，可測試）：左上角大標題精確等於「普隆德拉/Prontera」
+  // 才算主城——小地圖野外地圖名「普隆德拉原野 (191, 128)」等不精確相等，
+  // 不會誤判；小地圖在右上角，位置也不符合左上角。標題字體夠大，或同區
+  // 有主城 UI 佐證（噴泉廣場/投票賺獎勵/百科），避免聊天等小字誤判。
+  const AM_TOWN_MARKERS = ['噴泉廣場', 'Fountain Square', 'Praça da Fonte',
+    '投票賺獎勵', 'Vote & earn', '百科', 'Wiki'];
+  function amIsTownCandidate(candidates, viewport) {
+    const vw = (viewport && viewport.width) || 0;
+    const vh = (viewport && viewport.height) || 0;
+    if (!vw || !vh || !candidates || !candidates.length) return false;
+    const inTopLeft = (c, maxLeft, maxTop) => c && c.visible !== false &&
+      c.left >= -4 && c.top >= -4 && c.left < vw * maxLeft && c.top < vh * maxTop &&
+      c.width > 0 && c.height > 0;
+    const hasMarker = candidates.some((c) => inTopLeft(c, 0.55, 0.5) &&
+      AM_TOWN_MARKERS.some((m) => String(c.text || '').indexOf(m) >= 0));
+    return candidates.some((c) => {
+      const text = String(c.text || '').trim();
+      if (text !== '普隆德拉' && text !== 'Prontera') return false;
+      if (!inTopLeft(c, 0.4, 0.3)) return false;
+      if (c.width < 40 || c.height < 16) return false; // 大標題，不是小字
+      if (c.width > vw * 0.8 || c.height > vh * 0.4) return false; // 排除整頁容器
+      return (c.fontSize || 0) >= 20 || hasMarker;
+    });
+  }
+  // 主城狀態機（純函式，可測試）：在主城勾選啟用不會立刻被關（先記基準），
+  // 野外→主城的轉換才關閉；偵測要持續一段時間才確認，避免載入畫面閃爍誤判。
+  function amTownNext(phase, detected, pending, now, startedAt) {
+    if (now - startedAt < 2500) { // 啟用後寬限期：只記基準，不關閉
+      return { phase: detected ? 'town' : phase, pending: null, close: false };
+    }
+    const desired = detected ? 'town' : 'field';
+    if (phase === desired) return { phase, pending: null, close: false };
+    if (!pending || pending.detected !== detected) {
+      return { phase, pending: { detected, since: now }, close: false };
+    }
+    const need = detected ? 600 : 1000;
+    if (now - pending.since < need) return { phase, pending, close: false };
+    return { phase: desired, pending: null, close: detected && phase === 'field' };
+  }
   const am = {
     enabled: false, mode: 'random', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
     pos: { x: 0, y: 0 }, planner: null, timer: null, watchdog: null,
@@ -1195,6 +1235,7 @@
     pickup: false, pickupColors: { blue: true, yellow: true, gray: true },
     pickupTarget: null, pickupScanAt: 0, pickupArrivedAt: 0, pickupBlacklist: {},
     detour: null, obstacles: {}, pickupAttempts: {},
+    townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
@@ -1435,7 +1476,7 @@
   }
   function amStatus() {
     if (!am.ui || !am.ui.status) return;
-    if (!am.enabled) { am.ui.status.textContent = '未啟用'; return; }
+    if (!am.enabled) { am.ui.status.textContent = am.closedReason || '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」
     let txt = (am.detour ? '繞牆中 ' : am.pickupTarget
@@ -1454,6 +1495,7 @@
   function amStep() {
     am.timer = null;
     if (!am.enabled) return;
+    if (amCheckTown()) return; // 回主城：已自動關閉，不再移動
     if (am.paused || am.userKeys.size > 0 || amInputFocused()) {
       amRelease();
       am.lastMoveAt = Date.now(); // 暫停期間不算卡住
@@ -1590,6 +1632,63 @@
       amStep(); // 立即脫困，不等原步進
     }
   }
+  // 掃頁面文字找左上角主城標題候選（精確「普隆德拉/Prontera」或主城 UI 佐證字）
+  function amDetectTown() {
+    if (!document.body || !document.createTreeWalker) return false;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const candidates = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      const text = (node.nodeValue || '').trim();
+      if (!text || text.length > 50) continue;
+      const isTitle = text === '普隆德拉' || text === 'Prontera';
+      const isMarker = !isTitle && AM_TOWN_MARKERS.some((m) => text.indexOf(m) >= 0);
+      if (!isTitle && !isMarker) continue;
+      const parent = node.parentElement;
+      if (!parent || !parent.getBoundingClientRect) continue;
+      const tag = (parent.tagName || '').toUpperCase();
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') continue;
+      if (parent.closest && parent.closest('[data-zh-tw-ui]')) continue;
+      const rect = parent.getBoundingClientRect();
+      let visible = rect.width > 0 && rect.height > 0;
+      let fontSize = 0;
+      try {
+        const style = window.getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' ||
+            parseFloat(style.opacity) === 0) visible = false;
+        fontSize = parseFloat(style.fontSize) || 0;
+      } catch (e) { /* ignore */ }
+      candidates.push({ text, left: rect.left, top: rect.top,
+        width: rect.width, height: rect.height, fontSize, visible });
+    }
+    return amIsTownCandidate(candidates,
+      { width: window.innerWidth || 0, height: window.innerHeight || 0 });
+  }
+  // 回主城自動關閉：取消自動移動與自動撿物品勾選、放開按鍵、狀態列顯示原因
+  function amCloseTown() {
+    am.pickup = false;
+    amSave();
+    am.pickupTarget = null; am.pickupArrivedAt = 0;
+    am.target = null; am.detour = null; am.paused = false;
+    if (am.ui) {
+      if (am.ui.chk) am.ui.chk.checked = false;
+      if (am.ui.pickupChk) am.ui.pickupChk.checked = false;
+    }
+    amStop(false, '回主城，已關閉'); // amStop 內含放開按鍵
+  }
+  // 每 400ms 偵測一次主城標題；野外→主城轉換確認後自動關閉，回傳是否已關閉
+  function amCheckTown() {
+    if (!am.enabled) return false;
+    const now = Date.now();
+    if (now - am.townScanAt < 400) return false;
+    am.townScanAt = now;
+    const next = amTownNext(am.townPhase, amDetectTown(), am.townPending, now, am.startedAt);
+    am.townPhase = next.phase;
+    am.townPending = next.pending;
+    if (!next.close) return false;
+    amCloseTown();
+    return true;
+  }
   function amStart() {
     amStop(true);
     am.enabled = true;
@@ -1607,16 +1706,26 @@
     am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0;
     am.detour = null; am.obstacles = {}; am.pickupAttempts = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
+    am.closedReason = '';
+    am.startedAt = Date.now();
+    am.townPending = null;
+    am.townScanAt = am.startedAt;
+    // 勾選當下先記基準：在主城勾選不會立刻被關，打完一場回主城才關
+    am.townPhase = amDetectTown() ? 'town' : 'field';
     amStatus();
     amStep();
     if (!am.watchdog) am.watchdog = amSchedule(amWatchdog, 200);
   }
-  function amStop(keepEnabled) {
+  function amStop(keepEnabled, reason) {
     if (am.timer) { amCancel(am.timer); am.timer = null; }
     if (am.watchdog) { amCancel(am.watchdog); am.watchdog = null; }
     if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
     amRelease();
-    if (!keepEnabled) am.enabled = false;
+    am.townPending = null;
+    if (!keepEnabled) {
+      am.enabled = false;
+      am.closedReason = reason || '';
+    }
     amStatus();
   }
   // 使用者自己按 WASD（真實按鍵）時暫停，放開後恢復
@@ -1802,7 +1911,7 @@
     targetPlanner: amTargetPlanner, navDirs: amNavDirs,
     makeDetour: amMakeDetour, detourDirs: amDetourDirs, detourStuck: amDetourStuck,
     classifyTriangleColor: amClassifyTriangleColor, findTriangles: amFindTriangles,
-    pickupTargetFrom: amPickupTarget,
+    pickupTargetFrom: amPickupTarget, isTownCandidate: amIsTownCandidate, townNext: amTownNext,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
@@ -1810,6 +1919,7 @@
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
+      townPhase: am.townPhase, closedReason: am.closedReason,
     }),
   };
   // === 手殘專用結束 ===
