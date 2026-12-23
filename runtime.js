@@ -68,7 +68,7 @@
   const RACE_ZH = { Formless: '不定形', Undead: '不死', Brute: '野獸', Plant: '植物', Insect: '昆蟲', Fish: '魚貝', Demon: '惡魔', 'Demi-Human': '人形', DemiHuman: '人形', Angel: '天使', Dragon: '龍',
     Amorfo: '不定形', 'Morto-vivo': '不死', Bruto: '野獸', Planta: '植物', Inseto: '昆蟲', Peixe: '魚貝', 'Demônio': '惡魔', Humanoide: '人形', Anjo: '天使', 'Dragão': '龍',
     '不定形': '不定形', '不死': '不死', '野獸': '野獸', '植物': '植物', '昆蟲': '昆蟲', '魚貝': '魚貝', '魚類': '魚貝', '惡魔': '惡魔', '人形': '人形', '天使': '天使', '龍': '龍', '龍族': '龍' };
-  const CLASS_ZH = { Novice: '初心者', Swordman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' };
+  const CLASS_ZH = { Novice: '初心者', Swordman: '劍士', Swordsman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' };
   const SLOT_ZH = { 'Upper headgear': '上頭飾', 'Middle headgear': '中頭飾', 'Lower headgear': '下頭飾', Armor: '鎧甲', Garment: '披肩', Shoes: '鞋子', Weapon: '武器', Shield: '盾牌', Accessory: '飾品',
     '上頭飾': '上頭飾', '中頭飾': '中頭飾', '下頭飾': '下頭飾', '鎧甲': '鎧甲', '披肩': '披肩', '鞋子': '鞋子', '武器': '武器', '盾牌': '盾牌', '飾品': '飾品' };
   // 目標短語：all monsters / Fire element monsters / Dragon race monsters /
@@ -99,6 +99,7 @@
   function slotListZh(s) {
     return String(s).split(/\s*,\s*|\s+or\s+/).map((c) => SLOT_ZH[c.trim()] || nameZh(c.trim())).join('、');
   }
+  let captureDepth = 0;
   // 效果片段（套裝/觸發後半段）：逐段精確翻譯，查不到保留原文片段
   function effectZh(s) {
     const t = String(s).trim();
@@ -124,9 +125,9 @@
       m = y.match(/^-\(weapon refine ÷ 2\)% Cooldown$/i) || y.match(/^-\(武器精煉 ÷ 2\)% 冷卻時間$/);
       if (m) return '冷卻時間 -(武器精煉值 ÷ 2)%';
       m = y.match(/^Reflects \((\d+) \+ (?:refine|精煉) × ([\d.,]+)\)% of contact damage$/i);
-      if (m) return '反彈受到的接觸傷害的 (' + m[1] + ' + 精煉值 × ' + m[2] + ')%';
+      if (m) return '反射受到的接觸傷害的 (' + m[1] + ' + 精煉值 × ' + m[2] + ')%';
       m = y.match(/^Reflects ([\d.,]+)% of contact damage$/i);
-      if (m) return '反彈受到的接觸傷害的 ' + m[1] + '%';
+      if (m) return '反射受到的接觸傷害的 ' + m[1] + '%';
       m = y.match(/^([+-][\d.,]+)% (.+?) damage$/);
       if (m && !/^(physical|magic)$/i.test(m[2])) return nameZh(m[2]) + '傷害 ' + m[1] + '%';
       m = y.match(/^([+-][\d.,]+)% (.+?) [Cc]ooldown$/);
@@ -145,6 +146,11 @@
       if (/^freezes; bosses do not freeze$/i.test(y)) return '冰凍目標；首領不會被冰凍';
       m = y.match(/^([+-][\d.,]+)% (physical|magic) damage$/i);
       if (m) return (m[2].toLowerCase() === 'physical' ? '物理傷害' : '魔法傷害') + ' ' + m[1] + '%';
+      // 效果段本身是組裝句（對目標傷害/接觸傷害等）：遞迴整串比對，避免半翻譯
+      if (captureDepth < 3 && /[A-Za-zÀ-ÿ]{3,}/.test(y) && typeof translate === 'function') {
+        captureDepth++;
+        try { const r = assembledLookup(y); if (r && r !== y) return r; } finally { captureDepth--; }
+      }
       return y;
     };
     // 以逗號切段，但括號內的逗號不切
@@ -186,13 +192,42 @@
     for (const arr of idx.values()) arr.sort((a, b) => b.k.length - a.k.length);
     return idx;
   })();
+  const ASSEMBLED_CACHE = new Map();
+  function assembledLookup(t) {
+    if (ASSEMBLED_CACHE.has(t)) return ASSEMBLED_CACHE.get(t);
+    let r = null;
+    if (DICT[t]) r = DICT[t];
+    if (!r && typeof templateLookup === 'function') r = templateLookup(t);
+    if (!r) r = namedTemplateLookup(t);
+    if (!r && typeof PATTERNS !== 'undefined') {
+      for (const [re, rep] of PATTERNS) {
+        if (re.test(t)) { r = t.replace(re, rep); break; }
+      }
+    }
+    if (ASSEMBLED_CACHE.size < 20000) ASSEMBLED_CACHE.set(t, r);
+    return r;
+  }
   function captureZh(name, val) {
     const t = String(val).trim();
     if (/^[+-]?[\d.,]+%?$/.test(t)) return t;
-    if (name === 't' || name === 'x') return targetZh(t);
+    if (name === 't' || name === 'x') {
+      const r = targetZh(t);
+      if (r !== t || !/[A-Za-zÀ-ÿ]{3,}/.test(t)) return r;
+    }
     if (name === 'e') return ELE_ZH[t] || nameZh(t);
     if (name === 'j' || name === 'c') return classListZh(t);
-    if (name === 'l' || name === 'fx') return effectZh(t);
+    if (name === 'l' || name === 'fx') {
+      const r = effectZh(t);
+      if (!/[A-Za-zÀ-ÿ]{3,}/.test(r.replace(/\b(STR|AGI|VIT|INT|DEX|LUK|HP|SP|ATK|MATK|DEF|MDEF|EXP|MVP|Lv|NPC|VIP)\b/g, ''))) return r;
+    }
+    // 巢狀組裝：捕捉值本身是另一句組裝句（效果/條件/套裝段），遞迴整串比對
+    if (captureDepth < 3 && /[A-Za-zÀ-ÿ]{3,}/.test(t) && typeof translate === 'function') {
+      captureDepth++;
+      try {
+        const r = assembledLookup(t);
+        if (r && r !== t) return r;
+      } finally { captureDepth--; }
+    }
     return nameZh(t);
   }
   function namedTemplateLookup(trimmed) {
@@ -225,6 +260,33 @@
   const PATTERNS = [
 
     // ===== round51：道具/卡片組裝句（截圖漏翻類）=====
+    // ===== round52：組裝句源頭覆蓋（巢狀/條件/標籤/公告）=====
+    [/^Nv (\d+) · (.+)$/, (m, n, rest) => 'Lv ' + n + ' · ' + rest.split(' · ').map((x) => ELE_ZH[x.trim()] || RACE_ZH[x.trim()] || nameZh(x.trim())).join(' · ')],
+    [/^Lv (\d+) · (.+)$/, (m, n, rest) => 'Lv ' + n + ' · ' + rest.split(' · ').map((x) => ELE_ZH[x.trim()] || RACE_ZH[x.trim()] || nameZh(x.trim())).join(' · ')],
+    [/^(?:Esta carta vai em|This card goes in|Card slot): (.+)$/i, (m, s2) => '可裝備部位：' + slotListZh(s2)],
+    [/^(?:Completes|Breaks) the set with (.+)$/, (m, a) => (m.startsWith('Completes') ? '與' + nameZh(a) + '組成套裝' : '與' + nameZh(a) + '的套裝被拆散')],
+    [/^(.+?) (?:obtained|ganhou|conseguiu) (.+)!$/, (m, who, item) => who + ' 獲得了' + nameZh(item) + '！'],
+    [/^(?:weapon|armor|shield|garment|shoes|headgear) refine (\d+) or more$/i, (m, n) => '該裝備精煉值 +' + n + ' 以上'],
+    [/^(.+?) refine (\d+) or more$/i, (m, a, n) => nameZh(a) + '精煉值 +' + n + ' 以上'],
+    [/^(?:refino da arma|refino da armadura) (\d+) ou mais$/i, '該裝備精煉值 +$1 以上'],
+    [/^inactive: the piece is ([+-]\d+)$/i, '未啟用：該裝備為 $1'],
+    [/^inactive: (.+)$/i, (m, a) => '未啟用：' + effectZh(a)],
+    [/^Lv (\d+): (.+)$/, (m, n, rest) => 'Lv ' + n + '：' + effectZh(rest)],
+    [/^(?:Refinement|Refine) (\d+) or more: (.+)$/, (m, n, rest) => '精煉值 +' + n + ' 以上時：' + effectZh(rest)],
+    [/^Base level (\d+) or more: (.+)$/, (m, n, rest) => 'Base 等級 ' + n + ' 以上時：' + effectZh(rest)],
+    [/^(STR|AGI|VIT|INT|DEX|LUK) (\d+) or more: (.+)$/, (m, st, n, rest) => '基礎 ' + st + ' 達 ' + n + ' 以上時：' + effectZh(rest)],
+    [/^Class other than (.+?): (.+)$/, (m, cls, rest) => '職業非' + classListZh(cls) + '時：' + effectZh(rest)],
+    [/^(?:weapon|armor) up to (\d+): (.+)$/i, (m, n, rest) => '該裝備精煉值至 +' + n + ' 時：' + effectZh(rest)],
+    [/^not \(Class (.+?)\): (.+)$/, (m, cls, rest) => '職業非' + classListZh(cls) + '時：' + effectZh(rest)],
+    [/^([+-][\d.,]+)% critical chance against (.+)$/, (m, n, t) => '對' + targetZh(t) + '的爆擊機率 ' + n + '%'],
+    [/^(?:weapon|armor|shield|garment|shoes|headgear) refine up to (\d+)$/i, '該裝備精煉值至 +$1'],
+    [/^the (?:weapon|armor|shield|garment|shoes|headgear) refine is \+?(\d+)$/i, '該裝備精煉值為 +$1'],
+    [/^your (?:weapon|armor|shield|garment|shoes|headgear) refine is \+?(\d+)$/i, '你的該裝備精煉值為 +$1'],
+    [/^Você ganhou ([\d.,]+)× (.+)! Está no Armazém\.$/, (m, n, a) => '你獲得了 ' + n + '× ' + nameZh(a) + '！已放入倉庫。'],
+    [/^Este mês: ([\d.,]+) de ([\d.,]+)$/, '本月：$1 / $2'],
+    [/^Pack resgatado! VIP até (.+)\. Boa live!$/, '禮包已領取！VIP 至 $1。祝直播順利！'],
+    [/^Resgatado\. O próximo libera em (.+?), se você fizer (.+?) h de live até lá\.$/, '已領取。下一個將於 $1 解鎖，前提是你在此之前直播 $2 小時。'],
+    [/^Para resgatar de novo: ([\d.,]+) h com o Live ON nos últimos ([\d.,]+) dias\.$/, '再次領取條件：最近 $2 天內開直播滿 $1 小時。'],
     // 掉落來源後綴（main.js 硬編葡文，怪物名已中文化後整串對不到）
     [/^(.+?) · (?:só com as 5 barras em 300%|only with all 5 bars at 300%)$/,
       (m, a) => nameZh(a) + ' · 僅當 5 項難度全調至 300% 時才會掉落'],
@@ -254,7 +316,7 @@
       (m, n, t) => '受到來自' + targetZh(t) + '的接觸傷害 ' + n + '%'],
     // 對目標傷害/爆擊/經驗/擊殺回復
     [/^([+-][\d.,]+)% damage against (.+)$/, (m, n, t) => '對' + targetZh(t) + '造成的傷害 ' + n + '%'],
-    [/^([+-][\d.,]+)% critical chance against (.+)$/, (m, n, t) => '對' + targetZh(t) + '的爆擊率 ' + n + '%'],
+    [/^([+-][\d.,]+)% critical chance against (.+)$/, (m, n, t) => '對' + targetZh(t) + '的爆擊機率 ' + n + '%'],
     [/^([+-][\d.,]+)% EXP from (.+) during the run$/, (m, n, t) => '本局擊殺' + targetZh(t) + '獲得的 EXP ' + n + '%'],
     [/^([+-][\d.,]+) (HP|SP) per kill of (.+)$/, (m, n, r, t) => '每次擊殺' + targetZh(t) + '回復 ' + n + ' ' + r],
     [/^([+-][\d.,]+) (HP|SP) per kill$/, (m, n, r) => '每次擊殺回復 ' + n + ' ' + r],
@@ -301,7 +363,7 @@
     [/^\((?:refine|精煉) × ([\d.,]+) ÷ ([\d.,]+)\)% healing$/,
       (m, a, b) => '治療量 +(精煉值 × ' + a + ' ÷ ' + b + ')%'],
     [/^\((?:job level|Job 等級) ÷ ([\d.,]+)\) (ATK|Hit|Critical|暴擊)$/,
-      (m, b, st) => ({ ATK: 'ATK', Hit: '命中率', Critical: '爆擊率', '暴擊': '爆擊率' }[st]) + ' +(Job 等級 ÷ ' + b + ')'],
+      (m, b, st) => ({ ATK: 'ATK', Hit: '命中', Critical: '爆擊', '暴擊': '爆擊' }[st]) + ' +(Job 等級 ÷ ' + b + ')'],
     [/^-\((?:base|基礎) (STR|AGI|VIT|INT|DEX|LUK)\) (STR|AGI|VIT|INT|DEX|LUK)$/,
       (m, a, b) => b + ' -(基礎 ' + a + ')'],
     // 葡文複數後綴佔位符（Folha{1} 的 {1}='s' 等）：實例化後數字範本對不到，句型捕捉
@@ -380,7 +442,7 @@
     [/^· closes in (\d+) min$/, '· 還剩 $1 分鐘結束'],
     [/^of (\d+) medals$/, '共 $1 枚獎牌'],
     [/^(Swordman|Mage|Archer|Acolyte|Merchant|Thief|Knight|Crusader|Wizard|Sage|Hunter|Bard|Dancer|Priest|Monk|Blacksmith|Alchemist|Assassin|Rogue|Super Novice|Ninja|Gunslinger|Taekwon|Occultist|Necromancer) · Base (\d+) · Job (\d+)$/,
-      (m, cls, b, j) => ({ Swordman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' }[cls] || cls) + ' · Base ' + b + ' · Job ' + j],
+      (m, cls, b, j) => ({ Swordman: '劍士', Swordsman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' }[cls] || cls) + ' · Base ' + b + ' · Job ' + j],
     [/^\[Evento\] ⚡ Double XP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
       '[活動] ⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
     [/^\[Evento\] ⚡ 雙倍 EXP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
@@ -1245,6 +1307,20 @@
       if (re.test(trimmed)) {
         const done = trimmed.replace(re, rep);
         return text.replace(trimmed, () => done);
+      }
+    }
+    // join 組裝（多行/· 分隔）：逐段整串比對再組回，避免行內組裝句半翻譯
+    if ((trimmed.includes('\n') || trimmed.includes(' · ')) && captureDepth < 3) {
+      const sep = trimmed.includes('\n') ? '\n' : ' · ';
+      const parts = trimmed.split(sep);
+      if (parts.length > 1 && parts.every((x) => x.trim())) {
+        captureDepth++;
+        try {
+          const doneParts = parts.map((x) => translate(x));
+          if (doneParts.some((x, i) => x !== parts[i])) {
+            return text.replace(trimmed, () => doneParts.join(sep));
+          }
+        } finally { captureDepth--; }
       }
     }
     if (isNonText(trimmed)) return text;
