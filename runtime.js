@@ -855,10 +855,10 @@
   window.__zhTwDownload = downloadMissing;
 
   // === 手殘專用：自動移動 ===
-  // 以勾選當下人物位置為中心，在 ±N 格範圍內用模擬 WASD 自動移動。
-  // 定位優先讀小地圖座標文字（如「普隆德拉原野 (196, 172)」）的實際座標；
-  // 讀不到座標時退回虛擬座標（以每格毫秒估算）。黑色框框是障礙物：
-  // 送鍵移動但實際座標一段時間沒變，判定卡住，自動轉向繞開。
+  // 座標閉迴路導航：以勾選當下小地圖實際座標為中心，選範圍內目標座標，
+  // 每 150ms 依目前座標與目標的 dx/dy 決定按哪個 WASD（斜向同時按兩鍵），
+  // 到達（距離<=1）換新目標，不再用時間估算步數。讀不到座標才退回虛擬估算。
+  // 黑色框框是障礙物：同位置超過 1 秒，換新目標並避開該方向。
   // 移動速度因人而異：每格毫秒可在視窗調整（100-600ms，預設 300）。
   // 後台自動：切換分頁/視窗也繼續移動，不用一直看著。計時改走 Web Worker，
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
@@ -881,7 +881,7 @@
   // 純路徑規劃（可獨立測試）：next(pos, avoidDir) 回傳下一步方向名稱，
   // pos 為相對中心的座標；avoidDir 為卡住要避開的方向（可省略）
   function amPlanner(mode, range, rand) {
-    const N = Math.max(1, Math.min(20, range | 0));
+    const N = Math.max(1, Math.min(30, range | 0));
     const rnd = rand || Math.random;
     let legDir = null; let legLeft = 0;
     const inside = (x, y) => Math.abs(x) <= N && Math.abs(y) <= N;
@@ -932,61 +932,94 @@
   const AM_TILE_PX = 33; // 一格約 33px（實測格線間距）
   // 滑鼠目標點規劃（純函式，可測試）：回傳相對中心的目標格座標
   function amTargetPlanner(mode, range, rand) {
-    const N = Math.max(1, Math.min(20, range | 0));
+    const N = Math.max(1, Math.min(30, range | 0));
     const rnd = rand || Math.random;
     let idx = 0;
     const ring = [[0,-N],[N,-N],[N,0],[N,N],[0,N],[-N,N],[-N,0],[-N,-N]];
-    function nextTarget(pos) {
+    function nextTarget(pos, avoid) {
       if (pos.x > N || pos.x < -N || pos.y > N || pos.y < -N) {
         return { x: Math.max(-N, Math.min(N, pos.x)), y: Math.max(-N, Math.min(N, pos.y)) };
       }
+      const badDir = (t) => avoid && AM_DIRS[avoid] &&
+        Math.sign(t.x - pos.x) === AM_DIRS[avoid].dx &&
+        Math.sign(t.y - pos.y) === AM_DIRS[avoid].dy &&
+        (AM_DIRS[avoid].dx === 0 || AM_DIRS[avoid].dy === 0) &&
+        ((AM_DIRS[avoid].dx !== 0 && t.y === pos.y) || (AM_DIRS[avoid].dy !== 0 && t.x === pos.x));
       if (mode === 'circle') {
         // 沿正方形邊緣依序點八個邊點，繞圈圈
         for (let i = 0; i < ring.length; i++) {
           const t = ring[idx % ring.length]; idx++;
-          if (Math.abs(t[0] - pos.x) + Math.abs(t[1] - pos.y) > 1) return { x: t[0], y: t[1] };
+          const cand = { x: t[0], y: t[1] };
+          if (Math.abs(t[0] - pos.x) + Math.abs(t[1] - pos.y) > 1 && !badDir(cand)) return cand;
         }
         return { x: 0, y: -N };
       }
       // 隨便走：範圍內隨機點，避開目前位置附近
       for (let i = 0; i < 20; i++) {
         const t = { x: Math.floor(rnd() * (2 * N + 1)) - N, y: Math.floor(rnd() * (2 * N + 1)) - N };
-        if (Math.abs(t.x - pos.x) + Math.abs(t.y - pos.y) > 1) return t;
+        if (Math.abs(t.x - pos.x) + Math.abs(t.y - pos.y) > 1 && !badDir(t)) return t;
       }
       return { x: pos.x > 0 ? -N : N, y: pos.y > 0 ? -N : N };
     }
     return { nextTarget, range: N };
   }
-  // 目標格 -> 畫面像素（純函式）：人物在畫面中央
+  const AM_MOUSE_MAX_TILES = 5; // 滑鼠只點人物周圍近距離，最多朝目標方向 5 格
+  // 目標格 -> 畫面像素（純函式）：人物在畫面中央，點擊點限制在人物周圍
+  // 5 格像素範圍內朝目標方向點，不點太遠（遠目標分段走、到達判定靠座標）
   function amMousePoint(pos, target, w, h) {
     const clamp = (v, max) => Math.max(8, Math.min(max - 8, Math.round(v)));
+    let dx = target.x - pos.x; let dy = target.y - pos.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > AM_MOUSE_MAX_TILES) {
+      dx = dx / dist * AM_MOUSE_MAX_TILES;
+      dy = dy / dist * AM_MOUSE_MAX_TILES;
+    }
     return {
-      x: clamp(w / 2 + (target.x - pos.x) * AM_TILE_PX, w),
-      y: clamp(h / 2 + (target.y - pos.y) * AM_TILE_PX, h),
+      x: clamp(w / 2 + dx * AM_TILE_PX, w),
+      y: clamp(h / 2 + dy * AM_TILE_PX, h),
     };
   }
+  // 座標導航（純函式，可測試）：依 dx/dy 回傳要按的方向，差大的排前面；
+  // dx、dy 都不為 0 時回傳兩鍵斜向走；avoid 方向若有替代就避開。
+  function amNavDirs(pos, target, avoid) {
+    if (!target) return [];
+    const dx = target.x - pos.x; const dy = target.y - pos.y;
+    if (Math.abs(dx) + Math.abs(dy) <= 1) return [];
+    const dirs = [];
+    if (dx !== 0) dirs.push({ dir: dx > 0 ? 'right' : 'left', diff: Math.abs(dx) });
+    if (dy !== 0) dirs.push({ dir: dy > 0 ? 'down' : 'up', diff: Math.abs(dy) });
+    dirs.sort((a, b) => b.diff - a.diff);
+    let out = dirs.map((d) => d.dir);
+    if (avoid && out.length > 1 && out.indexOf(avoid) >= 0) {
+      out = out.filter((d) => d !== avoid); // 卡住方向先避開，靠另一軸繞
+    }
+    return out;
+  }
+  const AM_DIR_LABEL = { up: '上', down: '下', left: '左', right: '右' };
   const am = {
     enabled: false, mode: 'random', input: 'keyboard', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
     pos: { x: 0, y: 0 }, planner: null, timer: null, watchdog: null,
-    pressed: null, lastDir: null, userKeys: new Set(), paused: false, ui: null,
+    pressed: null, pressedDirs: new Set(), navDirs: [], lastDir: null, userKeys: new Set(), paused: false, ui: null,
     center: null, coord: null, coordEl: null, coordScanAt: 0,
     lastCoord: null, lastMoveAt: 0, lastPosKey: null, lastPosChangeAt: 0,
     avoidDir: null, stuckMsg: '', background: false, target: null, targetPlanner: null,
+    lastVirtualAt: 0, lastClickAt: 0,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
     if (saved.mode === 'circle' || saved.mode === 'random') am.mode = saved.mode;
     if (saved.input === 'mouse' || saved.input === 'keyboard') am.input = saved.input;
-    if (saved.range >= 1 && saved.range <= 20) {
-      // 舊版預設 5 格自動升級為新預設 10；dv=2 表示使用者在新版親自設定過，保留原值
-      am.range = (saved.range === 5 && saved.dv !== 2) ? 10 : saved.range | 0;
+    if (saved.range >= 1 && saved.range <= 30) {
+      // 預設 10 格確實生效：dv<3 的舊設定若小於 10（多半停在舊預設 5）一律升 10；
+      // dv=3 表示使用者在本版親自設定過，之後保留原值。範圍上限放寬到 30。
+      am.range = (saved.dv !== 3 && saved.range < 10) ? 10 : saved.range | 0;
     }
     if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
   } catch (e) { /* ignore */ }
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, input: am.input, range: am.range, speed: am.speed, dv: 2 }));
+        JSON.stringify({ mode: am.mode, input: am.input, range: am.range, speed: am.speed, dv: 3 }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -1080,7 +1113,30 @@
   }
   function amRelease() {
     if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
-    if (am.pressed) { amKeyEvent('keyup', am.pressed); am.pressed = null; }
+    am.pressedDirs.forEach((dir) => amKeyEvent('keyup', dir));
+    am.pressedDirs.clear();
+    am.pressed = null; am.navDirs = [];
+  }
+  // 按住導航方向集合（可兩鍵斜向）：放掉不再需要的、按下新增的，
+  // 已按住的維持不放（避免每步放鍵再按造成停頓/漏接），並定期重送 keydown。
+  function amPressDirs(dirs) {
+    const want = new Set(dirs);
+    [...am.pressedDirs].forEach((dir) => {
+      if (!want.has(dir)) { amKeyEvent('keyup', dir); am.pressedDirs.delete(dir); }
+    });
+    dirs.forEach((dir) => {
+      if (!am.pressedDirs.has(dir)) { am.pressedDirs.add(dir); amKeyEvent('keydown', dir); }
+    });
+    am.pressed = dirs[0] || null;
+    am.navDirs = dirs.slice();
+    if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
+    if (!dirs.length) return;
+    const resend = () => {
+      if (!am.enabled || am.paused || am.userKeys.size > 0 || amInputFocused()) return;
+      am.pressedDirs.forEach((dir) => amKeyEvent('keydown', dir, true));
+      am.resendTimer = amSchedule(resend, 80);
+    };
+    am.resendTimer = amSchedule(resend, 80);
   }
   function amInputFocused() {
     const el = document.activeElement;
@@ -1133,7 +1189,8 @@
             ? '座標 ' + am.coord.x + ',' + am.coord.y + '（中心 ' + am.center.x + ',' + am.center.y + '）'
             : '位置 ' + am.pos.x + ',' + am.pos.y + '（無座標，估算中）')
             + ' · 範圍 ±' + am.range + ' 格'
-            + (am.input === 'mouse' && am.target ? ' · 滑鼠目標 ' + am.target.x + ',' + am.target.y : '')
+            + (am.target ? ' · 目標 ' + (am.center ? (am.center.x + am.target.x) + ',' + (am.center.y + am.target.y) : am.target.x + ',' + am.target.y) : '')
+            + (am.navDirs.length ? ' · 方向 ' + am.navDirs.map((d) => AM_DIR_LABEL[d]).join('+') : '')
             + (am.stuckMsg ? ' · ' + am.stuckMsg : ''))
         : '未啟用';
     }
@@ -1149,7 +1206,7 @@
       amStatus();
       return;
     }
-    // 實際座標定位：有座標就以中心換算相對位置，範圍以實際座標判定
+    // 座標閉迴路：讀實際座標換算相對位置；讀不到才用虛擬位置估算
     const coord = amReadCoord();
     if (coord) {
       if (!am.center) am.center = coord;
@@ -1160,64 +1217,55 @@
         am.lastMoveAt = Date.now();
         am.lastPosChangeAt = Date.now();
         if (am.avoidDir) { am.avoidDir = null; am.stuckMsg = ''; }
-      } else if (am.lastDir && Date.now() - am.lastMoveAt >= 1000) {
-        // 同位置超過 1 秒沒變：撞到黑色框框障礙物或送鍵沒被接受，換方向
-        am.avoidDir = am.lastDir;
-        am.stuckMsg = '同位置超過1秒，已換方向';
-        am.lastMoveAt = Date.now();
-        am.lastPosChangeAt = Date.now();
-        am.planner = amPlanner(am.mode, am.range); // 重置路段，不沿舊方向續走
-        am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range); // 滑鼠換目標點
-        if (am.input === 'mouse') am.stuckMsg = '同位置超過1秒，已換目標點';
       }
     } else {
-      am.coord = null; // 讀不到座標，退回虛擬座標
+      am.coord = null;
     }
+    if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
+    // 到達目標（距離<=1）或還沒目標：選新目標座標
+    const reached = am.target &&
+      Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
+    if (!am.target || reached) {
+      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir);
+      am.lastClickAt = 0;
+    }
+    const dirs = amNavDirs(am.pos, am.target, am.avoidDir);
+    am.lastDir = dirs[0] || am.lastDir;
     if (am.input === 'mouse') {
-      amRelease(); // 滑鼠模式不按鍵
-      if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
-      const reached = am.target &&
-        Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
-      if (!am.target || reached) am.target = am.targetPlanner.nextTarget(am.pos);
-      const dx = am.target.x - am.pos.x; const dy = am.target.y - am.pos.y;
-      am.lastDir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up');
-      amMouseClick(am.target);
-      amStatus();
-      // 有實際座標：定期重點同目標防漏接；無座標：以每格毫秒估算往目標推進一格
-      am.timer = amSchedule(() => {
-        if (!am.coord && am.target) {
-          if (am.pos.x !== am.target.x) am.pos.x += Math.sign(am.target.x - am.pos.x);
-          else if (am.pos.y !== am.target.y) am.pos.y += Math.sign(am.target.y - am.pos.y);
-          am.lastPosChangeAt = Date.now();
+      amRelease(); // 滑鼠模式不按鍵，navDirs 只供狀態列顯示方向
+      am.navDirs = dirs;
+      // 點目標方向像素；每 700ms 重點防漏接，到達換點（上方已處理）
+      if (Date.now() - am.lastClickAt >= 700) {
+        amMouseClick(am.target);
+        am.lastClickAt = Date.now();
+      }
+      if (!am.coord && Date.now() - am.lastVirtualAt >= am.speed) {
+        // 無座標虛擬推進：往目標走一格（差大先走）
+        if (dirs.length) {
+          am.pos.x += AM_DIRS[dirs[0]].dx;
+          am.pos.y += AM_DIRS[dirs[0]].dy;
         }
-        amStep();
-      }, am.coord ? 700 : am.speed);
-      return;
-    }
-    const dir = am.planner.next(am.pos, am.avoidDir);
-    amRelease(); // 換方向先放舊鍵（含取消重送鏈），避免新舊鍵同時按住一直同方向
-    am.lastDir = dir;
-    am.pressed = dir;
-    amKeyEvent('keydown', dir);
-    // 按住期間定期重送 keydown（repeat），防遊戲漏接第一次按下
-    const resend = () => {
-      if (!am.enabled || am.pressed !== dir || am.paused || am.userKeys.size > 0 || amInputFocused()) return;
-      amKeyEvent('keydown', dir, true);
-      am.resendTimer = amSchedule(resend, 80);
-    };
-    am.resendTimer = amSchedule(resend, 80);
-    am.timer = amSchedule(() => {
-      amRelease();
-      if (!am.coord) { // 虛擬座標模式才用估算推進，實際座標模式下步重讀
-        am.pos.x += AM_DIRS[dir].dx;
-        am.pos.y += AM_DIRS[dir].dy;
+        am.lastVirtualAt = Date.now();
         am.lastPosChangeAt = Date.now();
       }
       amStatus();
-      amStep();
-    }, am.speed);
+      am.timer = amSchedule(amStep, 150);
+      return;
+    }
+    // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
+    amPressDirs(dirs);
+    if (!am.coord && Date.now() - am.lastVirtualAt >= am.speed) {
+      dirs.forEach((dir) => { // 虛擬斜向推進
+        am.pos.x += AM_DIRS[dir].dx;
+        am.pos.y += AM_DIRS[dir].dy;
+      });
+      am.lastVirtualAt = Date.now();
+      am.lastPosChangeAt = Date.now();
+    }
+    amStatus();
+    am.timer = amSchedule(amStep, 150); // 座標輪詢節奏，不再以每格毫秒當步長
   }
-  // 卡住看門狗：每 200ms 檢查位置，同位置超過 1 秒就強制換方向，
+  // 卡住看門狗：每 200ms 檢查位置，同位置超過 1 秒就換新目標並避開該方向，
   // 不等步進計時（步進可能被節流或卡在同方向路段）。
   function amWatchdog() {
     am.watchdog = null;
@@ -1245,9 +1293,11 @@
       am.stuckMsg = '同位置超過1秒，已換方向';
       am.lastPosChangeAt = Date.now();
       am.lastMoveAt = Date.now();
-      am.planner = amPlanner(am.mode, am.range); // 重置路段
-      am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
-      if (am.input === 'mouse') am.stuckMsg = '同位置超過1秒，已換目標點';
+      am.planner = amPlanner(am.mode, am.range);
+      am.targetPlanner = amTargetPlanner(am.mode, am.range);
+      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir); // 換新目標並避開卡住方向
+      am.lastClickAt = 0;
+      am.stuckMsg = '同位置超過1秒，已換目標';
       if (am.timer) { amCancel(am.timer); am.timer = null; }
       amRelease();
       amStatus();
@@ -1267,6 +1317,7 @@
     am.avoidDir = null; am.stuckMsg = ''; am.lastDir = null;
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
+    am.lastVirtualAt = Date.now(); am.lastClickAt = 0; am.navDirs = [];
     amStatus();
     amStep();
     if (!am.watchdog) am.watchdog = amSchedule(amWatchdog, 200);
@@ -1325,25 +1376,26 @@
   function amBuildUi() {
     const wrap = document.createElement('div');
     wrap.setAttribute('data-zh-tw-ui', '1'); // 翻譯器不改動此 UI
-    wrap.style.cssText = 'position:fixed;left:8px;bottom:38px;z-index:999999;font-size:12px;color:#fff';
+    wrap.style.cssText = 'position:fixed;left:8px;bottom:42px;z-index:999999;font-size:15px;color:#fff';
     const btn = document.createElement('button');
     btn.textContent = '手殘專用';
-    btn.style.cssText = 'font-size:12px;padding:4px 8px;opacity:.85;background:#5b3a8e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
+    btn.style.cssText = 'font-size:15px;padding:7px 14px;opacity:.85;background:#5b3a8e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
     const panel = document.createElement('div');
-    panel.style.cssText = 'display:none;margin-bottom:6px;padding:8px 10px;background:rgba(24,18,38,.94);border:1px solid #b79ced;border-radius:8px;line-height:1.9;min-width:190px';
+    panel.style.cssText = 'display:none;margin-bottom:8px;padding:14px 16px;background:rgba(24,18,38,.94);border:1px solid #b79ced;border-radius:10px;line-height:2.1;min-width:260px;font-size:15px';
     const title = document.createElement('div');
     title.textContent = '手殘專用 · 自動移動';
     title.style.cssText = 'font-weight:bold;margin-bottom:2px';
     const row1 = document.createElement('label');
     const chk = document.createElement('input');
     chk.type = 'checkbox';
+    chk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
     row1.appendChild(chk);
     row1.appendChild(document.createTextNode(' 自動移動'));
     const row2 = document.createElement('label');
     row2.appendChild(document.createTextNode('格數 '));
     const num = document.createElement('input');
-    num.type = 'number'; num.min = '1'; num.max = '20'; num.value = String(am.range);
-    num.style.cssText = 'width:52px';
+    num.type = 'number'; num.min = '1'; num.max = '30'; num.value = String(am.range);
+    num.style.cssText = 'width:84px;font-size:18px;padding:6px 8px;text-align:center;border-radius:6px';
     row2.appendChild(num);
     row2.appendChild(document.createTextNode(' 格（中心往外）'));
     const rowSpeed = document.createElement('label');
@@ -1351,7 +1403,7 @@
     const speed = document.createElement('input');
     speed.type = 'range'; speed.min = '100'; speed.max = '600'; speed.step = '25';
     speed.value = String(am.speed);
-    speed.style.cssText = 'width:90px;vertical-align:middle';
+    speed.style.cssText = 'width:130px;vertical-align:middle;height:24px';
     const speedVal = document.createElement('span');
     speedVal.textContent = am.speed + 'ms/格';
     rowSpeed.appendChild(speed);
@@ -1364,6 +1416,7 @@
       const r = document.createElement('input');
       r.type = 'radio'; r.name = 'zhTwAutoMoveMode'; r.value = value;
       r.checked = am.mode === value;
+      r.style.cssText = 'width:18px;height:18px;vertical-align:middle';
       radios[value] = r;
       lab.appendChild(r);
       lab.appendChild(document.createTextNode(' ' + label));
@@ -1377,6 +1430,7 @@
       const r = document.createElement('input');
       r.type = 'radio'; r.name = 'zhTwAutoMoveInput'; r.value = value;
       r.checked = am.input === value;
+      r.style.cssText = 'width:18px;height:18px;vertical-align:middle';
       inputRadios[value] = r;
       lab.appendChild(r);
       lab.appendChild(document.createTextNode(' ' + label));
@@ -1409,7 +1463,7 @@
     num.addEventListener('change', () => {
       let v = parseInt(num.value, 10);
       if (!(v >= 1)) v = 1;
-      if (v > 20) v = 20;
+      if (v > 30) v = 30;
       num.value = String(v);
       am.range = v;
       amSave();
@@ -1439,12 +1493,12 @@
   }
   window.__zhTwAutoMove = {
     start: amStart, stop: () => amStop(), planner: amPlanner, parseCoord: amParseCoord,
-    targetPlanner: amTargetPlanner, mousePoint: amMousePoint, mouseClick: amMouseClick,
+    targetPlanner: amTargetPlanner, mousePoint: amMousePoint, mouseClick: amMouseClick, navDirs: amNavDirs,
     state: () => ({
       enabled: am.enabled, mode: am.mode, input: am.input, range: am.range, speed: am.speed,
       target: am.target,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
-      avoidDir: am.avoidDir, pressed: am.pressed, lastDir: am.lastDir,
+      avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, background: am.background,
     }),
   };
