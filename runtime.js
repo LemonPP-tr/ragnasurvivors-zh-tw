@@ -1168,15 +1168,19 @@
     return out;
   }
   // 三角形候選換算導航目標（純函式，可測試）：直接以三角形中心位置為準，
-  // 不往物品圖示偏移；座標 y 依 flip 換算。超出中心±range 回傳 null。
+  // 不往物品圖示偏移；座標 y 依 flip 換算。撿物優先級最高，不受中心±range
+  // 限制，畫面內看得到的都撿（range 參數保留相容，不再用來拒絕）。
   function amPickupTarget(candidate, pos, range, flip) {
     if (!candidate) return null;
     const fx = flip && flip.x; const fy = !flip || flip.y !== false;
     const dx = Math.round(candidate.dxTiles) * (fx ? -1 : 1);
     const dy = Math.round(candidate.dyTiles) * (fy ? -1 : 1);
-    const t = { x: pos.x + dx, y: pos.y + dy, color: candidate.color };
-    if (Math.abs(t.x) > range || Math.abs(t.y) > range) return null;
-    return t;
+    return { x: pos.x + dx, y: pos.y + dy, color: candidate.color };
+  }
+  // 撿物優先：哪個顏色打勾就哪個優先——勾選的顏色才撿且優先，沒勾的不撿；
+  // 勾選顏色之間不分順序，最近的先（純函式，可測試）
+  function amPickupSort(candidates) {
+    return candidates.slice().sort((a, b) => a.distTiles - b.distTiles);
   }
   const am = {
     enabled: false, mode: 'random', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
@@ -1374,9 +1378,11 @@
     amCalibrate(am.lastCoord, coord);
     am.coord = coord;
     am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
-    if (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range) {
+    if (!am.pickupTarget && (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range)) {
       // 目前座標離中心超過範圍（勾選後被傳送/走太遠/中心讀錯）：
-      // 以目前座標重新定中心，目標在目前位置附近重選，不再往遠處目標一直走
+      // 以目前座標重新定中心，目標在目前位置附近重選，不再往遠處目標一直走。
+      // 撿物中不重新定中心：撿物不受範圍限制，走出範圍是故意的，
+      // 重新定中心會把撿物目標清掉；撿完後下次同步再重新定中心。
       amRecenter(coord, '超出範圍重新定中心');
       am.stuckMsg = '重新定中心';
     }
@@ -1395,7 +1401,8 @@
   function amPickupBlacklist(t, ms) {
     if (t) am.pickupBlacklist[amPickupKey(t)] = Date.now() + (ms || 15000);
   }
-  // 掃最大 canvas 找勾選顏色的倒三角形，回傳最近的可撿目標或 null。
+  // 掃最大 canvas 找勾選顏色的倒三角形（沒勾的顏色不撿），勾選顏色之間
+  // 最近的先，回傳可撿目標或 null。畫面內都撿，不受中心±格數範圍限制。
   // canvas 讀不到（WebGL/tainted/背景不更新）回傳 null，維持一般自動移動。
   function amScanPickup() {
     if (!am.pickup || document.hidden) return null;
@@ -1418,11 +1425,11 @@
     const tilePx = tileCss * (canvas.width / cssW);
     const found = amFindTriangles(img.data, canvas.width, canvas.height,
       { step: 2, tilePx, colors: am.pickupColors });
-    for (const cand of found) {
+    for (const cand of amPickupSort(found)) {
       const t = amPickupTarget(cand, am.pos, am.range, am.flip);
       if (!t) continue;
       if (am.pickupBlacklist[amPickupKey(t)] > Date.now()) continue;
-      return t; // 最近的勾選顏色物品優先
+      return t; // 勾選顏色之間最近的先
     }
     return null;
   }
@@ -1459,14 +1466,21 @@
     // 讀不到才用虛擬位置估算
     amSyncCoord();
     if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
-    // 自動撿物品：每 600ms 掃畫面，範圍內有勾選顏色三角形就優先去撿；
-    // 撿完/消失（掃不到）回隨便走/繞圈圈。背景 canvas 不更新時掃不到，
-    // 維持一般自動移動。
-    if (am.pickup && Date.now() - am.pickupScanAt >= 600) {
+    // 自動撿物品優先級最高：每 300ms 掃畫面，有勾選顏色三角形就立刻去撿
+    // （不受中心±格數範圍限制，畫面內都撿），撿完才隨便走/繞圈圈。
+    // 移動途中發現更近的勾選顏色物品立即切換目標；繞牆中若切換到不同物品，
+    // 放棄舊繞行直接朝新目標走（同物品座標微抖不打斷繞行）。
+    // 背景 canvas 不更新時掃不到，維持一般自動移動。
+    if (am.pickup && Date.now() - am.pickupScanAt >= 300) {
       am.pickupScanAt = Date.now();
       const found = amScanPickup();
-      if (found && !am.detour) { am.pickupTarget = found; am.target = found; }
-      else if (am.pickupTarget && !document.hidden && !am.detour) {
+      if (found) {
+        const cur = am.pickupTarget;
+        const isNewItem = !cur ||
+          Math.abs(found.x - cur.x) + Math.abs(found.y - cur.y) > 2;
+        if (isNewItem) { am.detour = null; am.pickupArrivedAt = 0; }
+        am.pickupTarget = found; am.target = found;
+      } else if (am.pickupTarget && !document.hidden && !am.detour) {
         am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
       }
     }
