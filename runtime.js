@@ -865,6 +865,8 @@
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
   // 取消勾選立即放鍵；使用者自己按 WASD 暫停讓路；輸入框聚焦不送鍵。
   // 自動撿物品：掃 canvas 找藍/黃/灰倒三角形（勾選顏色），優先導航去撿。
+  // 遠離紅圈：掃 canvas 紅色像素聚類估怪物攻擊圈圓心/半徑，人物在圈內
+  // 或邊緣就朝遠離圓心方向走出圈外，優先級高於撿物與隨便走。
   // 回主城自動關閉：左上角主城大標題「普隆德拉」出現（打完一場回城）就自己關掉。
   const AM_DIRS = {
     up: { key: 'w', code: 'KeyW', keyCode: 87, dx: 0, dy: -1 },
@@ -1183,6 +1185,100 @@
   function amPickupSort(candidates) {
     return candidates.slice().sort((a, b) => a.distTiles - b.distTiles);
   }
+  // 紅圈像素分類（純函式，可測試）：2=強紅邊框，1=半透明紅填充，0=不是。
+  // 截圖取樣：填充約 rgb(154,113,123)（高 R、低 G/B），邊框約 rgb(245,80,80)。
+  function amRedZonePixel(r, g, b) {
+    if (r >= 170 && r - g >= 60 && r - b >= 60) return 2;
+    if (r >= 105 && r - g >= 20 && r - b >= 12 && g <= 200) return 1;
+    return 0;
+  }
+  // 掃 canvas 紅色像素聚類找攻擊紅圈（純函式，可測試）：估圓心與半徑，
+  // 回傳 [{x,y,rx,ry,dist}] 依人物深入程度排序（dist 為正規化距離，
+  // <=1 在圈內）。血條/UI 紅靠尺寸與長寬比排除：紅圈直徑至少約 1.8 格、
+  // 長寬比接近圓/橢圓，且要有強紅邊框像素（只有填充色不算，避免地形誤判）。
+  function amFindRedZones(data, width, height, opts) {
+    const o = opts || {};
+    const step = Math.max(1, o.step || 3);
+    const tilePx = Math.max(12, o.tilePx || 33);
+    const cx = o.centerX != null ? o.centerX : width / 2;
+    const cy = o.centerY != null ? o.centerY : height / 2;
+    const pts = new Map(); // "gx,gy" -> {x,y,strong}
+    for (let y = 0; y < height; y += step) {
+      for (let x = 0; x < width; x += step) {
+        // 右上狀態面板、底部技能列是 UI 紅，不偵測（同撿物排除區）
+        if (x > width * 0.68 && y < height * 0.28) continue;
+        if (x > width * 0.15 && x < width * 0.45 && y > height * 0.86) continue;
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 120) continue;
+        const kind = amRedZonePixel(data[i], data[i + 1], data[i + 2]);
+        if (!kind) continue;
+        pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, strong: kind === 2 });
+      }
+    }
+    const out = [];
+    const seen = new Set();
+    pts.forEach((start, key) => {
+      if (seen.has(key)) return;
+      const stack = [key]; seen.add(key);
+      let n = 0; let strong = 0; let sx = 0; let sy = 0;
+      let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+      while (stack.length) {
+        const k = stack.pop(); const p = pts.get(k);
+        n++; sx += p.x; sy += p.y;
+        if (p.strong) strong++;
+        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+        const gx = k.split(',')[0] | 0; const gy = k.split(',')[1] | 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          if (!dx && !dy) continue;
+          const nk = (gx + dx) + ',' + (gy + dy);
+          if (pts.has(nk) && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
+        }
+      }
+      const w = maxX - minX + step; const h = maxY - minY + step;
+      // 血條是扁長條（高遠小於寬）、UI 圖示太小，都不是紅圈
+      if (w < tilePx * 1.8 || h < tilePx * 1.4) return;
+      if (w > tilePx * 16 || h > tilePx * 16) return;
+      const aspect = w / h;
+      if (aspect < 0.55 || aspect > 1.9) return;
+      // 要有強紅邊框：邊框像素至少約一圈的 15%（部分被畫面裁掉也夠）
+      if (strong * step < Math.PI * (w + h) / 2 * 0.15) return;
+      // 填充密度：實心橢圓約 0.78，只有邊框環約 0.05-0.15，太稀疏是雜訊
+      const density = (n * step * step) / (w * h);
+      if (density < 0.04) return;
+      // 圓心取 bbox 中心與像素重心平均（角色/特效遮擋時互相修正）
+      const x = ((minX + maxX) / 2 + sx / n) / 2;
+      const y = ((minY + maxY) / 2 + sy / n) / 2;
+      const rx = w / 2; const ry = h / 2;
+      const dist = Math.hypot((cx - x) / rx, (cy - y) / ry);
+      out.push({ x, y, rx, ry, dist, tilePx, centerX: cx, centerY: cy });
+    });
+    out.sort((a, b) => a.dist - b.dist);
+    return out;
+  }
+  // 紅圈逃離目標（純函式，可測試）：人物在圈內或邊緣（dist<=1.08）才逃，
+  // 沿遠離圓心的射線走到圈外再多 1.1 格；座標 y 依 flip 換算。
+  // 人物在圓心附近方向不明時，往畫面下方走（半徑較短、較快出圈）。
+  function amRedZoneEscape(zone, pos, flip) {
+    if (!zone || zone.dist > 1.08) return null;
+    const tilePx = zone.tilePx || 33;
+    let ox = (zone.centerX - zone.x) / tilePx; // 人物相對圓心的格數（畫面方向）
+    let oy = (zone.centerY - zone.y) / (tilePx * 0.92);
+    const rxT = zone.rx / tilePx; const ryT = zone.ry / (tilePx * 0.92);
+    if (zone.dist < 0.12) { ox = 0; oy = ryT * 0.12; } // 圓心附近：往下逃
+    const d = Math.hypot(ox / rxT, oy / ryT) || 0.12;
+    const bx = ox / d; const by = oy / d; // 同射線上的圈邊界點（格）
+    const bl = Math.hypot(bx, by) || 1;
+    const scale = 1 + 1.1 / bl; // 圈外再多走 1.1 格
+    const dx = Math.round(bx * scale - ox);
+    const dy = Math.round(by * scale - oy);
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+    return {
+      x: pos.x + dx * (fx ? -1 : 1),
+      y: pos.y + dy * (fy ? -1 : 1),
+      redZone: true,
+    };
+  }
   // 回主城偵測（純函式，可測試）：左上角大標題精確等於「普隆德拉/Prontera」
   // 才算主城——小地圖野外地圖名「普隆德拉原野 (191, 128)」等不精確相等，
   // 不會誤判；小地圖在右上角，位置也不符合左上角。標題字體夠大，或同區
@@ -1234,6 +1330,8 @@
     // 自動撿物品：勾選顏色（藍/黃/灰）預設全勾，撿物開關預設關
     pickup: false, pickupColors: { blue: true, yellow: true, gray: true },
     pickupTarget: null, pickupScanAt: 0, pickupArrivedAt: 0, pickupBlacklist: {},
+    // 遠離紅圈：預設開，跟自動移動一起運作（自動移動沒開時不動作）
+    avoidRed: true, redTarget: null, redScanAt: 0,
     detour: null, obstacles: {}, pickupAttempts: {},
     townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
   };
@@ -1248,6 +1346,7 @@
     if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
     if (saved.flip && typeof saved.flip === 'object') am.flip = { x: !!saved.flip.x, y: saved.flip.y !== false };
     if (typeof saved.pickup === 'boolean') am.pickup = saved.pickup;
+    if (typeof saved.avoidRed === 'boolean') am.avoidRed = saved.avoidRed;
     if (saved.pickupColors && typeof saved.pickupColors === 'object') {
       AM_PICKUP_COLORS.forEach(({ key }) => {
         if (typeof saved.pickupColors[key] === 'boolean') am.pickupColors[key] = saved.pickupColors[key];
@@ -1257,7 +1356,7 @@
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors, avoidRed: am.avoidRed }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -1391,6 +1490,7 @@
     am.pos = { x: 0, y: 0 };
     am.target = null;
     am.pickupTarget = null; am.pickupArrivedAt = 0; am.detour = null;
+    am.redTarget = null;
     am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.avoidDir = null;
   }
@@ -1419,11 +1519,11 @@
     amCalibrate(am.lastCoord, coord);
     am.coord = coord;
     am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
-    if (!am.pickupTarget && (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range)) {
+    if (!am.pickupTarget && !am.redTarget && (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range)) {
       // 目前座標離中心超過範圍（勾選後被傳送/走太遠/中心讀錯）：
       // 以目前座標重新定中心，目標在目前位置附近重選，不再往遠處目標一直走。
-      // 撿物中不重新定中心：撿物不受範圍限制，走出範圍是故意的，
-      // 重新定中心會把撿物目標清掉；撿完後下次同步再重新定中心。
+      // 撿物/遠離紅圈中不重新定中心：不受範圍限制，走出範圍是故意的，
+      // 重新定中心會把目標清掉；結束後下次同步再重新定中心。
       amRecenter(coord, '超出範圍重新定中心');
       am.stuckMsg = '重新定中心';
     }
@@ -1442,12 +1542,12 @@
   function amPickupBlacklist(t, ms) {
     if (t) am.pickupBlacklist[amPickupKey(t)] = Date.now() + (ms || 15000);
   }
-  // 掃最大 canvas 找勾選顏色的倒三角形（沒勾的顏色不撿），勾選顏色之間
-  // 最近的先，回傳可撿目標或 null。畫面內都撿，不受中心±格數範圍限制。
-  // canvas 讀不到（WebGL/tainted/背景不更新）回傳 null，維持一般自動移動。
-  function amScanPickup() {
-    if (!am.pickup || document.hidden) return null;
-    if (!AM_PICKUP_COLORS.some(({ key }) => am.pickupColors[key])) return null;
+  // 讀最大 canvas 像素（撿物與紅圈共用，150ms 內快取避免重複 getImageData）。
+  // canvas 讀不到（WebGL/tainted）回傳 null。
+  let amCanvasCache = null;
+  function amCanvasImage() {
+    const now = Date.now();
+    if (amCanvasCache && now - amCanvasCache.at < 150) return amCanvasCache;
     let canvas = null; let best = 0;
     document.querySelectorAll('canvas').forEach((c) => {
       const area = (c.clientWidth || c.width) * (c.clientHeight || c.height);
@@ -1463,9 +1563,34 @@
     // 一格像素依 canvas 顯示寬估算（1536 寬約 33px），換算到內部解析度
     const cssW = canvas.clientWidth || canvas.width;
     const tileCss = Math.max(20, Math.min(48, cssW / 46.5));
-    const tilePx = tileCss * (canvas.width / cssW);
-    const found = amFindTriangles(img.data, canvas.width, canvas.height,
-      { step: 2, tilePx, colors: am.pickupColors });
+    amCanvasCache = { at: now, data: img.data, width: canvas.width,
+      height: canvas.height, tilePx: tileCss * (canvas.width / cssW) };
+    return amCanvasCache;
+  }
+  // 掃紅圈：人物在圈內/邊緣回傳逃離目標，不在圈內回傳 null，
+  // canvas 讀不到/背景回傳 undefined（呼叫端維持原目標不亂清）。
+  function amScanRedZone() {
+    if (!am.avoidRed || document.hidden) return undefined;
+    const img = amCanvasImage();
+    if (!img) return undefined;
+    const zones = amFindRedZones(img.data, img.width, img.height,
+      { step: 3, tilePx: img.tilePx });
+    for (const zone of zones) {
+      const escape = amRedZoneEscape(zone, am.pos, am.flip);
+      if (escape) return escape; // 深入程度最高的圈先逃
+    }
+    return null;
+  }
+  // 掃最大 canvas 找勾選顏色的倒三角形（沒勾的顏色不撿），勾選顏色之間
+  // 最近的先，回傳可撿目標或 null。畫面內都撿，不受中心±格數範圍限制。
+  // canvas 讀不到（WebGL/tainted/背景不更新）回傳 null，維持一般自動移動。
+  function amScanPickup() {
+    if (!am.pickup || document.hidden) return null;
+    if (!AM_PICKUP_COLORS.some(({ key }) => am.pickupColors[key])) return null;
+    const img = amCanvasImage();
+    if (!img) return null;
+    const found = amFindTriangles(img.data, img.width, img.height,
+      { step: 2, tilePx: img.tilePx, colors: am.pickupColors });
     for (const cand of amPickupSort(found)) {
       const t = amPickupTarget(cand, am.pos, am.range, am.flip);
       if (!t) continue;
@@ -1478,8 +1603,9 @@
     if (!am.ui || !am.ui.status) return;
     if (!am.enabled) { am.ui.status.textContent = am.closedReason || '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
-    // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」
-    let txt = (am.detour ? '繞牆中 ' : am.pickupTarget
+    // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」；
+    // 遠離紅圈優先顯示
+    let txt = (am.redTarget ? '遠離紅圈 ' : am.detour ? '繞牆中 ' : am.pickupTarget
       ? '撿' + (AM_PICKUP_LABEL[am.pickupTarget.color] || '物品') + ' '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
@@ -1508,12 +1634,34 @@
     // 讀不到才用虛擬位置估算
     amSyncCoord();
     if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
-    // 自動撿物品優先級最高：每 300ms 掃畫面，有勾選顏色三角形就立刻去撿
+    // 遠離紅圈優先級最高：每 200ms 掃畫面，人物在怪物攻擊紅圈內/邊緣
+    // 就朝遠離圓心方向走出圈外+1格，出圈後恢復撿物/隨便走。
+    // 背景 canvas 不更新時不掃，維持原逃離目標走到圈外。
+    if (!am.avoidRed) {
+      if (am.redTarget) { am.redTarget = null; am.target = null; }
+    } else if (Date.now() - am.redScanAt >= 200) {
+      am.redScanAt = Date.now();
+      const escape = amScanRedZone();
+      if (escape) {
+        const cur = am.redTarget;
+        const moved = !cur ||
+          Math.abs(escape.x - cur.x) + Math.abs(escape.y - cur.y) > 2;
+        if (moved) am.detour = null; // 新逃離方向不被舊繞牆拖住
+        am.redTarget = escape; am.target = escape;
+      } else if (escape === null && am.redTarget) {
+        am.redTarget = null; am.target = null; // 已出圈，恢復一般行為
+      }
+    }
+    // 走到逃離目標格：清掉讓下次掃描判斷（還在圈內會再往外逃一段）
+    if (am.redTarget && am.pos.x === am.redTarget.x && am.pos.y === am.redTarget.y) {
+      am.redTarget = null; am.target = null; am.redScanAt = 0;
+    }
+    // 自動撿物品次優先：每 300ms 掃畫面，有勾選顏色三角形就立刻去撿
     // （不受中心±格數範圍限制，畫面內都撿），撿完才隨便走/繞圈圈。
     // 移動途中發現更近的勾選顏色物品立即切換目標；繞牆中若切換到不同物品，
     // 放棄舊繞行直接朝新目標走（同物品座標微抖不打斷繞行）。
     // 背景 canvas 不更新時掃不到，維持一般自動移動。
-    if (am.pickup && Date.now() - am.pickupScanAt >= 300) {
+    if (am.pickup && !am.redTarget && Date.now() - am.pickupScanAt >= 300) {
       am.pickupScanAt = Date.now();
       const found = amScanPickup();
       if (found) {
@@ -1528,7 +1676,8 @@
     }
     if (!am.pickup) am.pickupTarget = null;
     // 到達撿物目標格卻還撿不到（物品還在/誤判）：等 1.2 秒後放棄一段時間
-    if (am.pickupTarget && am.pos.x === am.pickupTarget.x && am.pos.y === am.pickupTarget.y) {
+    // （遠離紅圈中不計時，避免逃命路過撿物格被誤黑名單）
+    if (am.pickupTarget && !am.redTarget && am.pos.x === am.pickupTarget.x && am.pos.y === am.pickupTarget.y) {
       if (!am.pickupArrivedAt) am.pickupArrivedAt = Date.now();
       else if (Date.now() - am.pickupArrivedAt >= 1200) {
         amPickupBlacklist(am.pickupTarget, 10000);
@@ -1536,8 +1685,8 @@
         am.stuckMsg = '撿不到，換目標';
       }
     } else am.pickupArrivedAt = 0;
-    // 到達目標（距離<=1）或還沒目標：選新目標座標（撿物目標不被覆蓋）
-    const reached = am.target && !am.pickupTarget &&
+    // 到達目標（距離<=1）或還沒目標：選新目標座標（撿物/紅圈目標不被覆蓋）
+    const reached = am.target && !am.pickupTarget && !am.redTarget &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
@@ -1547,7 +1696,7 @@
       am.detour = null; am.avoidDir = null; am.stuckMsg = '';
       am.lastPosChangeAt = Date.now();
     }
-    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!am.pickupTarget, am.obstacles);
+    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.pickupTarget || am.redTarget), am.obstacles);
     am.lastDir = dirs[0] || am.lastDir;
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
@@ -1593,20 +1742,21 @@
         // 脫困途中又卡住：往前卡住沿同側再繞更遠，垂直卡住才換側/結束
         if (amDetourStuck(am.detour, am.pos)) {
           // 已調整階段，繼續繞牆
-        } else if (am.detour.attempt === 0 && am.pickupTarget) {
+        } else if (am.detour.attempt === 0 && am.pickupTarget && !am.redTarget) {
           am.detour = amMakeDetour(am.pos, am.target, stuckDir, 1);
           const k = amPickupKey(am.pickupTarget);
           am.pickupAttempts[k] = 2;
         } else {
           am.detour = null;
-          if (am.pickupTarget) { // 繞行 2 次仍到不了才黑名單
+          // 遠離紅圈中卡牆：不清逃離目標，下次掃描會重算方向繼續逃
+          if (am.pickupTarget && !am.redTarget) { // 繞行 2 次仍到不了才黑名單
             amPickupBlacklist(am.pickupTarget, 15000);
             delete am.pickupAttempts[amPickupKey(am.pickupTarget)];
             am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
           }
         }
         am.stuckMsg = am.detour ? '繞牆中' : '卡住換目標';
-      } else if (am.pickupTarget) {
+      } else if (am.pickupTarget && !am.redTarget) {
         const k = amPickupKey(am.pickupTarget);
         const attempt = am.pickupAttempts[k] || 0;
         if (attempt < 2) {
@@ -1669,6 +1819,7 @@
     am.pickup = false;
     amSave();
     am.pickupTarget = null; am.pickupArrivedAt = 0;
+    am.redTarget = null; // 遠離紅圈勾選保留，下場跟自動移動一起運作
     am.target = null; am.detour = null; am.paused = false;
     if (am.ui) {
       if (am.ui.chk) am.ui.chk.checked = false;
@@ -1704,6 +1855,7 @@
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0;
+    am.redTarget = null; am.redScanAt = 0;
     am.detour = null; am.obstacles = {}; am.pickupAttempts = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
     am.closedReason = '';
@@ -1843,6 +1995,16 @@
       lab.appendChild(document.createTextNode(label));
       rowColors.appendChild(lab);
     });
+    const rowRed = document.createElement('label');
+    const redChk = document.createElement('input');
+    redChk.type = 'checkbox'; redChk.checked = am.avoidRed;
+    redChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowRed.appendChild(redChk);
+    const redDot = document.createElement('span');
+    redDot.textContent = ' ●';
+    redDot.style.cssText = 'color:#ff5050';
+    rowRed.appendChild(redDot);
+    rowRed.appendChild(document.createTextNode(' 遠離紅圈'));
     const note = document.createElement('div');
     note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
     note.style.cssText = 'opacity:.8';
@@ -1857,11 +2019,13 @@
     panel.appendChild(row3);
     panel.appendChild(rowPickup);
     panel.appendChild(rowColors);
+    panel.appendChild(rowRed);
+    panel.appendChild(document.createElement('br'));
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, redChk };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -1897,6 +2061,13 @@
       if (am.pickup && !am.enabled) { chk.checked = true; amStart(); }
       amStatus();
     });
+    redChk.addEventListener('change', () => {
+      am.avoidRed = redChk.checked;
+      amSave();
+      am.redTarget = null; am.redScanAt = 0; // 立即依新勾選重掃
+      if (!am.avoidRed && am.enabled && am.target && am.target.redZone) am.target = null;
+      amStatus();
+    });
     Object.entries(colorChks).forEach(([key, c]) => c.addEventListener('change', () => {
       am.pickupColors[key] = c.checked;
       amSave();
@@ -1912,10 +2083,11 @@
     makeDetour: amMakeDetour, detourDirs: amDetourDirs, detourStuck: amDetourStuck,
     classifyTriangleColor: amClassifyTriangleColor, findTriangles: amFindTriangles,
     pickupTargetFrom: amPickupTarget, isTownCandidate: amIsTownCandidate, townNext: amTownNext,
+    redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
-      pickupTarget: am.pickupTarget,
+      pickupTarget: am.pickupTarget, avoidRed: am.avoidRed, redTarget: am.redTarget,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
