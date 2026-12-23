@@ -863,8 +863,6 @@
   // 後台自動：切換分頁/視窗也繼續移動，不用一直看著。計時改走 Web Worker，
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
   // 取消勾選立即放鍵；使用者自己按 WASD 暫停讓路；輸入框聚焦不送鍵。
-  // 滑鼠模式：人物在畫面中央、一格約 33px，依目標格換算像素點擊 canvas，
-  // 讓人物走過去；背景同樣靠 Worker 計時持續點擊，不用一直看著。
   const AM_DIRS = {
     up: { key: 'w', code: 'KeyW', keyCode: 87, dx: 0, dy: -1 },
     left: { key: 'a', code: 'KeyA', keyCode: 65, dx: -1, dy: 0 },
@@ -929,8 +927,7 @@
     }
     return { next: mode === 'circle' ? circleNext : randomNext, range: N };
   }
-  const AM_TILE_PX = 33; // 一格約 33px（實測格線間距）
-  // 滑鼠目標點規劃（純函式，可測試）：回傳相對中心的目標格座標
+  // 目標點規劃（純函式，可測試）：回傳相對中心的目標格座標
   function amTargetPlanner(mode, range, rand) {
     const N = Math.max(1, Math.min(30, range | 0));
     const rnd = rand || Math.random;
@@ -953,7 +950,7 @@
       };
       const ok = (t) => Math.abs(t.x - px) + Math.abs(t.y - py) > 1 && !badDir(t) && !sameOld(t);
       if (mode === 'circle') {
-        // 沿正方形邊緣依序點八個邊點，繞圈圈
+        // 沿正方形邊緣依序走八個邊點，繞圈圈
         for (let i = 0; i < ring.length; i++) {
           const t = ring[idx % ring.length]; idx++;
           const cand = { x: t[0], y: t[1] };
@@ -975,24 +972,6 @@
       return { x: px > 0 ? -N : N, y: py > 0 ? -N : N };
     }
     return { nextTarget, range: N };
-  }
-  const AM_MOUSE_MAX_TILES = 5; // 滑鼠只點人物周圍近距離，最多朝目標方向 5 格
-  // 目標格 -> 畫面像素（純函式）：人物在畫面中央，點擊點限制在人物周圍
-  // 5 格像素範圍內朝目標方向點，不點太遠（遠目標分段走、到達判定靠座標）
-  function amMousePoint(pos, target, w, h, flip) {
-    const clamp = (v, max) => Math.max(8, Math.min(max - 8, Math.round(v)));
-    let dx = target.x - pos.x; let dy = target.y - pos.y;
-    if (flip && flip.x) dx = -dx;
-    if (!flip || flip.y !== false) dy = -dy; // 座標 y 往上增加，畫面像素往下增加
-    const dist = Math.hypot(dx, dy);
-    if (dist > AM_MOUSE_MAX_TILES) {
-      dx = dx / dist * AM_MOUSE_MAX_TILES;
-      dy = dy / dist * AM_MOUSE_MAX_TILES;
-    }
-    return {
-      x: clamp(w / 2 + dx * AM_TILE_PX, w),
-      y: clamp(h / 2 + dy * AM_TILE_PX, h),
-    };
   }
   // 座標導航（純函式，可測試）：依 dx/dy 回傳要按的方向，差大的排前面；
   // dx、dy 都不為 0 時回傳兩鍵斜向走；avoid 方向若有替代就避開。
@@ -1024,19 +1003,18 @@
   }
   const AM_DIR_LABEL = { up: '上', down: '下', left: '左', right: '右' };
   const am = {
-    enabled: false, mode: 'random', input: 'keyboard', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
+    enabled: false, mode: 'random', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
     pos: { x: 0, y: 0 }, planner: null, timer: null, watchdog: null,
     pressed: null, pressedDirs: new Set(), navDirs: [], lastDir: null, userKeys: new Set(), paused: false, ui: null,
     center: null, coord: null, coordEl: null, coordScanAt: 0,
     lastCoord: null, lastMoveAt: 0, lastPosKey: null, lastPosChangeAt: 0,
     avoidDir: null, stuckMsg: '', background: false, target: null, targetPlanner: null,
     centerSource: '', flip: { x: false, y: true }, // RO 座標 y 往上增加，自動校準可翻轉
-    lastVirtualAt: 0, lastClickAt: 0,
+    lastVirtualAt: 0,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
     if (saved.mode === 'circle' || saved.mode === 'random') am.mode = saved.mode;
-    if (saved.input === 'mouse' || saved.input === 'keyboard') am.input = saved.input;
     if (saved.range >= 1 && saved.range <= 30) {
       // 預設 10 格確實生效：dv<3 的舊設定若小於 10（多半停在舊預設 5）一律升 10；
       // dv=3 表示使用者在本版親自設定過，之後保留原值。範圍上限放寬到 30。
@@ -1048,7 +1026,7 @@
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, input: am.input, range: am.range, speed: am.speed, dv: 3, flip: am.flip }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -1175,41 +1153,6 @@
     if (tag === 'INPUT' && !/^(checkbox|radio|button|range)$/i.test(el.type || '')) return true;
     return false;
   }
-  // 滑鼠點擊目標點：pointer + mouse 事件齊全，派發到最大 canvas（遊戲畫面）
-  function amMouseClick(target) {
-    const pt = amMousePoint(am.pos, target, window.innerWidth || 1280, window.innerHeight || 720, am.flip);
-    let el = null;
-    if (document.querySelectorAll) {
-      let best = -1;
-      document.querySelectorAll('canvas').forEach((c) => {
-        const r = c.getBoundingClientRect ? c.getBoundingClientRect() : { width: 0, height: 0 };
-        const area = r.width * r.height;
-        if (area > best) { best = area; el = c; }
-      });
-    }
-    if (!el) el = document.body;
-    if (!el) return pt;
-    const base = {
-      bubbles: true, cancelable: true, composed: true, view: window,
-      clientX: pt.x, clientY: pt.y, screenX: pt.x, screenY: pt.y,
-      button: 0, detail: 1,
-    };
-    const fire = (type, buttons) => {
-      const opts = { ...base, buttons };
-      let ev;
-      if (/^pointer/.test(type) && typeof PointerEvent !== 'undefined') {
-        ev = new PointerEvent(type, { ...opts, pointerId: 1, pointerType: 'mouse', isPrimary: true });
-      } else {
-        ev = new MouseEvent(type, opts);
-      }
-      el.dispatchEvent(ev);
-    };
-    fire('pointermove', 0); fire('mousemove', 0);
-    fire('pointerdown', 1); fire('mousedown', 1);
-    fire('pointerup', 0); fire('mouseup', 0);
-    fire('click', 0);
-    return pt;
-  }
   // 以目前座標重新定中心並重選目標（超出範圍、設定變更時用）
   function amRecenter(coord, source) {
     am.center = coord;
@@ -1218,12 +1161,11 @@
     am.target = null;
     am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.avoidDir = null;
-    am.lastClickAt = 0;
   }
   // 方向校準：按著方向鍵時座標實際往哪變，與預期相反就翻轉該軸映射。
   // 例：按 S（down）座標 y 卻變大，代表 y 往下增加，flip.y 改 false。
   function amCalibrate(prev, coord) {
-    if (!prev || !am.navDirs.length || am.input !== 'keyboard') return;
+    if (!prev || !am.navDirs.length) return;
     const ddx = coord.x - prev.x; const ddy = coord.y - prev.y;
     let changed = false;
     am.navDirs.forEach((dir) => {
@@ -1295,31 +1237,9 @@
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
-      am.lastClickAt = 0;
     }
     const dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip);
     am.lastDir = dirs[0] || am.lastDir;
-    if (am.input === 'mouse') {
-      amRelease(); // 滑鼠模式不按鍵，navDirs 只供狀態列顯示方向
-      am.navDirs = dirs;
-      // 點目標方向像素；每 700ms 重點防漏接，到達換點（上方已處理）
-      if (Date.now() - am.lastClickAt >= 700) {
-        amMouseClick(am.target);
-        am.lastClickAt = Date.now();
-      }
-      if (!am.coord && Date.now() - am.lastVirtualAt >= am.speed) {
-        // 無座標虛擬推進：往目標走一格（差大先走）
-        if (dirs.length) {
-          am.pos.x += am.flip.x ? -AM_DIRS[dirs[0]].dx : AM_DIRS[dirs[0]].dx;
-          am.pos.y += am.flip.y ? -AM_DIRS[dirs[0]].dy : AM_DIRS[dirs[0]].dy;
-        }
-        am.lastVirtualAt = Date.now();
-        am.lastPosChangeAt = Date.now();
-      }
-      amStatus();
-      am.timer = amSchedule(amStep, 150);
-      return;
-    }
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
     if (!am.coord && Date.now() - am.lastVirtualAt >= am.speed) {
@@ -1359,7 +1279,6 @@
       am.planner = amPlanner(am.mode, am.range);
       am.targetPlanner = amTargetPlanner(am.mode, am.range);
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target); // 換新目標（必與舊不同）並避開卡住方向
-      am.lastClickAt = 0;
       am.stuckMsg = '卡住換目標';
       if (am.timer) { amCancel(am.timer); am.timer = null; }
       amRelease();
@@ -1381,7 +1300,7 @@
     am.avoidDir = null; am.stuckMsg = ''; am.lastDir = null;
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
-    am.lastVirtualAt = Date.now(); am.lastClickAt = 0; am.navDirs = [];
+    am.lastVirtualAt = Date.now(); am.navDirs = [];
     amStatus();
     amStep();
     if (!am.watchdog) am.watchdog = amSchedule(amWatchdog, 200);
@@ -1419,7 +1338,7 @@
     amStatus();
     amSchedule(() => { if (am.userKeys.size === 0) { am.paused = false; am.lastPosChangeAt = Date.now(); amStatus(); } }, 2000);
   }, true);
-  // 後台自動：失焦/切換分頁不暫停，繼續送鍵/點擊移動。
+  // 後台自動：失焦/切換分頁不暫停，繼續送鍵移動。
   // 只清掉可能卡住的使用者按鍵狀態（按著 WASD 切走會漏接 keyup），避免誤判暫停。
   window.addEventListener('blur', () => {
     am.background = true;
@@ -1486,20 +1405,6 @@
       lab.appendChild(document.createTextNode(' ' + label));
       row3.appendChild(lab);
     });
-    const rowInput = document.createElement('div');
-    const inputRadios = {};
-    [['keyboard', '鍵盤 WASD'], ['mouse', '滑鼠點擊']].forEach(([value, label]) => {
-      const lab = document.createElement('label');
-      lab.style.cssText = 'margin-right:10px';
-      const r = document.createElement('input');
-      r.type = 'radio'; r.name = 'zhTwAutoMoveInput'; r.value = value;
-      r.checked = am.input === value;
-      r.style.cssText = 'width:18px;height:18px;vertical-align:middle';
-      inputRadios[value] = r;
-      lab.appendChild(r);
-      lab.appendChild(document.createTextNode(' ' + label));
-      rowInput.appendChild(lab);
-    });
     const note = document.createElement('div');
     note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
     note.style.cssText = 'opacity:.8';
@@ -1512,12 +1417,11 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowSpeed);
     panel.appendChild(row3);
-    panel.appendChild(rowInput);
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, inputRadios, status };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -1545,21 +1449,14 @@
         if (am.enabled) amStart();
       }
     }));
-    Object.values(inputRadios).forEach((r) => r.addEventListener('change', () => {
-      if (r.checked) {
-        am.input = r.value;
-        amSave();
-        if (am.enabled) amStart(); // 切換方式以目前位置重新定中心
-      }
-    }));
     amStatus();
     return wrap;
   }
   window.__zhTwAutoMove = {
     start: amStart, stop: () => amStop(), planner: amPlanner, parseCoord: amParseCoord,
-    targetPlanner: amTargetPlanner, mousePoint: amMousePoint, mouseClick: amMouseClick, navDirs: amNavDirs,
+    targetPlanner: amTargetPlanner, navDirs: amNavDirs,
     state: () => ({
-      enabled: am.enabled, mode: am.mode, input: am.input, range: am.range, speed: am.speed,
+      enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
