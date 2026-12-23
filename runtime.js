@@ -210,6 +210,26 @@
     [/^Each climb starts on floor (\d+)\. Your record is carved on the tower board, in the courtyard\.$/, '每次攀登都從第 $1 層開始。你的紀錄會刻在塔庭院的塔之告示板上。'],
     [/^(?:NO|No) (?:RECORD|紀錄|record) (?:YET|yet)$/, '尚無紀錄'],
     [/^Not (?:cleared|已通關) yet\.?$/, '尚未通關。'],
+    // 葡文/英文縮寫標籤（藥水卡片 +15% vel. 這類短片段，機翻常回傳原文）
+    [/^([+-]?[\d.,]+%)\s*(?:vel\.?|spd\.?|speed|velocidade)$/i, '$1 速度'],
+    [/^([+-]?[\d.,]+%)\s*vel\.? de ataque$/i, '$1 攻擊速度'],
+    [/^([+-]?[\d.,]+%)\s*vel\.? de movimento$/i, '$1 移動速度'],
+    [/^([+-]?[\d.,]+)\s*cél\.?$/i, '$1 細胞'],
+    [/^([+-]?[\d.,]+%)\s*(?:dano|damage)$/i, '$1 傷害'],
+    [/^(?:Nv|Lv)\.?\s*(\d+)$/i, 'Lv $1'],
+    // 海豹寶寶貢品果實（葡文整句，數字動態）
+    [/^(?:Seal|海豹寶寶) põe (\d+) de Tributo no fruto: ele volta travado em todo (?:Ritual|儀式) seu por (\d+), até você levar\.$/,
+      '海豹寶寶把 $1 貢品放進果實：它會在你每次儀式中以鎖定狀態回來，需付 $2，直到你拿走它。'],
+    // 地圖等級警告（片段+數字組裝句，原文與半翻譯版都命中）
+    [/^Map (?:above|上方) (?:your|你的) level\.?$/, '高於你等級的地圖'],
+    [/^(.+?) is for Base (\d+) or higher, and you are Base (\d+)\.$/, '$1 適合 Base $2 以上，你目前是 Base $3。'],
+    [/^(.+?) 是為了 Base (\d+) or higher, 且你 are Base (\d+)\.$/, '$1 適合 Base $2 以上，你目前是 Base $3。'],
+    [/^The (?:monsters|怪物) here hit hard for (?:your|你的) level\. (?:If you fall|如果你倒下) right at the (?:start|開始), you barely get any EXP: runs under (\d+) (?:seconds|秒) give no EXP and runs under (\d+) (?:minute|分鐘) give (?:half|一半)\.$/,
+      '這裡的怪物對你的等級來說打得很痛。如果你一開始就倒下，幾乎拿不到 EXP：未滿 $1 秒的場次不給 EXP，未滿 $2 分鐘只給一半。'],
+    [/^To level up faster, play (.+?) until Base (\d+)\.$/, '想更快升級，先玩 $1 到 Base $2。'],
+    [/^若要更快升級，請玩 (.+?) 直到 (\d+) 基數。$/, '想更快升級，先玩 $1 到 Base $2。'],
+    [/^or higher, (?:and you are|且你 are)$/, '以上，你目前是'],
+    [/^until Base (\d+)\.$/, '到 Base $1。'],
   ];
 
   // 未翻譯字串收集：JS 動態載入或伺服器回傳的文字，字典裡沒有的先記下來，
@@ -219,6 +239,11 @@
     (JSON.parse(localStorage.getItem('zhTwMissing') || '[]')).forEach((s) => MISSING.add(s));
   } catch (e) { /* ignore */ }
   let saveTimer = null;
+  let missingBtn = null;
+  function updateMissingBtn() {
+    if (missingBtn) missingBtn.textContent = '下載未翻譯清單（' + MISSING.size + '）';
+  }
+  window.__zhTwCount = function () { return MISSING.size; };
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
     if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
@@ -228,6 +253,7 @@
     if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*:\s/.test(s) && idLikeTokens(s.split(':')[0]).length) return;
     if (MISSING.has(s)) return;
     MISSING.add(s);
+    updateMissingBtn();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       try { localStorage.setItem('zhTwMissing', JSON.stringify([...MISSING])); } catch (e) { /* ignore */ }
@@ -248,8 +274,10 @@
   // 所以整段沒命中時，再把已知詞彙逐一換掉（長詞優先，詞邊界避免誤傷其他單字）。
   // 字典有數千條，用首詞索引只套用文字中實際出現的詞，避免拖慢 Canvas 繪字。
   const SUBSTRING_INDEX = new Map();
+  const SUBSTRING_BLOCK = new Set(['Good', 'Best', 'Nice', 'Fine', 'Well', 'High', 'Low', 'More', 'Less', 'Much', 'Many', 'Some', 'This', 'That', 'Your', 'Yours', 'Here', 'There', 'What', 'When', 'With', 'From', 'Into', 'Over', 'Under', 'bom', 'boa']);
   for (const k of Object.keys(DICT)) {
     if (k.length < 4 || k.length > 60) continue;
+    if (SUBSTRING_BLOCK.has(k)) continue; // 通用短詞不做子字串替換，避免 +10% Good. 變 +10% 好。
     if (/\{\d+\}/.test(k)) continue; // 數字範本條目不做子字串替換
     const first = (k.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/) || [])[0];
     if (!first) continue;
@@ -314,7 +342,11 @@
     const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc']);
     const residue = (value.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
       .filter((w) => !KEPT.has(w) && !isIdLikeToken(w) && !DICT[w]);
-    if (residue.length >= 2) return false;
+    const origForeign = (key.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
+      .filter((w) => !KEPT.has(w) && !isIdLikeToken(w));
+    // 機翻結果只要比原文明顯乾淨就接受（舊規則殘留≥2就丟棄，
+    // 讓海豹寶寶這類整句機翻了也被拒收、畫面維持葡文）
+    if (residue.length >= Math.max(2, origForeign.length)) return false;
     return idLikeTokens(key).every((tok) => value.includes(tok));
   }
 
@@ -327,8 +359,8 @@
   const MT_CACHE_KEY = 'zhTwMtCacheV2';
   try { localStorage.removeItem('zhTwMtCache'); } catch (e) { /* ignore */ }
   const MT_DAILY_KEY = 'zhTwMtDaily';
-  const MT_DAILY_MAX = 800; // 每日機翻字串上限，避免濫用非官方端點
-  const MT_SESSION_MAX = 500;
+  const MT_DAILY_MAX = 2000; // 每日機翻字串上限，避免濫用非官方端點
+  const MT_SESSION_MAX = 1500;
   let mtCache = {};
   try { mtCache = JSON.parse(localStorage.getItem(MT_CACHE_KEY) || '{}') || {}; } catch (e) { mtCache = {}; }
   const mtPending = new Set();
@@ -382,7 +414,7 @@
     // 中英混雜但殘留外文全是 ID 樣式（全大寫/含數字底線）時不機翻，
     // 避免把玩家 ID 送去機翻改掉（如「查看 POIL 的個人檔案」）
     if (foreign.every((w) => /^[A-ZÀ-Þ]{2,}$/.test(w) || /[0-9_]/.test(w))) return false;
-    if (/個人檔案|歡迎來到|擁有的/.test(s)) return false;
+    // 個人檔案/歡迎句型已由 PATTERNS 先命中；其餘混雜句交機翻，名字靠遮罩保護
     // 中英混雜：只要殘留 1 個外文詞（≥3 字母）就機翻整句當備援，
     // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上；
     // 2 字母功能詞（to/of/in/on/at/by/from/with/and/or/the/is）也算殘留，
@@ -459,6 +491,7 @@
 
   function mtFlush() {
     if (!mtQueue.length) return;
+    mtQueue.sort((a, b) => a.orig.length - b.orig.length); // 短標籤優先，畫面先補齊
     const batch = mtQueue.splice(0, 20);
     mtSessionCount += batch.length;
     mtDailyAdd(batch.length);
@@ -491,19 +524,18 @@
     batch.forEach((item, i) => {
       mtPending.delete(item.orig);
       const raw = payload.results && payload.results[i];
-      if (typeof raw !== 'string' || !raw) return;
-      const r = unmaskIdTokens(raw, item.tokens); // 還原玩家名字，佔位符遺失就丟棄
+      const r = (typeof raw === 'string' && raw) ? unmaskIdTokens(raw, item.tokens) : null;
       if (r && r !== item.orig && /[\u4e00-\u9fff]/.test(r) && mtCacheUsable(item.orig, r)) {
         mtCache[item.orig] = r;
         changed = true;
+      } else if (!item.retried) {
+        // 機翻失敗/回傳原文就 5 秒後自動重試一次，不讓使用者一直看原文
+        setTimeout(() => { if (!mtCache[item.orig]) { const it = { ...item, retried: true }; mtPending.add(item.orig); mtQueue.push(it); clearTimeout(mtTimer); mtTimer = setTimeout(mtFlush, 600); } }, 5000);
       }
     });
     if (!changed) return;
     mtSaveCache();
-    // 清掉相關的翻譯快取，讓畫面文字重新套用機翻結果
-    for (const key of [...TRANSLATE_CACHE.keys()]) {
-      if (mtCache[key.trim()]) TRANSLATE_CACHE.delete(key);
-    }
+    TRANSLATE_CACHE.clear(); // 全清，確保半翻譯快取被機翻結果取代
     clearTimeout(mtDomTimer);
     mtDomTimer = setTimeout(() => {
       if (document.body) translateNode(document.body);
@@ -586,6 +618,9 @@
       }
     }
     if (isNonText(trimmed)) return text;
+    if (mtCache[trimmed] && mtCacheUsable(trimmed, mtCache[trimmed])) {
+      return text.replace(trimmed, () => mtCache[trimmed]);
+    }
     // 子字串替換前先保護玩家 ID 樣式詞，避免名字裡的詞被換掉
     const idTokens = idLikeTokens(text);
     let protectedText = text;
@@ -618,6 +653,11 @@
         if (hasForeignResidue(out)) {
           const mt = mtFallback(trimmed);
           if (mt) return text.replace(trimmed, () => mt);
+          const residueKey = out.trim();
+          if (mtCache[residueKey] && mtCacheUsable(residueKey, mtCache[residueKey])) {
+            return text.replace(trimmed, () => mtCache[residueKey]);
+          }
+          mtEnqueue(residueKey); // 原文與半翻譯版都送機翻，先回來的先用
         }
       }
       return out;
@@ -720,7 +760,8 @@
     if (!document.body) return;
     // 左下角小按鈕：下載收集到的未翻譯清單，傳給翻譯者補齊
     const btn = document.createElement('button');
-    btn.textContent = '下載未翻譯清單';
+    missingBtn = btn;
+    updateMissingBtn();
     btn.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999999;font-size:12px;padding:4px 8px;opacity:.75;background:#222;color:#fff;border:1px solid #888;border-radius:6px;cursor:pointer';
     btn.addEventListener('click', downloadMissing);
     document.body.appendChild(btn);
