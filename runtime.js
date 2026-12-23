@@ -3572,12 +3572,23 @@
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
     });
     // round71 即時補翻：點擊/按鍵開啟面板後，遊戲可能在同一幀後才填文字或換節點，
-    // 在下一幀與 60/180ms 各補掃一次（譯文快取+回音防護，重掃便宜且不迴圈），
-    // 第一次點開就正確，不用點旁邊再點回來
+    // 在下一幀與 60/180ms 各補掃一次，第一次點開就正確，不用點旁邊再點回來。
+    // round76 修卡頓：只認使用者真實操作（isTrusted）。自動移動每 80ms 重送模擬
+    // WASD keydown 到多個目標，之前全被這裡接住、每幀全頁掃描，畫面非常卡；
+    // 使用者按住 WASD/方向鍵移動與按鍵 repeat 也不開面板，一併略過。
+    // 補掃再加節流合併：250ms 內只排一輪，rAF 也可取消，不重複掃。
     let burstTimers = [];
-    const burstRescan = () => {
+    let burstRaf = 0;
+    let burstLastAt = 0;
+    const burstRescan = (e) => {
+      if (!e || !e.isTrusted || e.repeat) return;
+      if (e.type === 'keydown' && /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code || '')) return;
+      const now = Date.now();
+      if (now - burstLastAt < 250) return;
+      burstLastAt = now;
       burstTimers.forEach(clearTimeout); burstTimers = [];
-      requestAnimationFrame(() => { if (document.body) translateNode(document.body); });
+      if (burstRaf) cancelAnimationFrame(burstRaf);
+      burstRaf = requestAnimationFrame(() => { burstRaf = 0; if (document.body) translateNode(document.body); });
       burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body); }, 60));
       burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body); }, 180));
     };
