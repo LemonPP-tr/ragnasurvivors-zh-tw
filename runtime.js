@@ -235,9 +235,9 @@
     [/^([+-]?[\d.,]+)\s*cél\.?$/i, '$1 細胞'],
     [/^([+-]?[\d.,]+%)\s*(?:dano|damage)$/i, '$1 傷害'],
     [/^(?:Nv|Lv)\.?\s*(\d+)$/i, 'Lv $1'],
-    // 海豹寶寶貢品果實（葡文整句，數字動態）
+    // 封存貢品果實（葡文整句，數字動態；Seal 是封存動詞，不是海豹寶寶）
     [/^(?:Seal|海豹寶寶) põe (\d+) de Tributo no fruto: ele volta travado em todo (?:Ritual|儀式) seu por (\d+), até você levar\.$/,
-      '海豹寶寶把 $1 貢品放進果實：它會在你每次儀式中以鎖定狀態回來，需付 $2，直到你拿走它。'],
+      '封存會把 $1 貢品放進果實：它會在你每次儀式中以鎖定狀態回來，需付 $2，直到你拿走它。'],
     // 地圖等級警告（片段+數字組裝句，原文與半翻譯版都命中）
     [/^Map (?:above|上方) (?:your|你的) level\.?$/, '高於你等級的地圖'],
     [/^(.+?) is for Base (\d+) or higher, and you are Base (\d+)\.$/, '$1 適合 Base $2 以上，你目前是 Base $3。'],
@@ -292,7 +292,12 @@
   // 所以整段沒命中時，再把已知詞彙逐一換掉（長詞優先，詞邊界避免誤傷其他單字）。
   // 字典有數千條，用首詞索引只套用文字中實際出現的詞，避免拖慢 Canvas 繪字。
   const SUBSTRING_INDEX = new Map();
-  const SUBSTRING_BLOCK = new Set(['Good', 'Best', 'Nice', 'Fine', 'Well', 'High', 'Low', 'More', 'Less', 'Much', 'Many', 'Some', 'This', 'That', 'Your', 'Yours', 'Here', 'There', 'What', 'When', 'With', 'From', 'Into', 'Over', 'Under', 'bom', 'boa']);
+  // 同字異義詞不做子字串替換：Seal（封存/海豹寶寶）、Drops（掉落/土波利）、
+  // Cap（上限/帽子）、Staff（法杖/智慧魔杖）、Guard（衛兵/鐵盾）、Wave（波浪/波次）、
+  // Shell（外殼/堅硬外殼）、Root（樹根/根源）、Paper（紙/布）等，整句/範本命中才翻，
+  // 避免未見句子被單字條目誤譯（封存按鈕曾變海豹寶寶）。
+  const SUBSTRING_BLOCK = new Set(['Good', 'Best', 'Nice', 'Fine', 'Well', 'High', 'Low', 'More', 'Less', 'Much', 'Many', 'Some', 'This', 'That', 'Your', 'Yours', 'Here', 'There', 'What', 'When', 'With', 'From', 'Into', 'Over', 'Under', 'bom', 'boa',
+    'Seal', 'Drops', 'Cap', 'Staff', 'Guard', 'Wave', 'Shell', 'Root', 'Paper']);
   for (const k of Object.keys(DICT)) {
     if (k.length < 4 || k.length > 60) continue;
     if (SUBSTRING_BLOCK.has(k)) continue; // 通用短詞不做子字串替換，避免 +10% Good. 變 +10% 好。
@@ -584,13 +589,17 @@
     return { template, nums };
   }
   function templateLookup(trimmed) {
-    if (!/\d/.test(trimmed) || trimmed.length < 25) return null;
+    // 短句也要套範本（如按鈕「Seal 10」->「Seal {0}」），舊版長度門檻 25
+    // 讓短動態句漏套、退回子字串誤譯（Seal 變海豹寶寶）。範本 key 需整串
+    // 精確命中才套用，放寬長度不會誤傷。
+    if (!/\d/.test(trimmed) || !/[A-Za-zÀ-ÿ\u4e00-\u9fff]/.test(trimmed)) return null;
     const { template, nums } = normalizeNumbers(trimmed);
     if (!nums.length || template === trimmed) return null;
-    const hit = DICT[template];
+    // {{0}} 雙括號舊條目也認：先查正規範本，再查雙括號版
+    const hit = DICT[template] || DICT[template.replace(/\{(\d+)\}/g, '{{$1}}')];
     if (typeof hit !== 'string') return null;
     let ok = true;
-    const filled = hit.replace(/\{(\d+)\}/g, (m, i) => {
+    const filled = hit.replace(/\{+(\d+)\}+/g, (m, i) => {
       const n = nums[Number(i)];
       if (n === undefined) { ok = false; return m; }
       return n;
