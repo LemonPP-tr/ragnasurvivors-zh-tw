@@ -696,10 +696,77 @@
     if (!text || text.length > 5000000) return;
     try { harvest(JSON.parse(text), 0); } catch (e) { /* 不是 JSON 就跳過 */ }
   }
+
+  // 3b) items.json 源頭替換：遊戲以 fetch/XHR 載入 /i18n/en/items.json
+  // （1,363 個道具 ID → {n:名稱, d:[說明]}），在資料進遊戲前就依 ID 把
+  // n/d 換成字典中文，名稱/說明源頭變中文，不靠畫面文字替換（也不會被
+  // 子字串規則切碎）。對照表由 F12 抓到的 items.json 英文查 dict 建立
+  // （translation/round21/items-id-zh.json，1,363 條全命中）；runtime 即時
+  // 以英文原文查 DICT，等效 ID→中文，且遊戲更新新道具時查不到的維持原文
+  // 並收集進未翻譯清單。任何一步失敗都退回原回應，不擋遊戲載入。
+  // 注意：en/ui_en/data_en 是 ES module（/assets/*.js），由瀏覽器模組
+  // 載入器抓取，不走 window.fetch/XHR，userscript 無法攔截改寫（也無法
+  // 註冊同源 Service Worker），那三檔維持字典畫面替換；en 的 key→中文
+  // 對照表備用在 translation/round21/en-key-zh.json（352 key 全命中）。
+  const itemsStats = { fetch: 0, xhr: 0, replaced: 0, total: 0, failed: 0 };
+  function isItemsUrl(url) {
+    return /\/i18n\/en\/items\.json(?:[?#]|$)/.test(String(url || ''));
+  }
+  // 純函式（可獨立測試）：輸入解析後的 items 物件，回傳換好中文的新物件；
+  // 形狀不符回傳 null。只換 n/d，其他欄位原樣保留；查不到字典的維持原文。
+  function translateItemsData(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const out = {};
+    let replaced = 0; let total = 0;
+    for (const id of Object.keys(data)) {
+      const v = data[id];
+      if (!v || typeof v !== 'object' || typeof v.n !== 'string') return null;
+      total++;
+      const entry = { ...v };
+      if (DICT[v.n]) { entry.n = DICT[v.n]; replaced++; }
+      else collectMissing(v.n);
+      if (Array.isArray(v.d)) {
+        entry.d = v.d.map((line) => {
+          if (typeof line !== 'string') return line;
+          if (DICT[line]) { replaced++; return DICT[line]; }
+          collectMissing(line);
+          return line;
+        });
+      }
+      out[id] = entry;
+    }
+    if (!total) return null;
+    itemsStats.replaced += replaced;
+    itemsStats.total += total;
+    return out;
+  }
+  window.__zhTwItemsIntercept = { stats: itemsStats, isItemsUrl, translateItemsData };
+
   if (window.fetch && !window.fetch.__zhTwPatched) {
     const origFetch = window.fetch;
     const patched = function (...args) {
+      const url = typeof args[0] === 'string' ? args[0]
+        : (args[0] && args[0].url) || '';
       const p = origFetch.apply(this, args);
+      if (isItemsUrl(url)) {
+        // 源頭替換：讀 clone、換中文、回傳新 Response；失敗退回原回應
+        return p.then(async (res) => {
+          try {
+            if (!res.ok) return res;
+            const data = JSON.parse(await res.clone().text());
+            const zh = translateItemsData(data);
+            if (!zh) return res;
+            itemsStats.fetch++;
+            const headers = new Headers(res.headers);
+            headers.delete('content-length');
+            headers.delete('content-encoding');
+            headers.set('content-type', 'application/json; charset=utf-8');
+            return new Response(JSON.stringify(zh), {
+              status: res.status, statusText: res.statusText, headers,
+            });
+          } catch (e) { itemsStats.failed++; return res; }
+        });
+      }
       p.then((res) => {
         try {
           const type = (res.headers && res.headers.get('content-type')) || '';
@@ -715,12 +782,36 @@
     XMLHttpRequest.prototype.__zhTwPatched = true;
     const origOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (...args) {
-      this.addEventListener('load', () => {
-        try {
-          if (!this.responseType || this.responseType === 'text') harvestText(this.responseText);
-          else if (this.responseType === 'json') harvest(this.response, 0);
-        } catch (e) { /* ignore */ }
-      });
+      const url = args[1];
+      if (isItemsUrl(url)) {
+        // XHR 源頭替換（盡力而為）：readyState 4 時以 defineProperty 遮蔽
+        // response/responseText；我們的監聽在 open 時註冊，通常早於遊戲
+        // 的處理器。遮蔽失敗就維持原文，不擋載入。
+        this.addEventListener('readystatechange', () => {
+          if (this.readyState !== 4 || this.__zhTwItemsDone) return;
+          this.__zhTwItemsDone = true;
+          try {
+            const raw = (!this.responseType || this.responseType === 'text')
+              ? this.responseText : JSON.stringify(this.response);
+            const zh = translateItemsData(JSON.parse(raw));
+            if (!zh) return;
+            const text = JSON.stringify(zh);
+            Object.defineProperty(this, 'responseText', { configurable: true, get: () => text });
+            Object.defineProperty(this, 'response', {
+              configurable: true,
+              get: () => (this.responseType === 'json' ? zh : text),
+            });
+            itemsStats.xhr++;
+          } catch (e) { itemsStats.failed++; /* 維持原文 */ }
+        });
+      } else {
+        this.addEventListener('load', () => {
+          try {
+            if (!this.responseType || this.responseType === 'text') harvestText(this.responseText);
+            else if (this.responseType === 'json') harvest(this.response, 0);
+          } catch (e) { /* ignore */ }
+        });
+      }
       return origOpen.apply(this, args);
     };
   }
