@@ -6570,7 +6570,7 @@
   },
   "Em <b>Personagem</b> (<kbd>C</kbd>): aba <b>Status</b> para FOR, AGI, VIT, INT, DES e SOR, e aba <b>Job</b> para a árvore de talentos.": {
    "en": "In <b>Character</b> (<kbd>C</kbd>): the <b>Status</b> tab for STR, AGI, VIT, INT, DEX and LUK, and the <b>Job</b> tab for the talent tree.",
-   "zh": "在<b>角色</b>（<kbd>C</kbd>）裡：<b>能力值</b>分頁看 FOR、AGI、VIT、INT、DES 和 SOR，<b>Job</b> 分頁看天賦樹。"
+   "zh": "在<b>角色</b>（<kbd>C</kbd>）裡：<b>能力值</b>分頁看 STR、AGI、VIT、INT、DEX 和 LUK，<b>Job</b> 分頁看天賦樹。"
   },
   "Em Prontera": {
    "en": "In Prontera",
@@ -11462,7 +11462,7 @@
   },
   "Os comandos de andar ficam trocados (SOR resiste).": {
    "en": "Movement controls get swapped (LUK resists).",
-   "zh": "移動操作會顛倒（SOR 可抵抗）。"
+   "zh": "移動操作會顛倒（LUK 可抵抗）。"
   },
   "Os convites aparecem quando o jogo estiver conectado.": {
    "en": "Invites show up when the game is connected.",
@@ -34188,7 +34188,7 @@
    "twohand_quicken": {
     "name": {
      "en": "Two-Hand Quicken",
-     "zh": "雙手巨劍攻擊速度增加"
+     "zh": "雙手劍攻擊速度增加"
     },
     "description": {
      "en": "With monsters nearby, attacks much faster for a few seconds.",
@@ -35622,7 +35622,7 @@
     },
     "description": {
      "en": "Heel Stance: each basic kick has a chance to drop the heel on the strongest monster nearby: it stuns for 2 s and cracks the ground around it (neighbors take half). At Lv 8, the crack stuns the neighbors too.",
-     "zh": "落踵姿態：每次基本踢擊都有機會對附近最強的怪物落下腳跟：使其暈眩 2 s，並震裂周圍地面（鄰近敵人承受一半傷害）。Lv 8 時，裂縫也會使鄰近敵人暈眩。"
+     "zh": "落踵姿態：每次基本踢擊都有機會對附近最強的怪物落下腳跟：使其暈眩 2 秒，並震裂周圍地面（鄰近敵人承受一半傷害）。Lv 8 時，裂縫也會使鄰近敵人暈眩。"
     }
    },
    "tk_turnkick": {
@@ -59432,6 +59432,165 @@
   },
   "Zé Poring": {
    "zh": "波利阿澤"
+  },
+  ": 2 por dia por personagem (VIP 3), mais as extras das missões diárias. Acabaram? Compre mais na Loja (Consumíveis) por 300 Ragna Points, até na própria tela Você caiu!. A partida continua de onde parou. As folhas voltam": {
+   "zh": "：每個角色每天 2 片（VIP 3 片），加上每日任務的額外獎勵。用完了？在商店（消耗品）用 300 Ragna 點數買更多，甚至在「你倒下了！」畫面也能買。戰鬥會從停下的地方繼續。葉子會在"
+  },
+  "A EXP segue a diferença de nível, como no Ragnarok: muito acima dos monstros do mapa, ela cai (mais de 30 níveis acima dá só 10%). Escolha na": {
+   "zh": "EXP 會依等級差距計算，就像 Ragnarok 一樣：比地圖怪物高很多時，EXP 會下降（高出 30 級以上只給 10%）。在"
+  },
+  "(Brasília). Enquanto estiver na sala, a EXP do fim da partida dobra. Microfone mudo pode; fone desligado (surdo) não.": {
+   "zh": "（巴西利亞時間）。待在房間裡時，比賽結束的 EXP 會加倍。麥克風靜音可以；耳機關閉（聽不到）不行。"
+  },
+  "dá dano e 1 ponto de talento por nível (aba Job); vai até 50. Os dois sobem com a EXP do fim de cada expedição.": {
+   "zh": "每級給予傷害與 1 點天賦點數（Job 分頁）；最高到 50。兩者都會隨著每次遠征結束的 EXP 提升。"
+  },
+  "Pegando zeny no chão das fases (o que sobra no fim vai para a conta, até 200.000 por dia), nas": {
+   "zh": "撿取關卡地面上的 Zeny（結束時剩下的會進入帳號，每天最多 200,000），在"
+  },
+  "impede voltar ou quebrar (Passe, Caixa do Sobrevivente e, a Bênção, na Loja).": {
+   "zh": "防止精煉值退回或裝備損壞（通行證、倖存者寶箱，以及商店裡的祝福）。"
+  },
+  "(ou 1 sorteado). Desistir leva a mochila, mas sem EXP nem zeny.": {
+   "zh": "（或隨機 1 個）。放棄會帶走背包，但沒有 EXP 也沒有 Zeny。"
+  },
+  "Vincule o Discord à sua conta e entre numa sala de voz": {
+   "zh": "將 Discord 綁定到你的帳號，並加入語音房間"
+  },
+  "(visitante não negocia; crie uma conta).": {
+   "zh": "（訪客不能交易；請建立帳號）。"
+  },
+  ") e servem para tudo da Loja e o Passe.": {
+   "zh": "），可用於商店與通行證的所有消費。"
+  },
+  "6 missões por dia por personagem (tecla": {
+   "zh": "每個角色每天 6 個任務（按鍵"
+  },
+  "). Aguente até o MVP dos 10:00.": {
+   "zh": "）。撐到 10:00 的 MVP 出現。"
+  },
+  "Minha conta → Resgatar código": {
+   "zh": "我的帳號 → 兌換代碼"
+  },
+  "Menu → Opções → Interface": {
+   "zh": "選單 → 選項 → 介面"
+  },
+  "zeny do banco da conta": {
+   "zh": "帳號銀行裡的 Zeny"
+  },
+  "Só sai o que está na": {
+   "zh": "只有放在"
+  },
+  "Trocar personagem ·": {
+   "zh": "切換角色 ·"
+  },
+  "zeny do personagem": {
+   "zh": "角色的 Zeny"
+  },
+  "Pode ser: o item é": {
+   "zh": "可能是：道具是"
+  },
+  "Para as missões do": {
+   "zh": "用於"
+  },
+  "♪ Canção do Bardo": {
+   "zh": "♪ 詩人的歌曲"
+  },
+  "Clique com o": {
+   "zh": "用"
+  },
+  "Personagem ·": {
+   "zh": "角色 ·"
+  },
+  "sem servidor": {
+   "zh": "無伺服器"
+  },
+  "e clique em": {
+   "zh": "並點擊"
+  },
+  "Sim, com a": {
+   "zh": "可以，用"
+  },
+  "No botão": {
+   "zh": "在"
+  },
+  "pequeno": {
+   "zh": "小"
+  },
+  "classe": {
+   "zh": "職業"
+  },
+  "7 dias": {
+   "zh": "7 天"
+  },
+  "moedas": {
+   "zh": "硬幣"
+  },
+  "Loja ·": {
+   "zh": "商店 ·"
+  },
+  "loja": {
+   "zh": "商店"
+  },
+  "ouro": {
+   "zh": "黃金"
+  },
+  "grande": {
+   "zh": "大"
+  },
+  "Oridecon/Elunium Enriquecido": {
+   "zh": "濃縮神之金屬/濃縮鋁"
+  },
+  "em Prontera →": {
+   "zh": "在普隆德拉 →"
+  },
+  "e depois": {
+   "zh": "然後"
+  },
+  "Abra a": {
+   "zh": "打開"
+  },
+  "Sim:": {
+   "zh": "是："
+  },
+  "sem partida": {
+   "zh": "沒有進行中的比賽"
+  },
+  "terra": {
+   "zh": "地"
+  },
+  "fogo": {
+   "zh": "火"
+  },
+  "gelo": {
+   "zh": "冰"
+  },
+  "fechar": {
+   "zh": "關閉"
+  },
+  "chefe": {
+   "zh": "首領"
+  },
+  "caixa sem resposta": {
+   "zh": "寶箱無回應"
+  },
+  "jogo": {
+   "zh": "遊戲"
+  },
+  "sem link": {
+   "zh": "無連結"
+  },
+  "entrar": {
+   "zh": "進入"
+  },
+  "(procure por \"Ragna Survivors\"). Se o e-mail estiver errado, clique em Voltar.": {
+   "zh": "（搜尋「Ragna Survivors」）。如果電子郵件有誤，請點擊返回。"
+  },
+  "Não chegou? Espere até 2 minutos e olhe em": {
+   "zh": "還沒收到？請等最多 2 分鐘，並查看"
+  },
+  "Aceito os": {
+   "zh": "我接受"
   }
  },
  "templates": {
@@ -59484,7 +59643,7 @@
    "zh": "（總共 +{0}）。遊戲會在該局開始時告訴你額外欄位是什麼時候來的。"
   },
   "(+{0}% attack speed) passives stack with Two-Hand Quicken. STR and AGI are the Knight's stats.": {
-   "zh": "（+{0}% 攻擊速度）被動與雙手巨劍攻擊速度增加疊加。STR 與 AGI 是騎士的屬性。"
+   "zh": "（+{0}% 攻擊速度）被動與雙手劍攻擊速度增加疊加。STR 與 AGI 是騎士的屬性。"
   },
   "(+{0}% double hit) passives stack with the class traits. AGI and LUK are the Assassin's stats.": {
    "zh": "（+{0}% 雙重打擊）被動與職業特性疊加。AGI 與 LUK 是刺客的屬性。"
@@ -74296,6 +74455,75 @@
   },
   "The NPC buys it for {z} z.": {
    "zh": "可出售給 NPC，售價 {z} z。"
+  },
+  "Os monstros daqui batem forte para o seu nível. Se você cair logo no começo, quase não ganha EXP: partida com menos de {3} segundos não dá EXP e com menos de 1 minuto dá metade.{4}": {
+   "zh": "這裡的怪物對你的等級來說打得很痛。如果你一開始就倒下，幾乎拿不到 EXP：少於 {3} 秒的比賽不給 EXP，少於 1 分鐘只給一半。{4}"
+  },
+  "{0}\n\nEste personagem já entrou hoje. A próxima entrada dele abre às {1}. Seus outros personagens têm a entrada deles.{2}": {
+   "zh": "{0}\n\n此角色今天已經進入過。他下一次入場將於 {1} 開放。你的其他角色有各自的入場次數。{2}"
+  },
+  "{0}\n\nEste personagem já lutou hoje. A próxima entrada dele abre às {1}. Seus outros personagens têm a entrada deles.{2}": {
+   "zh": "{0}\n\n此角色今天已經戰鬥過。他下一次入場將於 {1} 開放。你的其他角色有各自的入場次數。{2}"
+  },
+  "Gastar 1 {0} para tirar {1} de {2}?\nAs cartas voltam para a bolsa e o equipamento fica inteiro.": {
+   "zh": "花費 1 個 {0}，將 {1} 從 {2} 移除嗎？\n卡片會回到背包，裝備保持完整。"
+  },
+  "{0}\n\nEntradas hoje deste personagem: {1} de {2}. A entrada conta assim que você entra.{3}": {
+   "zh": "{0}\n\n此角色今天的入場次數：{1} / {2}。一進入就會計次。{3}"
+  },
+  "{0}\n\nVocê precisa do nível de base {1} (está no {2}).{3}": {
+   "zh": "{0}\n\n你需要 Base 等級 {1}（目前 {2}）。{3}"
+  },
+  "Fazer 1 {0}?\nGasta {1} z do Banco e {2}× {3}.": {
+   "zh": "製作 1 個 {0} 嗎？\n花費銀行裡的 {1} z 與 {2}× {3}。"
+  },
+  "Desmanchar {0}?\nO item some para sempre.": {
+   "zh": "拆解 {0} 嗎？\n道具將永遠消失。"
+  },
+  "Seus controles agora: todos em {0}% ✓": {
+   "zh": "你目前的控制設定：全部 {0}% ✓"
+  },
+  "Transparência: {0} (clique troca)": {
+   "zh": "透明度：{0}（點擊切換）"
+  },
+  "Tamanho: {0} (Tab troca)": {
+   "zh": "大小：{0}（Tab 切換）"
+  },
+  "Novas missões em {0}": {
+   "zh": "新任務將於 {0}"
+  },
+  "{0} dia{1}": {
+   "zh": "{0} 天"
+  },
+  "🛒 **{0}**{1}{2}\n💰 {3} z{4} · vendedor {5}\nAnúncio #{6} no Mercado do Ragna Survivors: {7}": {
+   "zh": "🛒 **{0}**{1}{2}\n💰 {3} z{4} · 賣家 {5}\nRagna Survivors 市場刊登 #{6}：{7}"
+  },
+  "{8}: {9} de 3": {
+   "zh": "{8}：3 個中的 {9}"
+  },
+  "{0}º de {1}": {
+   "zh": "第 {0} 名 / 共 {1} 名"
+  },
+  "{0} de 4": {
+   "zh": "{0} / 4"
+  },
+  "por {7}": {
+   "zh": "由 {7}"
+  },
+  "{1} com": {
+   "zh": "{1} 與"
+  },
+  "{0} (Nível {1}) vai sair da sua conta e virar um ovo Nível {2} no Armazém. Gasta 1 {3} (você tem {4}). Você pode vender o ovo no Mercado, trocar com alguém ou chocar de novo.": {
+   "zh": "{0}（等級 {1}）將離開你的帳號，變成倉庫裡的一顆等級 {2} 的蛋。花費 1 個 {3}（你有 {4} 個）。你可以把蛋拿到市場販售、與他人交換，或再次孵化。"
+  },
+  "{0} dia{1}{2}": {
+   "zh": "{0} 天{2}"
+  },
+  "de {2}.": {
+   "zh": "的 {2}。"
+  },
+  "A equipe do Ragna Survivors advertiu a sua conta em {date}.\n\nMotivo: {reason}": {
+   "zh": "Ragna Survivors 團隊在 {date} 警告了你的帳號。\n\n原因：{reason}"
   }
  },
  "collected": {
@@ -74612,7 +74840,7 @@
    "zh": "（+4% 雙重打擊）被動與職業特性疊加。AGI 與 LUK 是刺客的屬性。"
   },
   "(+5% attack speed) passives stack with Two-Hand Quicken. STR and AGI are the Knight's stats.": {
-   "zh": "（+5% 攻擊速度）被動與雙手巨劍攻擊速度增加疊加。STR 與 AGI 是騎士的屬性。"
+   "zh": "（+5% 攻擊速度）被動與雙手劍攻擊速度增加疊加。STR 與 AGI 是騎士的屬性。"
   },
   "(+6% physical damage) and": {
    "zh": "（+6% 物理傷害）與"
@@ -84317,7 +84545,7 @@
    "zh": "3 秒"
   },
   "3 skills Out": {
-   "zh": "3 個技能 Out"
+   "zh": "3 個外出技能"
   },
   "3 stacks": {
    "zh": "3 層"
@@ -91496,7 +91724,7 @@
    "zh": "熊掌皮與角，讓鐵匠製作工具。"
   },
   "Bearer token": {
-   "zh": "Bearer <redacted>"
+   "zh": "Bearer 權杖"
   },
   "Beat": {
    "zh": "節拍"
@@ -92270,7 +92498,7 @@
    "zh": "樹枝"
   },
   "Brandish Spear and Pierce on a Peco Peco, with Two-Hand Quicken.": {
-   "zh": "在大嘴鳥上使用騎乘攻擊與連刺，配合雙手巨劍攻擊速度增加。"
+   "zh": "在大嘴鳥上使用騎乘攻擊與連刺，配合雙手劍攻擊速度增加。"
   },
   "Brandish Spear: see it in action": {
    "zh": "騎乘攻擊：查看實際效果"
@@ -97673,7 +97901,7 @@
    "zh": "設定服務提供者"
   },
   "Configure the integration to authenticate with the bearer token below.": {
-   "zh": "設定整合以使用下方Bearer <redacted>進行驗證。"
+   "zh": "設定整合以使用下方Bearer 權杖進行驗證。"
   },
   "Configure your identity provider": {
    "zh": "設定你的身分提供者"
@@ -116990,7 +117218,7 @@
    "zh": "貼上到製作台"
   },
   "Paste the SCIM endpoint URL and bearer token found below.": {
-   "zh": "貼上下方的SCIM端點URL和Bearer <redacted>。"
+   "zh": "貼上下方的SCIM端點URL和Bearer 權杖。"
   },
   "Paste the SCIM endpoint URL as the base URL for the integration.": {
    "zh": "將SCIM端點URL貼上作為整合的基礎URL。"
@@ -130073,7 +130301,7 @@
    "zh": "獲得遺物的兩種方式"
   },
   "Two-Hand Quicken: see it in action": {
-   "zh": "雙手巨劍攻擊速度增加：看實戰演示"
+   "zh": "雙手劍攻擊速度增加：看實戰演示"
   },
   "Two-handed weapon: the shield comes off.": {
    "zh": "雙手武器：盾牌會卸下。"
@@ -131006,7 +131234,7 @@
    "zh": "30 秒以下"
   },
   "Under Connectivity, paste the SCIM endpoint URL as the Tenant URL and the bearer token as the Secret Token, then select Test Connection.": {
-   "zh": "在「連線能力」下，將SCIM端點URL貼為租用戶URL，並將Bearer <redacted>貼為秘密權杖，然後選擇「測試連線」。"
+   "zh": "在「連線能力」下，將SCIM端點URL貼為租用戶URL，並將Bearer 權杖貼為秘密權杖，然後選擇「測試連線」。"
   },
   "Under the <bold>Name ID</bold> section, select the <bold>Name ID</bold> format dropdown and select <bold>Email</bold>.": {
    "zh": "在 <bold>Name ID</bold> 區段下，選取 <bold>Name ID</bold> 格式下拉選單，並選取 <bold>電子郵件</bold>。"
@@ -148052,7 +148280,7 @@
    "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，一位來自克魔島的流浪"
   },
   "♪ Ah, an adventurer! Come closer, come closer. I'm Icarus, a wandering bard from Com": {
-   "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，來自 Com 的流浪詩人"
+   "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，來自克魔島的流浪詩人"
   },
   "♪ Ah, an adventurer! Come closer, come closer. I'm Icarus, a wandering bard from Comod": {
    "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，一位來自克魔島的流浪詩人"
@@ -148121,7 +148349,7 @@
    "zh": "♪ 你找回了失落之歌。現在我來寫金色樂譜，專為你的職業！"
   },
   "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯， wandering 詩人 from Com": {
-   "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，流浪詩人，來自 Com"
+   "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，流浪詩人，來自克魔島"
   },
   "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，來自 Com 的流浪詩人": {
    "zh": "♪ 啊，一位冒險者！靠近一點，再靠近一點。我是伊卡洛斯，一位來自克魔島的流浪詩人"
@@ -153443,7 +153671,7 @@
    "zh": "）：分頁"
   },
   "para FOR, AGI, VIT, INT, DES e SOR, e aba": {
-   "zh": "用於 FOR、AGI、VIT、INT、DES 與 SOR，以及分頁"
+   "zh": "用於 STR、AGI、VIT、INT、DEX 與 LUK，以及分頁"
   },
   ": tecla": {
    "zh": "：按鍵"
@@ -157422,6 +157650,12 @@
   },
   "還需要轉成二轉職業 e chegar ao Base 99。": {
    "zh": "還需要轉成二轉職業並達到 Base 99。"
+  },
+  "**Missões diárias do Atlas.** Personagem Base 99 ganha mais 3 missões do Atlas do Cristal no quadro de Diárias (J), sorteadas todo dia entre 6 modelos (jogar e vencer pontos, monstros, elites, tempo no Atlas e vencer o Vulcão de Thor), só farm, tudo dá com Mapa Nv 1. Cada uma dá zeny e um prêmio sorteado que não repete no dia (Mapas do Atlas, Pedras, Oridecon, Elunium ou cargas de Estela), e o Atlas completo dá mais um Mapa e um prêmio forte. Tudo vai para o Armazém. Ver [Missões diárias](#missoes-diarias).": {
+   "zh": "**地圖集每日任務。** Base 99 角色在每日任務板（J）上會再獲得 3 個水晶地圖集任務，每日從 6 種中抽選（遊玩並征服節點、怪物、精英、在地圖集中的時間與通關托爾火山），僅供刷取，全部可用 Lv 1 地圖完成。每個給予 Zeny 與一項當日不重複的抽選獎勵（地圖集地圖、石頭、神之金屬、鋁或石碑充能），而地圖集完成會再給一張地圖與一項強力獎勵。所有獎勵都送往你的倉庫。見 [每日任務](#missoes-diarias)。"
+  },
+  "**Atlas daily quests.** Base 99 characters get 3 more Crystal Atlas quests on the Dailies board (J), drawn every day from 6 kinds (play and conquer nodes, monsters, elites, time in the Atlas and clearing Thor's Volcano), farm only, all doable with a Lv 1 Map. Each gives zeny and a drawn reward that doesn't repeat that day (Atlas Maps, Stones, Oridecon, Elunium or Stele charges), and Atlas complete gives one more Map and a strong reward. Everything goes to your Storage. See [Daily quests](#missoes-diarias).": {
+   "zh": "**地圖集每日任務。** Base 99 角色在每日任務板（J）上會再獲得 3 個水晶地圖集任務，每日從 6 種中抽選（遊玩並征服節點、怪物、精英、在地圖集中的時間與通關托爾火山），僅供刷取，全部可用 Lv 1 地圖完成。每個給予 Zeny 與一項當日不重複的抽選獎勵（地圖集地圖、石頭、神之金屬、鋁或石碑充能），而地圖集完成會再給一張地圖與一項強力獎勵。所有獎勵都送往你的倉庫。見 [每日任務](#missoes-diarias)。"
   }
  }
 }

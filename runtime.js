@@ -27,6 +27,70 @@
     }
     return out;
   })();
+  // 葡文常用詞/標籤詞表（round72）：機翻資格與玩家名保護的判讀依據。
+  // 單詞/Title Case/冒號標籤/全大寫標題只要含葡文常用詞就不是玩家名，
+  // 放行機翻與收集；無葡文詞的名字樣式維持不翻、不收集。
+  const PT_LABELS = new Set(['dano', 'classe', 'raridade', 'nível', 'nivel', 'ataque', 'defesa',
+    'velocidade', 'duração', 'duracao', 'custo', 'preço', 'preco', 'quantidade', 'recompensa',
+    'missão', 'missões', 'missao', 'missoes', 'personagem', 'conta', 'loja', 'mercado',
+    'armazém', 'armazem', 'equipamento', 'equipamentos', 'tipo', 'elemento', 'raça', 'raca',
+    'tamanho', 'peso', 'efeito', 'descrição', 'descricao', 'nome', 'data', 'tempo', 'restante',
+    'total', 'bônus', 'bonus', 'chance', 'crítico', 'critico', 'precisão', 'precisao', 'esquiva',
+    'cura', 'vida', 'experiência', 'experiencia', 'mapa', 'comum', 'primeira', 'primeiro',
+    'canção', 'cancao', 'novo', 'nova', 'fechar', 'voltar', 'abrir', 'comprar', 'vender',
+    'entrar', 'sair', 'confirmar', 'cancelar', 'aceitar', 'recusar', 'raro', 'rara', 'épico',
+    'epico', 'lendário', 'lendario', 'chefe', 'monstro', 'monstros', 'carta', 'cartas']);
+  const PT_COMMON = new Set([...PT_LABELS,
+    'sim', 'não', 'nao', 'hoje', 'amanhã', 'amanha', 'ontem', 'dia', 'dias', 'semana', 'segundo',
+    'segundos', 'minuto', 'minutos', 'hora', 'horas', 'você', 'voce', 'seu', 'sua', 'seus', 'suas',
+    'meu', 'minha', 'nosso', 'nossa', 'todos', 'todas', 'todo', 'toda', 'cada', 'mais', 'menos',
+    'muito', 'muita', 'pouco', 'pouca', 'grande', 'pequeno', 'pequena', 'forte', 'fraco', 'rápido',
+    'rapido', 'lento', 'alto', 'alta', 'baixo', 'baixa', 'cheio', 'cheia', 'vazio', 'vazia',
+    'disponível', 'disponivel', 'indisponível', 'indisponivel', 'bloqueado', 'bloqueada',
+    'liberado', 'liberada', 'concluído', 'concluido', 'concluída', 'concluida', 'pendente',
+    'ativo', 'ativa', 'inativo', 'equipado', 'equipada', 'vinculado', 'vinculada', 'negociável',
+    'negociavel', 'guardado', 'guardada', 'obtido', 'obtida', 'ganhou', 'perdeu', 'venceu',
+    'derrotou', 'chegou', 'saiu', 'entrou', 'convidou', 'aceitou', 'recusou', 'guilda', 'grupo',
+    'amigos', 'amigo', 'amiga', 'jogador', 'jogadores', 'chefes', 'pedra', 'pedras', 'ouro',
+    'moedas', 'moeda', 'prata', 'bronze', 'madeira', 'ferro', 'fogo', 'gelo', 'terra', 'vento',
+    'água', 'agua', 'sombra', 'veneno', 'sagrado', 'sombrio', 'fantasma', 'dragão', 'dragao',
+    'anjo', 'demônio', 'demonio', 'inseto', 'planta', 'peixe', 'bruto', 'amorfo', 'humanoide',
+    'cidade', 'campo', 'floresta', 'deserto', 'caverna', 'torre', 'castelo', 'vila', 'praia',
+    'montanha', 'vulcão', 'vulcao', 'neve', 'chuva', 'estrela', 'coração', 'coracao', 'alma',
+    'espírito', 'espirito', 'corpo', 'arma', 'armas', 'escudo', 'armadura', 'capacete', 'botas',
+    'luvas', 'anel', 'amuleto', 'poção', 'pocao', 'elixir', 'pergaminho', 'chave', 'baú', 'bau',
+    'caixa', 'sacola', 'mochila', 'bolsa', 'ovo', 'ovos', 'mascote', 'habilidade', 'habilidades',
+    'talento', 'talentos', 'atributo', 'atributos', 'força', 'forca', 'agilidade', 'vitalidade',
+    'inteligência', 'inteligencia', 'destreza', 'sorte', 'magia', 'mágico', 'magico', 'físico',
+    'fisico', 'distância', 'distancia', 'alcance', 'área', 'area', 'alvo', 'alvos', 'inimigo',
+    'inimigos', 'aliado', 'aliados', 'equipe', 'batalha', 'guerra', 'vitória', 'vitoria',
+    'derrota', 'empate', 'torneio', 'arena', 'jogo', 'jogos', 'partida', 'partidas', 'expedição',
+    'expedicao', 'aventura', 'tesouro', 'tesouros', 'prêmio', 'premio', 'prêmios', 'premios',
+    'níveis', 'niveis', 'pontos', 'ponto', 'banco', 'vendedor', 'comprador', 'anúncio', 'anuncio',
+    'troca', 'trocas', 'venda', 'vendas', 'compra', 'compras', 'oferta', 'ofertas', 'saldo']);
+  const PT_FUNC = new Set(['ao', 'aos', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'se', 'ou', 'já',
+    'só', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas', 'com', 'sem', 'por',
+    'pelo', 'pela', 'para', 'que', 'e', 'a', 'o']);
+  function ptTokens(s) {
+    return String(s).match(/[A-Za-zÀ-ÿ]+/g) || [];
+  }
+  function hasPtWord(s) {
+    return ptTokens(s).some((w) => PT_COMMON.has(w.toLowerCase()));
+  }
+  // 強葡文殘留：小寫/全大寫/帶重音的葡文詞 1 個即算；Title Case 需 2 個
+  // 或標籤詞，避免把玩家名（如 Forte Silva）誤判成葡文殘留送機翻。
+  function hasStrongPtResidue(s) {
+    let titleCount = 0;
+    for (const w of ptTokens(s)) {
+      const lw = w.toLowerCase();
+      if (lw.length >= 2 && PT_FUNC.has(lw) && w === lw) return true;
+      if (!PT_COMMON.has(lw)) continue;
+      if (w === lw || w === w.toUpperCase() || /[ãõçáéíóúâêôà]/i.test(w)) return true;
+      if (PT_LABELS.has(lw)) return true;
+      titleCount++;
+    }
+    return titleCount >= 2;
+  }
   // 名稱佔位符句型共用：道具/歌曲/禮包/職業/地點名查字典，查不到原樣保留；
   // 玩家名/公會名/配裝名等使用者自訂名不走這裡，句型直接原樣捕捉保留。
   function nameZh(s) {
@@ -39,6 +103,12 @@
       if (parts.every((p) => DICT[p.trim()] || DICT[p.trim().replace(/^(?:the|a|an)\s+/i, '')])) {
         return parts.map((p) => nameZh(p)).join('、');
       }
+    }
+    // 查不到的捕捉值若像葡文詞彙，收集進未翻譯清單（不再當已翻默默放行）；
+    // 無葡文詞者可能是玩家/公會名，不收集。collectMissing 定義在後方，
+    // 函式宣告提升、呼叫時已初始化完成。
+    if (hasStrongPtResidue(t) && typeof collectMissing === 'function') {
+      try { collectMissing(t); } catch (e) { /* 初始化期忽略 */ }
     }
     return t;
   }
@@ -1015,10 +1085,12 @@
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
     if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
-    // 玩家 ID/名字不收集（單一 ID 樣式詞、雙詞人名、ID 聊天前綴）
+    // 玩家 ID/名字不收集（單一 ID 樣式詞、雙詞人名、ID 聊天前綴）；
+    // 含葡文常用詞/標籤詞者是 UI 文字（Primeira Canção、Dano: alto），照收
     if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_£$.-]*$/.test(s) && idLikeTokens(s).length) return;
-    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s)) return;
-    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*:\s/.test(s) && idLikeTokens(s.split(':')[0]).length) return;
+    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s) && !hasStrongPtResidue(s)) return;
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*:\s/.test(s) && idLikeTokens(s.split(':')[0]).length
+      && !PT_LABELS.has(s.split(':')[0].toLowerCase())) return;
     if (MISSING.has(s)) return;
     MISSING.add(s);
     updateMissingBtn();
@@ -1046,7 +1118,7 @@
   const SUBSTRING_BLOCK = new Set(['Good', 'Best', 'Nice', 'Fine', 'Well', 'High', 'Low', 'More', 'Less', 'Much', 'Many', 'Some', 'This', 'That', 'Your', 'Yours', 'Here', 'There', 'What', 'When', 'With', 'From', 'Into', 'Over', 'Under', 'bom', 'boa',
     'Seal', 'Drops', 'Cap', 'Staff', 'Guard', 'Wave', 'Shell', 'Root', 'Paper',
     'Horn', 'Explosion', 'Dagger', 'Katar', 'Mace', 'Shield', 'Shoes', 'Whip',
-    'Fury', 'Sprint', 'Tracking']);
+    'Fury', 'Sprint', 'Tracking', 'Faith']);
   // 已是譯文的整串文字不再重翻（冪等）：源頭攔截先換好的中文、或我們寫進
   // DOM 的譯文被 MutationObserver/機翻重掃送回來時，若再跑子字串/句型，
   // 殘留的專名/縮寫會被二次改寫（EXP→經驗值、Safari→狩獵之旅），雙語
@@ -1084,6 +1156,7 @@
     // 避免 NO RECORD YET 這類全大寫標題被當成名字保護起來不翻
     if (!tok || DICT[tok] || DICT[tok.toLowerCase()] ||
       DICT[tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase()] ||
+      PT_COMMON.has(tok.toLowerCase()) || // NOVO/FECHAR/VOLTAR/ABRIR 是葡文標題不是 ID
       ID_KEPT_CAPS.has(tok.toUpperCase())) return false;
     if (/^[A-ZÀ-Þ]{2,}$/.test(tok)) return true; // POIL
     if (/[0-9_]/.test(tok) && /[A-Za-zÀ-ÿ]/.test(tok) && !/^(Lv|Base|Job)\d*$/i.test(tok)) return true; // B3ve、wind_yu
@@ -1154,6 +1227,7 @@
   let mtTimer = null;
   let mtReqId = 0;
   let mtSessionCount = 0;
+  let mtEnqueueCount = 0; // translate() 用：本次翻譯有新排入機翻就不快取待機翻結果
   let mtSaveTimer = null;
   let mtDomTimer = null;
 
@@ -1169,16 +1243,22 @@
     // （I:/II:/III: 寶箱說明）、冒號後含數字/%/中文的標籤（Climbs: 0）要放行，
     // 否則這類半翻譯永遠等不到機翻備援
     const chatPrefix = s.match(/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]{0,19}):\s(.*)$/);
+    // 冒號前是葡文標籤詞（Dano:/Classe:/Raridade:）是標籤句不是聊天，放行
     if (chatPrefix && !/^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/.test(chatPrefix[1]) &&
+      !PT_LABELS.has(chatPrefix[1].toLowerCase()) && !DICT[chatPrefix[1]] &&
       !/[\d%·]/.test(chatPrefix[2]) && !/[\u4e00-\u9fff]/.test(chatPrefix[2])) return false;
     // 玩家名牌樣式不機翻（所有玩家名字一律不翻譯）：排行榜 1. Name、[Name]、
     // Name · 職業、Name Lv. 99、Name (公會)、雙詞名聊天前綴 Name Surname: ...
     const NAME = '[A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][A-Za-zÀ-ÿ0-9_£$.-]*){0,2}';
+    // 但含葡文常用詞的 Title Case 雙/三詞（Primeira Canção、Mapa Comum）、
+    // 全大寫葡文標題（NOVO/FECHAR）、單詞葡文標籤（Voltar）是 UI 不是名牌，放行
     if (new RegExp('^(?:#?\\d+[.)]?\\s*|[\\[(]\\s*)?' + NAME + '\\s*(?:[\\])]|·\\s*\\S+(?: \\S+)?|Lv\\.?\\s*\\d+|\\(.+\\))?$').test(s.trim())
+      && !hasPtWord(s)
       && !/[.!?。！？]/.test(s.replace(/Lv\./g, '').replace(/^\s*#?\d+[.)]/, ''))) return false;
     // 雙詞名聊天（Name Surname: ...）；單詞冒號標籤已由上面 chatPrefix 判定，
     // 這裡不可再用 NAME（會誤殺 I:/Climbs: 這類標籤句）
-    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+:\s/.test(s) && !/[\d%]/.test(s)) return false;
+    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+:\s/.test(s) && !/[\d%]/.test(s)
+      && !hasPtWord(s.split(':')[0])) return false;
     if (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && /[0-9_]/.test(s)) return false; // 玩家名字樣式
     // 中英混雜判定：數外文詞（排除遊戲慣用縮寫/專名），
     // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
@@ -1191,26 +1271,44 @@
     // 名字原樣保留；句中另有一般外文時可機翻，但送出前會遮罩 ID（見 maskIdTokens）
     if (foreign.every((w) => isIdLikeToken(w))) return false;
     if (!/[\u4e00-\u9fff]/.test(s)) {
-      // 玩家 ID/名字不機翻：單一英文詞（POIL、windyu）、雙詞人名樣式（Azhi Dahaki）
-      if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(s.trim())) return false;
-      if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s.trim())) return false;
+      // 玩家 ID/名字不機翻：單一英文詞（POIL、windyu）、雙詞人名樣式（Azhi Dahaki）；
+      // 單詞葡文常用詞（Voltar/Fechar/NOVO）與含葡文詞的雙詞標題放行機翻
+      if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(s.trim()) && !hasPtWord(s)) return false;
+      if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s.trim()) && !hasPtWord(s)) return false;
       return true;
     }
     // 中英混雜但殘留外文全是 ID 樣式（全大寫/含數字底線）時不機翻，
-    // 避免把玩家 ID 送去機翻改掉（如「查看 POIL 的個人檔案」）
-    if (foreign.every((w) => /^[A-ZÀ-Þ]{2,}$/.test(w) || /[0-9_]/.test(w))) return false;
+    // 避免把玩家 ID 送去機翻改掉（如「查看 POIL 的個人檔案」）；
+    // 全大寫葡文常用詞（NOVO/FECHAR）不算 ID
+    if (foreign.every((w) => (/^[A-ZÀ-Þ]{2,}$/.test(w) && !PT_COMMON.has(w.toLowerCase()))
+      || /[0-9_]/.test(w))) return false;
     // 個人檔案/歡迎句型已由 PATTERNS 先命中；其餘混雜句交機翻，名字靠遮罩保護
     // 中英混雜：只要殘留 1 個外文詞（≥3 字母）就機翻整句當備援，
     // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上；
     // 2 字母功能詞（to/of/in/on/at/by/from/with/and/or/the/is）也算殘留，
     // 如樓層 6 TO 10
-    const FUNC = new Set(['to', 'of', 'in', 'on', 'at', 'by', 'from', 'with', 'and', 'or', 'the', 'is', 'are', 'de', 'do', 'da', 'em', 'no', 'na', 'a', 'o', 'e']);
+    const FUNC = new Set(['to', 'of', 'in', 'on', 'at', 'by', 'from', 'with', 'and', 'or', 'the', 'is', 'are', 'de', 'do', 'da', 'em', 'no', 'na', 'a', 'o', 'e',
+      'ao', 'aos', 'os', 'as', 'um', 'uma', 'se', 'ou', 'já', 'só', 'dos', 'das', 'nos', 'nas', 'com', 'sem', 'por', 'pelo', 'pela', 'para', 'que']);
     return foreign.some((w) => w.length >= 3 || FUNC.has(w.toLowerCase()));
   }
 
   // 字串是否仍殘留值得機翻的外文（子字串替換後檢查用）
   function hasForeignResidue(s) {
     return mtEligible(s);
+  }
+
+  // 句型/範本命中後的殘留檢查（round72 根源修）：框架翻好但捕捉值/零件
+  // 仍是葡文時，不再當已翻——收集未翻譯並送機翻（原文與半翻譯版都送，
+  // 先回來的先用）；回傳值仍是半翻譯版，機翻回來後重掃升級。
+  // mtEnqueue 定義在後方（函式宣告提升，呼叫時已初始化）。
+  function checkPatternResidue(orig, out) {
+    if (!out || out === orig || !hasStrongPtResidue(out)) return false;
+    collectMissing(orig);
+    if (mtCache[orig] && mtCacheUsable(orig, mtCache[orig])) return true;
+    mtEnqueue(orig);
+    const outTrim = out.trim();
+    if (outTrim !== orig) mtEnqueue(outTrim);
+    return true;
   }
 
   // 載入後逐條驗證機翻快取：含玩家 ID 樣式且譯文沒保留名字的條目清除
@@ -1269,6 +1367,7 @@
     if (mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
     const { masked, tokens } = maskIdTokens(s); // 玩家名字遮罩後才送機翻
     mtPending.add(s);
+    mtEnqueueCount++;
     mtQueue.push({ orig: s, send: masked, tokens });
     clearTimeout(mtTimer);
     mtTimer = setTimeout(mtFlush, 80); // round71 即時補翻：短去抖就送，不等 600ms（同批仍合併）
@@ -1282,8 +1381,11 @@
     mtDailyAdd(batch.length);
     const id = ++mtReqId;
     mtRequests.set(id, batch);
-    setTimeout(() => { // 載入器沒回應就放棄這批，維持原文
-      if (mtRequests.delete(id)) batch.forEach((item) => mtPending.delete(item.orig));
+    setTimeout(() => { // 載入器沒回應就放棄這批；清快取讓下次補掃能再排入（上限內）
+      if (mtRequests.delete(id)) {
+        batch.forEach((item) => mtPending.delete(item.orig));
+        TRANSLATE_CACHE.clear();
+      }
     }, 20000);
     try {
       document.dispatchEvent(new CustomEvent('ragna-zhtw-mt-request', {
@@ -1314,8 +1416,18 @@
         mtCache[item.orig] = r;
         changed = true;
       } else if (!item.retried) {
-        // 機翻失敗/回傳原文就 5 秒後自動重試一次，不讓使用者一直看原文
-        setTimeout(() => { if (!mtCache[item.orig]) { const it = { ...item, retried: true }; mtPending.add(item.orig); mtQueue.push(it); clearTimeout(mtTimer); mtTimer = setTimeout(mtFlush, 80); } }, 1500);
+        // 機翻失敗/回傳原文就 1.5 秒後自動重試一次（上限內），不讓使用者一直看原文
+        setTimeout(() => {
+          if (mtCache[item.orig] || mtPending.has(item.orig)) return;
+          if (mtSessionCount >= MT_SESSION_MAX || mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
+          const it = { ...item, retried: true };
+          mtPending.add(item.orig); mtEnqueueCount++; mtQueue.push(it);
+          clearTimeout(mtTimer); mtTimer = setTimeout(mtFlush, 80);
+        }, 1500);
+      } else {
+        // 重試後仍失敗：清翻譯快取，下次補掃/點擊可重新排入機翻（上限內），
+        // 不再整場定版葡文；不自動重掃，避免失敗迴圈灌爆上限
+        TRANSLATE_CACHE.clear();
       }
     });
     if (!changed) return;
@@ -1389,8 +1501,13 @@
     if (typeof text !== 'string' || !text) return text;
     const cached = TRANSLATE_CACHE.get(text);
     if (cached !== undefined) return cached;
+    const enqueuedBefore = mtEnqueueCount;
     const result = translateUncached(text);
-    if (TRANSLATE_CACHE.size < 30000) TRANSLATE_CACHE.set(text, result);
+    // 待機翻結果不快取：補掃可重查 mtCache/重新排入，不被半翻譯定版。
+    // 本次有新排入、或原文/半翻譯版仍在 pending，都不寫入快取。
+    const pendingMt = mtEnqueueCount !== enqueuedBefore
+      || mtPending.has(text.trim()) || mtPending.has(result.trim());
+    if (!pendingMt && TRANSLATE_CACHE.size < 30000) TRANSLATE_CACHE.set(text, result);
     return result;
   }
 
@@ -1401,14 +1518,23 @@
     // 範本譯文填入數字後的形態（畫面實際顯示）同理：數字正規化後若正是
     // 某條譯文範本，代表已翻好，不再二次改寫殘留的 EXP/Safari 等詞。
     if (/\d/.test(trimmed) && ALREADY_TRANSLATED.has(normalizeNumbers(trimmed).template)) return text;
+    // 句型/範本命中後做葡文殘留檢查：有殘留就收集+送機翻（機翻快取已有
+    // 更好譯文就直接用），不再把半翻譯當已翻回傳定版
+    const finishPattern = (done) => {
+      if (checkPatternResidue(trimmed, done)
+        && mtCache[trimmed] && mtCacheUsable(trimmed, mtCache[trimmed])) {
+        return text.replace(trimmed, () => mtCache[trimmed]);
+      }
+      return text.replace(trimmed, () => done);
+    };
     const tmpl = templateLookup(trimmed);
-    if (tmpl) return text.replace(trimmed, () => tmpl);
+    if (tmpl) return finishPattern(tmpl);
     const named = namedTemplateLookup(trimmed);
-    if (named) return text.replace(trimmed, () => named);
+    if (named) return finishPattern(named);
     for (const [re, rep] of PATTERNS) {
       if (re.test(trimmed)) {
         const done = trimmed.replace(re, rep);
-        return text.replace(trimmed, () => done);
+        return finishPattern(done);
       }
     }
     // join 組裝（多行/· 分隔）：逐段整串比對再組回，避免行內組裝句半翻譯
@@ -1420,7 +1546,7 @@
         try {
           const doneParts = parts.map((x) => translate(x));
           if (doneParts.some((x, i) => x !== parts[i])) {
-            return text.replace(trimmed, () => doneParts.join(sep));
+            return finishPattern(doneParts.join(sep));
           }
         } finally { captureDepth--; }
       }

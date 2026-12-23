@@ -39,6 +39,16 @@
   }
 
   function installImportMapHook() {
+    // URL ?lang= 優先於 localStorage（遊戲 ae() 先看 URL）：非 en 時改寫為 en，
+    // 否則 ?lang=pt/es 連結會整站葡/西文、ui_en 翻譯器不啟動
+    try {
+      const u = new URL(location.href);
+      const lang = u.searchParams.get('lang');
+      if (lang && lang !== 'en') {
+        u.searchParams.set('lang', 'en');
+        history.replaceState(null, '', u.toString());
+      }
+    } catch (e) { /* 改寫失敗仍靠下方 localStorage 與 runtime 畫面替換 */ }
     try { localStorage.setItem('ragna-survivors:lang', 'en'); } catch (e) { /* 忽略 */ }
     // 頁面橋接：window.__zh 供 patch 版 i18n 模組呼叫
     const bridge = document.createElement('script');
@@ -51,10 +61,33 @@
         try { dict = JSON.parse(e.detail) || {}; } catch (err) { dict = {}; }
         resolveReady(dict);
       });
-      const marks = (t) => (t.match(/\\{\\w*\\}|<[^>]*>?/g) ?? []).sort().join();
+      const marks = (t) => (String(t).match(/\\{\\w*%?}|<[^>]*>?/g) ?? []).sort();
+      // 佔位符/標籤子集判定（與 mergeDict 一致）：zh 可省略原文佔位符
+      // （葡文複數後綴 {1} 中文不需保留），不可新增原文沒有的
+      const marksOk = (src, out) => {
+        const pool = marks(src);
+        return marks(out).every((m) => {
+          const i = pool.indexOf(m);
+          if (i < 0) return false;
+          pool.splice(i, 1);
+          return true;
+        });
+      };
       const zh = (text) => {
-        const out = Object.hasOwn(dict, text) ? dict[text] : null;
-        return typeof out === 'string' && marks(out) === marks(text) ? out : text;
+        if (typeof text !== 'string') return text;
+        // 精確命中優先（保留首尾空格的片段條目），其次 trim 比對並保留外圍空白
+        if (Object.hasOwn(dict, text)) {
+          const out = dict[text];
+          return typeof out === 'string' && marksOk(text, out) ? out : text;
+        }
+        const key = text.trim();
+        if (key && Object.hasOwn(dict, key)) {
+          const out = dict[key];
+          if (typeof out === 'string' && marksOk(key, out)) {
+            return text.replace(key, () => out);
+          }
+        }
+        return text;
       };
       const walk = (node, depth) => {
         if (!node || typeof node !== 'object' || depth > 12) return;
@@ -157,6 +190,7 @@
       GM_xmlhttpRequest({
         method: 'GET',
         url: BASE + name + '?t=' + Date.now(),
+        timeout: 20000, // 卡住就 reject 走 useCache，不讓 runtime 永不注入
         onload: (r) => (r.status === 200 ? resolve(r.responseText) : reject(new Error(name + ' HTTP ' + r.status))),
         onerror: () => reject(new Error(name + ' 網路錯誤')),
         ontimeout: () => reject(new Error(name + ' 逾時')),
