@@ -732,11 +732,14 @@
   const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   function translateNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
+      const p = node.parentNode;
+      if (p && p.closest && p.closest('[data-zh-tw-ui]')) return;
       const t = translate(node.nodeValue);
       if (t !== node.nodeValue) node.nodeValue = t;
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.closest && node.closest('[data-zh-tw-ui]')) return; // 自己的 UI 不翻
     for (const attr of TRANSLATED_ATTRS) {
       const v = node.getAttribute && node.getAttribute(attr);
       if (v) {
@@ -760,6 +763,342 @@
   }
   window.__zhTwDownload = downloadMissing;
 
+  // === 手殘專用：自動移動 ===
+  // 以勾選當下人物位置為中心，在 ±N 格範圍內用模擬 WASD 自動移動。
+  // 定位優先讀小地圖座標文字（如「普隆德拉原野 (196, 172)」）的實際座標；
+  // 讀不到座標時退回虛擬座標（以每格毫秒估算）。黑色框框是障礙物：
+  // 送鍵移動但實際座標一段時間沒變，判定卡住，自動轉向繞開。
+  // 移動速度因人而異：每格毫秒可在視窗調整（100-600ms，預設 300）。
+  const AM_DIRS = {
+    up: { key: 'w', code: 'KeyW', keyCode: 87, dx: 0, dy: -1 },
+    left: { key: 'a', code: 'KeyA', keyCode: 65, dx: -1, dy: 0 },
+    down: { key: 's', code: 'KeyS', keyCode: 83, dx: 0, dy: 1 },
+    right: { key: 'd', code: 'KeyD', keyCode: 68, dx: 1, dy: 0 },
+  };
+  const AM_PERP = { up: ['left', 'right'], down: ['right', 'left'], left: ['down', 'up'], right: ['up', 'down'] };
+  // 解析座標文字：回傳 {x,y} 或 null（純函式，可測試）
+  function amParseCoord(text) {
+    if (!text) return null;
+    const m = String(text).match(/\((\d{1,4})\s*,\s*(\d{1,4})\)/);
+    return m ? { x: parseInt(m[1], 10), y: parseInt(m[2], 10) } : null;
+  }
+  // 純路徑規劃（可獨立測試）：next(pos, avoidDir) 回傳下一步方向名稱，
+  // pos 為相對中心的座標；avoidDir 為卡住要避開的方向（可省略）
+  function amPlanner(mode, range, rand) {
+    const N = Math.max(1, Math.min(20, range | 0));
+    const rnd = rand || Math.random;
+    let legDir = null; let legLeft = 0;
+    const inside = (x, y) => Math.abs(x) <= N && Math.abs(y) <= N;
+    function randomNext(pos, avoid) {
+      if (avoid && legDir === avoid) { legDir = null; legLeft = 0; }
+      if (!legDir || legLeft <= 0) {
+        let options = Object.keys(AM_DIRS).filter((d) =>
+          d !== avoid && inside(pos.x + AM_DIRS[d].dx, pos.y + AM_DIRS[d].dy));
+        if (!options.length) options = Object.keys(AM_DIRS).filter((d) =>
+          inside(pos.x + AM_DIRS[d].dx, pos.y + AM_DIRS[d].dy));
+        if (!options.length) return 'up'; // N>=1 時不會發生，保底
+        legDir = options[Math.floor(rnd() * options.length)];
+        legLeft = 1 + Math.floor(rnd() * N); // 一次走 1-N 格
+      }
+      const d = AM_DIRS[legDir];
+      if (!inside(pos.x + d.dx, pos.y + d.dy)) {
+        legDir = null; legLeft = 0; // 碰到邊界轉向
+        return randomNext(pos, avoid);
+      }
+      legLeft--;
+      return legDir;
+    }
+    function circleNext(pos, avoid) {
+      // 先走到上邊 (0,-N)，再沿正方形邊緣順時針：右→下→左→上，邊長 2N。
+      // 實際座標可能超出邊界（速度估算誤差）：先往中心方向修正回範圍內。
+      let dir;
+      if (pos.x > N) dir = 'left';
+      else if (pos.x < -N) dir = 'right';
+      else if (pos.y > N) dir = 'up';
+      else if (pos.y < -N) dir = 'down';
+      else if (pos.y === -N && pos.x < N) dir = 'right';
+      else if (pos.x === N && pos.y < N) dir = 'down';
+      else if (pos.y === N && pos.x > -N) dir = 'left';
+      else if (pos.x === -N && pos.y > -N) dir = 'up';
+      else dir = 'up'; // 尚未到邊緣：往上走到上邊
+      if (avoid && dir === avoid) {
+        // 卡住（障礙物擋邊）：沿邊滑行，改走垂直方向且不超出範圍，跳過該邊段
+        for (const p of AM_PERP[dir]) {
+          if (inside(pos.x + AM_DIRS[p].dx, pos.y + AM_DIRS[p].dy)) return p;
+        }
+        const back = { up: 'down', down: 'up', left: 'right', right: 'left' }[dir];
+        if (inside(pos.x + AM_DIRS[back].dx, pos.y + AM_DIRS[back].dy)) return back;
+      }
+      return dir;
+    }
+    return { next: mode === 'circle' ? circleNext : randomNext, range: N };
+  }
+  const am = {
+    enabled: false, mode: 'random', range: 5, speed: 300, // speed = 每格毫秒
+    pos: { x: 0, y: 0 }, planner: null, timer: null,
+    pressed: null, userKeys: new Set(), paused: false, ui: null,
+    center: null, coord: null, coordEl: null, coordScanAt: 0,
+    lastCoord: null, lastMoveAt: 0, avoidDir: null, stuckMsg: '',
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
+    if (saved.mode === 'circle' || saved.mode === 'random') am.mode = saved.mode;
+    if (saved.range >= 1 && saved.range <= 20) am.range = saved.range | 0;
+    if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
+  } catch (e) { /* ignore */ }
+  function amSave() {
+    try {
+      localStorage.setItem('zhTwAutoMove',
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed }));
+    } catch (e) { /* ignore */ }
+  }
+  // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
+  // 避免抓到道具說明等長文中的括號數字；偏好含地圖名的節點。
+  function amReadCoord() {
+    if (am.coordEl && am.coordEl.isConnected) {
+      const c = amParseCoord(am.coordEl.textContent);
+      if (c) return c;
+      am.coordEl = null;
+    }
+    const now = Date.now();
+    if (now - am.coordScanAt < 1000) return null;
+    am.coordScanAt = now;
+    if (!document.body || !document.createTreeWalker) return null;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let fallback = null;
+    let node;
+    while ((node = walker.nextNode())) {
+      const t = node.nodeValue || '';
+      if (t.length > 60 || t.indexOf('(') < 0) continue;
+      const c = amParseCoord(t);
+      if (!c) continue;
+      const parent = node.parentElement;
+      if (parent && parent.closest && parent.closest('[data-zh-tw-ui]')) continue;
+      // 含中文地圖名（如「普隆德拉原野 (196, 172)」）優先認定為小地圖座標
+      if (/[一-鿿]/.test(t)) { am.coordEl = parent; return c; }
+      if (!fallback) fallback = { c, el: parent };
+    }
+    if (fallback) { am.coordEl = fallback.el; return fallback.c; }
+    return null;
+  }
+  function amKeyEvent(type, dir) {
+    const d = AM_DIRS[dir];
+    const ev = new KeyboardEvent(type, {
+      key: d.key, code: d.code, keyCode: d.keyCode, which: d.keyCode,
+      bubbles: true, cancelable: true,
+    });
+    const target = (document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement : document;
+    target.dispatchEvent(ev);
+  }
+  function amRelease() {
+    if (am.pressed) { amKeyEvent('keyup', am.pressed); am.pressed = null; }
+  }
+  function amInputFocused() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || el.isContentEditable) return true;
+    if (tag === 'INPUT' && !/^(checkbox|radio|button|range)$/i.test(el.type || '')) return true;
+    return false;
+  }
+  function amStatus() {
+    if (am.ui && am.ui.status) {
+      am.ui.status.textContent = am.enabled
+        ? (am.paused ? '已暫停（你操作中）'
+          : '自動移動中 · ' + (am.coord
+            ? '座標 ' + am.coord.x + ',' + am.coord.y + '（中心 ' + am.center.x + ',' + am.center.y + '）'
+            : '位置 ' + am.pos.x + ',' + am.pos.y + '（無座標，估算中）')
+            + ' · 範圍 ±' + am.range + ' 格' + (am.stuckMsg ? ' · ' + am.stuckMsg : ''))
+        : '未啟用';
+    }
+  }
+  function amStep() {
+    am.timer = null;
+    if (!am.enabled) return;
+    if (am.paused || am.userKeys.size > 0 || document.hidden || amInputFocused()) {
+      amRelease();
+      am.lastMoveAt = Date.now(); // 暫停期間不算卡住
+      am.timer = setTimeout(amStep, 300);
+      amStatus();
+      return;
+    }
+    // 實際座標定位：有座標就以中心換算相對位置，範圍以實際座標判定
+    const coord = amReadCoord();
+    if (coord) {
+      if (!am.center) am.center = coord;
+      am.coord = coord;
+      am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
+      if (!am.lastCoord || coord.x !== am.lastCoord.x || coord.y !== am.lastCoord.y) {
+        am.lastCoord = coord;
+        am.lastMoveAt = Date.now();
+        if (am.avoidDir) { am.avoidDir = null; am.stuckMsg = ''; }
+      } else if (am.pressed === null && Date.now() - am.lastMoveAt > Math.max(2 * am.speed, 600)) {
+        // 送鍵移動但座標沒變：撞到黑色框框障礙物，避開該方向轉向
+        // （pressed 為 null 表示上一步已送完，避免剛起步就誤判）
+        am.avoidDir = am.lastDir || null;
+        am.stuckMsg = '卡住，已轉向';
+        am.lastMoveAt = Date.now();
+      }
+    } else {
+      am.coord = null; // 讀不到座標，退回虛擬座標
+    }
+    const dir = am.planner.next(am.pos, am.avoidDir);
+    am.lastDir = dir;
+    am.pressed = dir;
+    amKeyEvent('keydown', dir);
+    am.timer = setTimeout(() => {
+      amRelease();
+      if (!am.coord) { // 虛擬座標模式才用估算推進，實際座標模式下步重讀
+        am.pos.x += AM_DIRS[dir].dx;
+        am.pos.y += AM_DIRS[dir].dy;
+      }
+      amStatus();
+      amStep();
+    }, am.speed);
+  }
+  function amStart() {
+    amStop(true);
+    am.enabled = true;
+    am.pos = { x: 0, y: 0 }; // 以勾選當下位置為中心
+    am.center = amReadCoord(); // 讀不到就先 null，第一次讀到時定中心
+    am.coord = am.center;
+    am.lastCoord = am.center;
+    am.lastMoveAt = Date.now();
+    am.avoidDir = null; am.stuckMsg = ''; am.lastDir = null;
+    am.planner = amPlanner(am.mode, am.range);
+    amStatus();
+    amStep();
+  }
+  function amStop(keepEnabled) {
+    if (am.timer) { clearTimeout(am.timer); am.timer = null; }
+    amRelease();
+    if (!keepEnabled) am.enabled = false;
+    amStatus();
+  }
+  // 使用者自己按 WASD（真實按鍵）時暫停，放開後恢復
+  document.addEventListener('keydown', (e) => {
+    if (!e.isTrusted) return;
+    if (/^(KeyW|KeyA|KeyS|KeyD)$/.test(e.code || '')) {
+      am.userKeys.add(e.code);
+      am.paused = true;
+      amRelease();
+      amStatus();
+    }
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (!e.isTrusted) return;
+    if (am.userKeys.delete(e.code) && am.userKeys.size === 0) {
+      setTimeout(() => { am.paused = false; am.lastMoveAt = Date.now(); amStatus(); }, 300);
+    }
+  }, true);
+  window.addEventListener('blur', () => { amRelease(); am.paused = true; amStatus(); });
+  window.addEventListener('focus', () => { if (am.userKeys.size === 0) am.paused = false; amStatus(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { amRelease(); am.paused = true; }
+    else if (am.userKeys.size === 0) am.paused = false;
+    amStatus();
+  });
+  function amBuildUi() {
+    const wrap = document.createElement('div');
+    wrap.setAttribute('data-zh-tw-ui', '1'); // 翻譯器不改動此 UI
+    wrap.style.cssText = 'position:fixed;left:8px;bottom:38px;z-index:999999;font-size:12px;color:#fff';
+    const btn = document.createElement('button');
+    btn.textContent = '手殘專用';
+    btn.style.cssText = 'font-size:12px;padding:4px 8px;opacity:.85;background:#5b3a8e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
+    const panel = document.createElement('div');
+    panel.style.cssText = 'display:none;margin-bottom:6px;padding:8px 10px;background:rgba(24,18,38,.94);border:1px solid #b79ced;border-radius:8px;line-height:1.9;min-width:190px';
+    const title = document.createElement('div');
+    title.textContent = '手殘專用 · 自動移動';
+    title.style.cssText = 'font-weight:bold;margin-bottom:2px';
+    const row1 = document.createElement('label');
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    row1.appendChild(chk);
+    row1.appendChild(document.createTextNode(' 自動移動'));
+    const row2 = document.createElement('label');
+    row2.appendChild(document.createTextNode('格數 '));
+    const num = document.createElement('input');
+    num.type = 'number'; num.min = '1'; num.max = '20'; num.value = String(am.range);
+    num.style.cssText = 'width:52px';
+    row2.appendChild(num);
+    row2.appendChild(document.createTextNode(' 格（中心往外）'));
+    const rowSpeed = document.createElement('label');
+    rowSpeed.appendChild(document.createTextNode('速度 '));
+    const speed = document.createElement('input');
+    speed.type = 'range'; speed.min = '100'; speed.max = '600'; speed.step = '25';
+    speed.value = String(am.speed);
+    speed.style.cssText = 'width:90px;vertical-align:middle';
+    const speedVal = document.createElement('span');
+    speedVal.textContent = am.speed + 'ms/格';
+    rowSpeed.appendChild(speed);
+    rowSpeed.appendChild(speedVal);
+    const row3 = document.createElement('div');
+    const radios = {};
+    [['random', '隨便走'], ['circle', '繞圈圈']].forEach(([value, label]) => {
+      const lab = document.createElement('label');
+      lab.style.cssText = 'margin-right:10px';
+      const r = document.createElement('input');
+      r.type = 'radio'; r.name = 'zhTwAutoMoveMode'; r.value = value;
+      r.checked = am.mode === value;
+      radios[value] = r;
+      lab.appendChild(r);
+      lab.appendChild(document.createTextNode(' ' + label));
+      row3.appendChild(lab);
+    });
+    const status = document.createElement('div');
+    status.style.cssText = 'opacity:.8';
+    panel.appendChild(title);
+    panel.appendChild(row1);
+    panel.appendChild(document.createElement('br'));
+    panel.appendChild(row2);
+    panel.appendChild(document.createElement('br'));
+    panel.appendChild(rowSpeed);
+    panel.appendChild(row3);
+    panel.appendChild(status);
+    wrap.appendChild(panel);
+    wrap.appendChild(btn);
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status };
+    btn.addEventListener('click', () => {
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    });
+    chk.addEventListener('change', () => {
+      if (chk.checked) amStart(); else amStop();
+    });
+    num.addEventListener('change', () => {
+      let v = parseInt(num.value, 10);
+      if (!(v >= 1)) v = 1;
+      if (v > 20) v = 20;
+      num.value = String(v);
+      am.range = v;
+      amSave();
+      if (am.enabled) amStart(); // 以目前位置重新定中心
+    });
+    speed.addEventListener('input', () => {
+      am.speed = Math.max(100, Math.min(600, parseInt(speed.value, 10) || 300));
+      speedVal.textContent = am.speed + 'ms/格';
+      amSave(); // 速度即時生效，不重新定中心
+    });
+    Object.values(radios).forEach((r) => r.addEventListener('change', () => {
+      if (r.checked) {
+        am.mode = r.value;
+        amSave();
+        if (am.enabled) amStart();
+      }
+    }));
+    amStatus();
+    return wrap;
+  }
+  window.__zhTwAutoMove = {
+    start: amStart, stop: () => amStop(), planner: amPlanner, parseCoord: amParseCoord,
+    state: () => ({
+      enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
+      pos: { ...am.pos }, coord: am.coord, center: am.center,
+      avoidDir: am.avoidDir, pressed: am.pressed,
+    }),
+  };
+  // === 手殘專用結束 ===
+
   function startDom() {
     if (!document.body) return;
     // 左下角小按鈕：下載收集到的未翻譯清單，傳給翻譯者補齊
@@ -769,6 +1108,7 @@
     btn.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999999;font-size:12px;padding:4px 8px;opacity:.75;background:#222;color:#fff;border:1px solid #888;border-radius:6px;cursor:pointer';
     btn.addEventListener('click', downloadMissing);
     document.body.appendChild(btn);
+    document.body.appendChild(amBuildUi()); // 手殘專用按鈕在下載按鈕上方
     translateNode(document.body);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
