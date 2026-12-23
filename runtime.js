@@ -3063,7 +3063,8 @@
   function amBuildUi() {
     const wrap = document.createElement('div');
     wrap.setAttribute('data-zh-tw-ui', '1'); // 翻譯器不改動此 UI
-    wrap.style.cssText = 'position:fixed;left:8px;bottom:42px;z-index:999999;font-size:15px;color:#fff';
+    // 右下角，右邊留 64px 避開遊戲右側一排按鍵（? + - 轉視角等）；面板往上/往左展開
+    wrap.style.cssText = 'position:fixed;right:64px;bottom:8px;z-index:999999;font-size:15px;color:#fff;display:flex;flex-direction:column;align-items:flex-end';
     const btn = document.createElement('button');
     btn.textContent = '手殘專用';
     btn.style.cssText = 'font-size:15px;padding:7px 14px;opacity:.85;background:#5b3a8e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
@@ -3286,7 +3287,7 @@
     btn.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999999;font-size:12px;padding:4px 8px;opacity:.75;background:#222;color:#fff;border:1px solid #888;border-radius:6px;cursor:pointer';
     btn.addEventListener('click', downloadMissing);
     document.body.appendChild(btn);
-    document.body.appendChild(amBuildUi()); // 手殘專用按鈕在下載按鈕上方
+    document.body.appendChild(amBuildUi()); // 手殘專用按鈕在右下角（避開右側按鍵列）
     translateNode(document.body);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
