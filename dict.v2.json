@@ -1450,7 +1450,7 @@
   },
   "O chapéu de verdade (equipamento Lendário de topo), com o efeito Fonte de Mana: a cada 4 s recupera 7,5% do SP máximo (5% do chapéu, +50% por ser Lendário), nível de item 99 (mods até o T1). Prêmio final do passe Ciclo do Atlas. Vai para o Armazém.": {
    "en": "The real headgear (Legendary upper headgear) with the Mana Fountain effect: every 4 s it restores 7.5% of your max SP (5% from the hat, +50% for being Legendary), item level 99 (mods up to T1). Final reward of the Atlas Cycle pass. Goes to your Storage.",
-   "zh": "真正的帽子（傳說級頂部裝備），具有魔力之泉效果：每 4 秒回復最大 SP 的 7,5%（帽子本身 5%，因傳說級 +50%），道具等級 99（詞綴最高至 T1）。地圖集循環通行證的最終獎勵。會送入倉庫。"
+   "zh": "真正的帽子（傳說級頂部裝備），具有魔力之泉效果：每 4 秒回復最大 SP 的 7.5%（帽子本身 5%，因傳說級 +50%），道具等級 99（詞綴最高至 T1）。地圖集循環通行證的最終獎勵。會送入倉庫。"
   },
   "Pergunte para a IA": {
    "en": "Ask the AI",
@@ -1986,7 +1986,7 @@
   },
   "+0,5% de crítico, +0,5% de dano crítico e +1% de zeny por ponto": {
    "en": "+0.5% crit, +0.5% crit damage and +1% zeny per point",
-   "zh": "每點 +0,5% 爆擊、+0,5% 爆擊傷害與 +1% Zeny"
+   "zh": "每點 +0.5% 爆擊、+0.5% 爆擊傷害與 +1% Zeny"
   },
   "+1 Folha de Yggdrasil hoje": {
    "en": "+1 Yggdrasil Leaf today",
@@ -2014,7 +2014,7 @@
   },
   "+1% de velocidade de ataque e +0,5% de movimento por ponto": {
    "en": "+1% attack speed and +0.5% movement speed per point",
-   "zh": "每點 +1% 攻擊速度與 +0,5% 移動速度"
+   "zh": "每點 +1% 攻擊速度與 +0.5% 移動速度"
   },
   "+10% de EXP de base e de Job, +1 Folha de Yggdrasil por dia, atalho de skill extra mais cedo (a cada 25 níveis), nome colorido, banner VIP no perfil e o visual exclusivo da Estilista (penteados, cores de cabelo e roupa).": {
    "en": "+10% base and Job EXP, +1 Yggdrasil Leaf per day, an extra skill hotkey sooner (every 25 levels), a colored name, a VIP banner on your profile and the Stylist's exclusive looks (hairstyles, hair and outfit colors).",
@@ -2082,7 +2082,7 @@
   },
   "+2% de HP máximo e +0,05 HP/s por ponto": {
    "en": "+2% max HP and +0.05 HP/s per point",
-   "zh": "每點 +2% HP 上限與 +0,05 HP/s"
+   "zh": "每點 +2% HP 上限與 +0.05 HP/s"
   },
   "+20% de vel. de ataque": {
    "en": "+20% attack speed",
@@ -2686,7 +2686,7 @@
   },
   "A cada 2,5 s o Ghostring solta um raio fantasma no inimigo mais perto dele.": {
    "en": "Every 2.5 s Ghostring fires a ghost bolt at the nearest enemy.",
-   "zh": "每 2,5 秒，幽靈波利向離牠最近的敵人放出幽靈雷電。"
+   "zh": "每 2.5 秒，幽靈波利向離牠最近的敵人放出幽靈雷電。"
   },
   "A cada 20 s ganha +25% de velocidade e +15% de velocidade de ataque por 8 s.": {
    "en": "Every 20 s gain +25% movement speed and +15% attack speed for 8 s.",
@@ -2762,7 +2762,7 @@
   },
   "A cada 7 s um terremoto em volta do mascote dá dano e atordoa por 0,8 s.": {
    "en": "Every 7 s an earthquake around the pet deals damage and stuns for 0.8 s.",
-   "zh": "每 7 秒，寵物周圍的地震造成傷害並擊暈 0,8 秒。"
+   "zh": "每 7 秒，寵物周圍的地震造成傷害並擊暈 0.8 秒。"
   },
   "A cada 7 s uma coluna de fogo explode no meio do grupo de inimigos mais perto.": {
    "en": "Every 7 s a fire pillar erupts in the middle of the nearest enemy group.",
@@ -2774,7 +2774,7 @@
   },
   "A cada 8 s a Medusa petrifica até 5 inimigos perto dela por 1,5 s.": {
    "en": "Every 8 s Medusa petrifies up to 5 nearby enemies for 1.5 s.",
-   "zh": "每 8 秒，米杜沙使附近最多 5 名敵人石化 1,5 秒。"
+   "zh": "每 8 秒，米杜沙使附近最多 5 名敵人石化 1.5 秒。"
   },
   "A cada 8 s uma cruz de luz sagrada acerta todos nas quatro direções.": {
    "en": "Every 8 s a cross of holy light hits everyone in four directions.",
@@ -2786,7 +2786,7 @@
   },
   "A cada 9 s um grito atordoa por 1,2 s todos os inimigos em volta.": {
    "en": "Every 9 s a howl stuns all surrounding enemies for 1.2 s.",
-   "zh": "每 9 秒一聲怒吼使周圍所有敵人暈眩 1,2 秒。"
+   "zh": "每 9 秒一聲怒吼使周圍所有敵人暈眩 1.2 秒。"
   },
   "A cada {0} dias entram outros {1} visuais da lista de {2}": {
    "en": "Every {0} days another {1} looks from the list of {2} come in",
@@ -4150,7 +4150,7 @@
   },
   "Bloqueia um golpe inteiro a cada 10 s e regenera 0,6% da vida por segundo.": {
    "en": "Blocks one full hit every 10 s and regenerates 0.6% HP per second.",
-   "zh": "每 10 秒阻擋一次完整攻擊，並每秒回復 0,6% 生命。"
+   "zh": "每 10 秒阻擋一次完整攻擊，並每秒回復 0.6% 生命。"
   },
   "Blá-blá-blá": {
    "en": "Blah-blah-blah",
@@ -4390,11 +4390,11 @@
   },
   "Cada abate cura 0,5% do HP": {
    "en": "Each kill heals 0.5% HP",
-   "zh": "每次擊殺回復 0,5% HP"
+   "zh": "每次擊殺回復 0.5% HP"
   },
   "Cada monstro abatido devolve 0,25% da vida máxima por stack (até 2,5% da vida por segundo).": {
    "en": "Each monster killed restores 0.25% max HP per stack (up to 2.5% HP per second).",
-   "zh": "每疊加一層，每擊敗一隻怪物回復最大生命值的 0,25%（每秒最多回復生命值的 2,5%）。"
+   "zh": "每疊加一層，每擊敗一隻怪物回復最大生命值的 0.25%（每秒最多回復生命值的 2.5%）。"
   },
   "Cada monstro que você mata enche a barra de Fúria (chefes enchem mais). Barra cheia = 1 carga, até 3.": {
    "en": "Every monster you kill fills the Fury bar (bosses fill more). Full bar = 1 charge, up to 3.",
@@ -4406,7 +4406,7 @@
   },
   "Cada nível que você sobe na partida dá +0,5% de HP.": {
    "en": "Each level you gain in the run gives +0.5% HP.",
-   "zh": "對局中每升一級，HP +0,5%。"
+   "zh": "對局中每升一級，HP +0.5%。"
   },
   "Cada um no seu mapa.": {
    "en": "Everyone on their own map.",
@@ -6826,7 +6826,7 @@
   },
   "Escolha 15 ou 30 dias abaixo · o pacote de R$ 9,90 já compra os 30 dias": {
    "en": "Choose 15 or 30 days below · the R$ 9.90 pack already buys the 30 days",
-   "zh": "在下方選擇 15 或 30 天 · R$ 9,90 方案已經是購買 30 天"
+   "zh": "在下方選擇 15 或 30 天 · R$ 9.90 方案已經是購買 30 天"
   },
   "Escolha até {0} itens que você está caçando. Quando um deles cair na fase, ele ganha uma": {
    "en": "Choose up to {0} items you're hunting. When one of them drops in the stage, it gets a",
@@ -11018,7 +11018,7 @@
   },
   "O chapéu de verdade (equipamento Lendário de topo), com o efeito Ataque Duplo: 37,5% de chance de o ataque básico acertar duas vezes (25% do chapéu, +50% por ser Lendário). Vai para o Armazém.": {
    "en": "The real headgear (Legendary upper headgear), with the Double Attack effect: 37.5% chance for your basic attack to hit twice (25% from the headgear, +50% for being Legendary). Goes to Storage.",
-   "zh": "真正的帽子（傳說級頂部裝備），具有二刀連擊效果：基本攻擊有 37,5% 機率命中兩次（帽子本身 25%，因傳說級 +50%）。會送入倉庫。"
+   "zh": "真正的帽子（傳說級頂部裝備），具有二刀連擊效果：基本攻擊有 37.5% 機率命中兩次（帽子本身 25%，因傳說級 +50%）。會送入倉庫。"
   },
   "O chat ainda não abriu.": {
    "en": "The chat hasn't opened yet.",
@@ -13018,7 +13018,7 @@
   },
   "Quando um monstro encosta, você some num buraco de minhoca e sai num lugar mais vazio, 5 a 7 células longe, imune por 0,8 s. O buraco que fica para trás atordoa e machuca quem estava em volta. No Arqueiro, troca o pulo do Salto para Trás pelo teleporte. Cada stack: recarga menor, mais dano e atordoa por mais tempo.": {
    "en": "When a monster touches you, you vanish into a wormhole and come out in an emptier spot 5 to 7 cells away, immune for 0.8 s. The hole left behind stuns and hurts anyone around it. On the Archer, it replaces Back Slide's jump with the teleport. Each stack: shorter cooldown, more damage and longer stun.",
-   "zh": "當怪物碰到你時，你會消失在蟲洞中，出現在較空曠的地方，距離 5 到 7 格，並獲得 0,8 秒免疫。留下的蟲洞會暈眩並傷害周圍的敵人。在弓箭手身上，會以傳送取代後跳的跳躍。每疊加一層：冷卻時間縮短、傷害提高、暈眩時間延長。"
+   "zh": "當怪物碰到你時，你會消失在蟲洞中，出現在較空曠的地方，距離 5 到 7 格，並獲得 0.8 秒免疫。留下的蟲洞會暈眩並傷害周圍的敵人。在弓箭手身上，會以傳送取代後跳的跳躍。每疊加一層：冷卻時間縮短、傷害提高、暈眩時間延長。"
   },
   "Quando você troca de aba ou de app": {
    "en": "When you switch tabs or apps",
@@ -76841,7 +76841,7 @@
    "zh": "**10 分鐘對局。** 遠征現在更早結束：MVP 於 10:00 到達（原為 12:00），迷你頭目於 2:00、4:00、6:00 與 8:00，遊蕩頭目與幸運寶箱也會更早出現。每級所需 EXP 降低，因此升級所需遊玩時間與以前相同。使用迅捷沙漏時，關卡在 5 分鐘內結束。見 [遠征](#expedicoes)。"
   },
   "**Passe Ciclo do Atlas (temporada 2).** Começa em 31/12 às 20:59, quando o Ciclo do Dragão acaba, e vai até 31/01. Os mesmos exclusivos nos mesmos níveis, consumíveis em outra ordem e um prêmio final novo: a **Auréola** Lendária no Nv 30, chapéu com o efeito Fonte de Mana (a cada 4 s recupera 7,5% do SP máximo). Só sai no passe. Ver [Passe](#passe).": {
-   "zh": "**地圖集循環通行證（第 2 季）。** 於 31/12 20:59 開始，此時龍之循環結束，並持續至 31/01。相同等級的相同專屬獎勵、順序不同的消耗品，以及新的最終獎勵：Lv 30 的傳說級**光環**，一頂具有魔力之泉效果的帽子（每 4 秒回復最大 SP 的 7,5%）。僅能從通行證獲得。見 [通行證](#passe)。"
+   "zh": "**地圖集循環通行證（第 2 季）。** 於 31/12 20:59 開始，此時龍之循環結束，並持續至 31/01。相同等級的相同專屬獎勵、順序不同的消耗品，以及新的最終獎勵：Lv 30 的傳說級**光環**，一頂具有魔力之泉效果的帽子（每 4 秒回復最大 SP 的 7.5%）。僅能從通行證獲得。見 [通行證](#passe)。"
   },
   "**Refino automático e sem quebra até +7.** No Ferreiro, escolha até onde refinar (até +7) e a partir de quando usar Enriquecido e Bênção, e ele refina sozinho até chegar ou acabar o material. E nenhum item quebra mais antes do +8: até +7 a falha só tira 1 de refino. Ver [Forja](#forja).": {
    "zh": "**自動精煉，且 +7 以前不會損壞。** 在鐵匠那裡選擇要精煉到多少（最高 +7），以及從什麼時候開始用濃縮礦石與祝福，他就會自己精煉到目標，或材料用完為止。而且 +8 以前道具再也不會損壞：+7 以前失敗只會掉 1 級精煉。見 [鍛造](#forja)。"
@@ -76862,7 +76862,7 @@
    "zh": "**投票商店更新。** 每個等級都有新獎勵：天地樹葉子、中級石頭箱、迅捷沙漏（每月 1 個）、鐵匠的祝福（每月 2 個）、稀有石頭箱與蘇爾特的餘燼。大天使波利從 50 點降至 30 點，普隆德拉的「投票並獲得獎勵」按鈕現在會發光，並在你的投票可用時通知你。見 [帳號](#conta)。"
   },
   "**Árvore do Atlas mais forte.** A loja da Árvore Rubra no Atlas do Cristal agora também pode oferecer a Areia Negra de Morroc e o Cálice do Senhor das Moscas, com a mesma chance do Ato 2. E o Tributo do Atlas sobe 7,5% por nível do Mapa: no Mapa Nv 16, com a Estela da Árvore e as Raízes Fundas, um Ritual completo chega a uns 5.000. Ver [Atlas](#atlas).": {
-   "zh": "**更強的阿特拉斯之樹。** 水晶地圖集中的緋紅之樹商店現在也能提供夢羅克黑沙與蒼蠅之王聖杯，機率與第二幕相同。阿特拉斯貢品也會依地圖等級每級成長 7,5%：在 Lv 16 地圖上，搭配樹之石碑與深根，完整儀式可達約 5.000。見 [阿特拉斯](#atlas)。"
+   "zh": "**更強的阿特拉斯之樹。** 水晶地圖集中的緋紅之樹商店現在也能提供夢羅克黑沙與蒼蠅之王聖杯，機率與第二幕相同。阿特拉斯貢品也會依地圖等級每級成長 7.5%：在 Lv 16 地圖上，搭配樹之石碑與深根，完整儀式可達約 5.000。見 [阿特拉斯](#atlas)。"
   },
   "+ 0.08 per run level + the class (Mage, Wizard, Priest), times the SP regeneration % from items.": {
    "zh": "+ 每該局等級 0.08 + 職業（法師、巫師、祭司），乘以道具 SP 回復 %。"
@@ -76928,16 +76928,16 @@
    "zh": "+0 無卡片"
   },
   "+0,5% de crítico, +0,5% damage crítico e +1% de zeny por point(s)": {
-   "zh": "每點 +0,5% 爆擊、+0,5% 爆擊傷害與 +1% Zeny"
+   "zh": "每點 +0.5% 爆擊、+0.5% 爆擊傷害與 +1% Zeny"
   },
   "+0,5% de crítico, +0,5% de dano crítico e +1% de zeny por ponto.": {
-   "zh": "每點 +0,5% 爆擊、+0,5% 爆擊傷害與 +1% Zeny。"
+   "zh": "每點 +0.5% 爆擊、+0.5% 爆擊傷害與 +1% Zeny。"
   },
   "+0,5% de crítico, +0,5% de 傷害 crítico e +1% de Zeny por point(s)": {
-   "zh": "每點 +0,5% 爆擊、+0,5% 爆擊傷害與 +1% Zeny"
+   "zh": "每點 +0.5% 爆擊、+0.5% 爆擊傷害與 +1% Zeny"
   },
   "+0,5% de crítico, +0,5% 傷害 crítico e +1% de Zeny por point(s)": {
-   "zh": "+0,5% 爆擊機率、+0,5% 爆擊傷害，每點 +1% Zeny"
+   "zh": "+0.5% 爆擊機率、+0.5% 爆擊傷害，每點 +1% Zeny"
   },
   "+0.1 s duration": {
    "zh": "+0.1 秒持續時間"
@@ -77384,13 +77384,13 @@
    "zh": "+1% 移動速度"
   },
   "+1,5 de SP por segundo": {
-   "zh": "每秒 +1,5 SP"
+   "zh": "每秒 +1.5 SP"
   },
   "+1,5% chance de crítico": {
-   "zh": "+1,5% 爆擊機率"
+   "zh": "+1.5% 爆擊機率"
   },
   "+1,5% vel. de ataque": {
-   "zh": "+1,5% 攻擊速度"
+   "zh": "+1.5% 攻擊速度"
   },
   "+1.14 s duration": {
    "zh": "+1.14 秒持續時間"
@@ -78059,10 +78059,10 @@
    "zh": "+2% 魔法攻擊（魔法傷害）與治療、+4 最大 SP，並提高 SP 回復。"
   },
   "+2% de HP máximo e +0,05 HP/s por point(s)": {
-   "zh": "每點 +2% HP 上限與 +0,05 HP/s"
+   "zh": "每點 +2% HP 上限與 +0.05 HP/s"
   },
   "+2% de HP máximo e +0,05 HP/s por ponto.": {
-   "zh": "每點 +2% HP 上限與 +0,05 HP/s。"
+   "zh": "每點 +2% HP 上限與 +0.05 HP/s。"
   },
   "+2% de 物理攻擊 (corpo a corpo) e +1% de 遠距離攻擊 por point(s)": {
    "zh": "每點 +2% 物理攻擊（近戰）與 +1% 遠距離攻擊"
@@ -85664,7 +85664,7 @@
    "zh": ": 12 個使魔以直線穿過畫面。"
   },
   ": 150% + LUK 1 × 0,5% + itens e talentos 8% = 158.5%.": {
-   "zh": ": 150% + LUK 1 × 0,5% + 物品與天賦 8% = 158.5%。"
+   "zh": ": 150% + LUK 1 × 0.5% + 物品與天賦 8% = 158.5%。"
   },
   ": 150% + LUK 1 × 0.5% + items and talents 8% = 158.5%.": {
    "zh": ": 150% + LUK 1 × 0.5% + 物品與天賦 8% = 158.5%。"
@@ -85703,7 +85703,7 @@
    "zh": ": 3 個傑勒比結晶或 2 顆相同石頭只佔 1 格。"
   },
   ": 3% + LUK 1 × 0,5% + itens, cartas e talentos 2% = 5.5%.": {
-   "zh": ": 3% + LUK 1 × 0,5% + 物品、卡片與天賦 2% = 5.5%。"
+   "zh": ": 3% + LUK 1 × 0.5% + 物品、卡片與天賦 2% = 5.5%。"
   },
   ": 3% + LUK 1 × 0.5% + items, cards and talents 2% = 5.5%.": {
    "zh": ": 3% + LUK 1 × 0.5% + 物品、卡片與天賦 2% = 5.5%。"
@@ -85763,7 +85763,7 @@
    "zh": ": 新增 80 張卡片，其中包括 MVP 巴風特、法老王、黑暗之王、死靈與巴基力蘭特克力斯的卡片。每張地圖的清單在"
   },
   ": AGI 3 × 0,5%.": {
-   "zh": ": AGI 3 × 0,5%。"
+   "zh": ": AGI 3 × 0.5%。"
   },
   ": AGI 3 × 0.3% + Flee from items 0 × 0.2%.": {
    "zh": ": AGI 3 × 0.3% + 來自物品的迴避 0 × 0.2%。"
@@ -85937,7 +85937,7 @@
    "zh": ": 煉金、改造與增幅（每日獎勵給 2 顆煉金石）。"
   },
   ": VIT 13 × 0,05 HP/s + 3 HP/s dos itens e talentos.": {
-   "zh": ": VIT 13 × 0,05 HP/s + 來自物品與天賦的 3 HP/s。"
+   "zh": ": VIT 13 × 0.05 HP/s + 來自物品與天賦的 3 HP/s。"
   },
   ": Vault Volley and Arrow Cyclone.": {
    "zh": ": 金庫齊射與箭矢風暴來福槍。"
@@ -88256,7 +88256,7 @@
    "zh": "每 15 秒，神聖雷電落在畫面上的所有敵人身上。"
   },
   "A 每個 2,5 s o 幽靈波利 solta um raio fantasma no inimigo mais perto dele.": {
-   "zh": "每 2,5 秒，幽靈波利向離牠最近的敵人放出幽靈雷電。"
+   "zh": "每 2.5 秒，幽靈波利向離牠最近的敵人放出幽靈雷電。"
   },
   "A 每個 3 s o 啟示錄 dispara 4 雷射 em inimigos aleatórios.": {
    "zh": "每 3 秒，啟示錄向隨機敵人發射 4 道雷射。"
@@ -88286,10 +88286,10 @@
    "zh": "每 6 秒，迪維亞斯周圍的波動造成傷害並將敵人推遠。"
   },
   "A 每個 7 s um terremoto em volta do mascote dá 傷害 e atordoa por 0,8 s.": {
-   "zh": "每 7 秒，寵物周圍的地震造成傷害並擊暈 0,8 秒。"
+   "zh": "每 7 秒，寵物周圍的地震造成傷害並擊暈 0.8 秒。"
   },
   "A 每個 8 s a 梅杜莎 petrifica até 5 inimigos perto dela por 1,5 s.": {
-   "zh": "每 8 秒，梅杜莎使附近最多 5 名敵人石化 1,5 秒。"
+   "zh": "每 8 秒，梅杜莎使附近最多 5 名敵人石化 1.5 秒。"
   },
   "A 每個 9 s o 黑暗之王 faz cair 7 meteoros sobre os inimigos.": {
    "zh": "每 9 秒，黑暗之王使 7 顆隕石落在敵人身上。"
@@ -89129,7 +89129,7 @@
    "zh": "神聖敏捷"
   },
   "Agilidade: +1% de velocidade de ataque e +0,5% de movimento por point(s)": {
-   "zh": "敏捷：每點 +1% 攻擊速度、+0,5% 移動速度"
+   "zh": "敏捷：每點 +1% 攻擊速度、+0.5% 移動速度"
   },
   "Agora: um lugar seu (": {
    "zh": "現在：你的一個位置（"
@@ -92147,7 +92147,7 @@
    "zh": "血魔法。"
   },
   "Bloqueia um golpe inteiro a 每個 10 s e regenera 0,6% da vida por segundo.": {
-   "zh": "每 10 秒阻擋一次完整攻擊，並每秒回復 0,6% 生命。"
+   "zh": "每 10 秒阻擋一次完整攻擊，並每秒回復 0.6% 生命。"
   },
   "Blue": {
    "zh": "藍色"
@@ -115169,7 +115169,7 @@
    "zh": "Lv 6 · 無屬性 · 野獸"
   },
   "Nv 6: +3% dano · +0,5% HP": {
-   "zh": "Lv 6: +3% 傷害 · +0,5% HP"
+   "zh": "Lv 6: +3% 傷害 · +0.5% HP"
   },
   "Nv 8 (máx.)": {
    "zh": "Lv 8（最高）"
@@ -132524,10 +132524,10 @@
    "zh": "造訪"
   },
   "Vitalidade: +2% de HP máximo e +0,05 HP/s por point(s)": {
-   "zh": "體力：每點 +2% HP 上限與 +0,05 HP/s"
+   "zh": "體力：每點 +2% HP 上限與 +0.05 HP/s"
   },
   "Vitalidade: +2% de HP máximo e +0,05 HP/s por ponto": {
-   "zh": "體力：每點 +2% HP 上限與 +0,05 HP/s"
+   "zh": "體力：每點 +2% HP 上限與 +0.05 HP/s"
   },
   "Vitórias: 0 · armas que caíram: 0 · forjadas: 0. A chance da arma cair no chefe vai de 2% a 4% pelo rank.": {
    "zh": "勝場：0 · 掉落的武器：0 · 鍛造的武器：0。武器在首領身上掉落的機率依排名為 2% 至 4%。"
@@ -144056,7 +144056,7 @@
    "zh": "40 層紀錄"
   },
   "recupera 0,6 de vida por segundo": {
-   "zh": "每秒回復 0,6 點生命值"
+   "zh": "每秒回復 0.6 點生命值"
   },
   "red": {
    "zh": "紅色"
@@ -151877,10 +151877,10 @@
    "zh": "覺醒："
   },
   "{0}: +3% dano · +0,5% HP": {
-   "zh": "{0}：+3% 傷害 · +0,5% HP"
+   "zh": "{0}：+3% 傷害 · +0.5% HP"
   },
   ": +3% dano · +0,5% HP": {
-   "zh": "：+3% 傷害 · +0,5% HP"
+   "zh": "：+3% 傷害 · +0.5% HP"
   },
   "{0} para ": {
    "zh": "{0} 至 "
@@ -152594,10 +152594,10 @@
    "zh": "計入此倍率"
   },
   "{0} × 0,5% + itens, cartas e talentos ": {
-   "zh": "{0} × 0,5% + 物品、卡片與天賦 "
+   "zh": "{0} × 0.5% + 物品、卡片與天賦 "
   },
   "× 0,5% + itens, cartas e talentos": {
-   "zh": "× 0,5% + 物品、卡片與天賦"
+   "zh": "× 0.5% + 物品、卡片與天賦"
   },
   "+ classe (": {
    "zh": "+ 職業（"
@@ -152624,10 +152624,10 @@
    "zh": "% 的上限：超出的部分不再計算，但 LUK 仍會增加爆擊傷害。"
   },
   "{0} × 0,5% + itens e talentos ": {
-   "zh": "{0} × 0,5% + 物品與天賦 "
+   "zh": "{0} × 0.5% + 物品與天賦 "
   },
   "× 0,5% + itens e talentos": {
-   "zh": "× 0,5% + 物品與天賦"
+   "zh": "× 0.5% + 物品與天賦"
   },
   "Chapéu com Ataque Duplo:": {
    "zh": "帶二刀連擊的帽子："
@@ -152720,10 +152720,10 @@
    "zh": "% 傷害"
   },
   "{0} × 0,3% + Esquiva dos itens ": {
-   "zh": "{0} × 0,3% + 物品迴避 "
+   "zh": "{0} × 0.3% + 物品迴避 "
   },
   "× 0,3% + Esquiva dos itens": {
-   "zh": "× 0,3% + 物品迴避"
+   "zh": "× 0.3% + 物品迴避"
   },
   ", com +": {
    "zh": "，含 +"
@@ -152777,10 +152777,10 @@
    "zh": "，乘以 SP "
   },
   "{0} × 0,25 + 0,08 por nível da partida": {
-   "zh": "{0} × 0,25 + 每對局等級 0,08"
+   "zh": "{0} × 0.25 + 每對局等級 0.08"
   },
   "× 0,25 + 0,08 por nível da partida": {
-   "zh": "× 0,25 + 每對局等級 0,08"
+   "zh": "× 0.25 + 每對局等級 0.08"
   },
   ", vezes Regeneração de SP": {
    "zh": "，乘以 SP 回復"
@@ -155951,7 +155951,7 @@
    "zh": "；Base 等級 + STR + 鞋子精煉 ×{0}）"
   },
   "{0} × 0,5% + itens, cartas e talentos": {
-   "zh": "{0} × 0,5% + 物品、卡片與天賦"
+   "zh": "{0} × 0.5% + 物品、卡片與天賦"
   },
   "{0} × {1} + itens, cartas e talentos ": {
    "zh": "{0} × {1} + 物品、卡片與天賦 "
@@ -155966,7 +155966,7 @@
    "zh": "{0}%（使用拳刃"
   },
   "{0} × 0,5% + itens e talentos": {
-   "zh": "{0} × 0,5% + 物品與天賦"
+   "zh": "{0} × 0.5% + 物品與天賦"
   },
   "{0} × {1} + itens e talentos ": {
    "zh": "{0} × {1} + 物品與天賦 "
@@ -155996,7 +155996,7 @@
    "zh": "{0}（你的裝備）使減傷變為"
   },
   "{0} × 0,3% + Esquiva dos itens": {
-   "zh": "{0} × 0,3% + 物品迴避"
+   "zh": "{0} × 0.3% + 物品迴避"
   },
   "{0} × {1} + Esquiva dos itens ": {
    "zh": "{0} × {1} + 物品迴避 "
@@ -157508,7 +157508,7 @@
    "zh": "+1（Lv 30）"
   },
   "Agilidade: +1% de velocidade de ataque e +0,5% de movimento por 點": {
-   "zh": "敏捷：每點 +1% 攻擊速度、+0,5% 移動速度"
+   "zh": "敏捷：每點 +1% 攻擊速度、+0.5% 移動速度"
   },
   "Destreza: +2% de ATQ à distância, +1% de ATQ físico e de ATQM e +1% de velocidade de ataque por 點": {
    "zh": "靈巧：每點 +2% 遠距離 ATK、+1% 物理 ATK 和 MATK、+1% 攻擊速度"
@@ -157520,7 +157520,7 @@
    "zh": "幸運：每點 +0.5% 爆擊機率、+0.5% 爆擊傷害與 +1% Zeny"
   },
   "Vitalidade: +2% de HP máximo e +0,05 HP/s por 點": {
-   "zh": "體力：每點 +2% HP 上限與 +0,05 HP/s"
+   "zh": "體力：每點 +2% HP 上限與 +0.05 HP/s"
   },
   "力量: +2% de ATQ físico (corpo a corpo) e +1% de ATQ à distância por 點": {
    "zh": "力量：每點 +2% 物理 ATK（近戰）、+1% 遠距離 ATK"
@@ -157529,7 +157529,7 @@
    "zh": "力量：每點 +2% 物理 ATK（近戰）、+1% 遠距離 ATK"
   },
   "敏捷: +1% de 攻擊速度 e +0,5% 移動 por 點": {
-   "zh": "敏捷：每點 +1% 攻擊速度、+0,5% 移動速度"
+   "zh": "敏捷：每點 +1% 攻擊速度、+0.5% 移動速度"
   },
   "運氣: +0,5% de crítico, +0,5% 傷害 crítico e +1% de Zeny por 點": {
    "zh": "幸運：每點 +0.5% 爆擊機率、+0.5% 爆擊傷害與 +1% Zeny"
@@ -157538,7 +157538,7 @@
    "zh": "靈巧：每點 +2% 遠距離 ATK、+1% 物理 ATK 和 MATK、+1% 攻擊速度"
   },
   "體力: +2% HP 上限 e +0,05 HP/s por 點": {
-   "zh": "體力：每點 +2% HP 上限與 +0,05 HP/s"
+   "zh": "體力：每點 +2% HP 上限與 +0.05 HP/s"
   },
   "Agilidade: +{0}% de velocidade de ataque e +{1},{2}% de movimento por 點": {
    "zh": "敏捷：每點 +{0}% 攻擊速度、+{1},{2}% 移動速度"
@@ -157707,6 +157707,18 @@
   },
   "🏁 Corrida ao 99: {0} chegou ao Base 99 renascido em {1}º lugar!": {
    "zh": "🏁 衝 99 競賽：{0} 轉生後達到 Base 99，名列第 {1} 名！"
+  },
+  "{0}% da vida → {1}% da vida": {
+   "en": "{0}% da vida → {1}% da vida",
+   "zh": "{0}% HP → {1}% HP"
+  },
+  "{0}% da vida → {1}% HP": {
+   "en": "{0}% da vida → {1}% HP",
+   "zh": "{0}% HP → {1}% HP"
+  },
+  "{0}% HP → {1}% da vida": {
+   "en": "{0}% HP → {1}% da vida",
+   "zh": "{0}% HP → {1}% HP"
   }
  }
 }
