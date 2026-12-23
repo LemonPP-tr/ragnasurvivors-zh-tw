@@ -211,13 +211,13 @@
     });
   }
   function mtPump() {
-    while (mtActive < 3 && mtJobQueue.length) {
+    while (mtActive < 6 && mtJobQueue.length) {
       const job = mtJobQueue.shift();
       mtActive++;
       gmTranslate(job.text).then((r) => {
         mtActive--;
         job.resolve(r);
-        setTimeout(mtPump, 250);
+        setTimeout(mtPump, 100);
       });
     }
   }

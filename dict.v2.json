@@ -8458,7 +8458,7 @@
   },
   "Job {0} da 2ª classe": {
    "en": "Job {0} in the 2nd job",
-   "zh": "二轉職業中的職業 {0}"
+   "zh": "二轉 Job {0}"
   },
   "Joga com controle (Xbox, PlayStation, Nintendo)? Os botões e as opções estão na aba": {
    "en": "Playing with a controller (Xbox, PlayStation, Nintendo)? The buttons and options are in the tab",
@@ -157398,6 +157398,30 @@
   },
   "與 神明戒指 組成套裝：+{0}% SP 回復, 十字驅魔攻擊造成的傷害 +{1}%": {
    "zh": "與神明戒指組成套裝：+{0}% SP 回復，十字驅魔攻擊造成的傷害 +{1}%"
+  },
+  "nome do personagem": {
+   "zh": "角色名稱"
+  },
+  "character name": {
+   "zh": "角色名稱"
+  },
+  "chegar ao Base {0}": {
+   "zh": "達到 Base {0}"
+  },
+  "chegar ao Job {0} da 2ª classe": {
+   "zh": "二轉 Job 達到 {0}"
+  },
+  "請填寫 nome do personagem。": {
+   "zh": "請填寫角色名稱。"
+  },
+  "請填寫 nome do 角色。": {
+   "zh": "請填寫角色名稱。"
+  },
+  "還需要virar a 2ª classe e chegar ao Base 99。": {
+   "zh": "還需要轉成二轉職業並達到 Base 99。"
+  },
+  "還需要轉成二轉職業 e chegar ao Base 99。": {
+   "zh": "還需要轉成二轉職業並達到 Base 99。"
   }
  }
 }

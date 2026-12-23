@@ -309,6 +309,33 @@
     [/^(.+?) · equipado$/, (m, a) => nameZh(a) + ' · 已裝備'],
     [/^(?:Levando|Taking): (.+?)(?: · (?:Nv|Lv) (\d+))?$/, (m, a, n) => '攜帶中：' + nameZh(a) + (n ? ' · Lv ' + n : '')],
     [/^(?:帶上|拍攝)[:：](.+?) · Lv (\d+)$/, (m, a, n) => '攜帶中：' + nameZh(a) + ' · Lv ' + n],
+    // round71：轉生條件組裝句（chars.js H0：Falta + 零件以 ' e ' 連接；源頭攔截先把
+    // ui_en 框架翻成中文、零件仍葡文，整串對不到字典而半翻譯）原文/英文/半翻譯全覆蓋，
+    // 字典句型即時命中，不等機翻、不用點第二次
+    [/^(?:Falta|Still need to|還需要) ?(.+?)[.。]$/, (m, rest) => {
+      const part = (p) => {
+        p = p.trim();
+        let mm = p.match(/^(?:virar a (\d)ª classe|become a (\d)(?:nd|st|rd|th) class|轉成二轉職業|成為二轉職業|轉為 (\d) 轉職業)$/);
+        if (mm) return '轉成' + ({ '2': '二', '3': '三' }[mm[1] || mm[2] || mm[3]] || (mm[1] || mm[2] || mm[3])) + '轉職業';
+        mm = p.match(/^(?:chegar ao Base|reach Base|達到 Base) (\d+)$/);
+        if (mm) return '達到 Base ' + mm[1];
+        mm = p.match(/^(?:chegar ao Job (\d+) da 2ª classe|reach 2nd class Job (\d+)|達到二轉 Job (\d+))$/);
+        if (mm) return '二轉 Job 達到 ' + (mm[1] || mm[2] || mm[3]);
+        return null;
+      };
+      const parts = rest.split(/ e | and |並/).map(part);
+      return parts.length && parts.every(Boolean) ? '還需要' + parts.join('並') + '。' : m;
+    }],
+    // 轉生對話框粗體間的葡文連接詞片段（main.js 硬編 HTML，文字節點只剩 ' e '）
+    [/^e$/, '與'],
+    [/^Job (\d+) da 2ª classe$/, '二轉 Job $1'],
+    [/^(?:da|na) 2ª classe$/, '二轉職業'],
+    // 表單驗證組裝句（main.js：Preencha ${label.toLowerCase()}.，框架已中文化、標籤仍葡文）
+    [/^(?:Preencha|Fill in|請填寫) ?(?:nome do personagem|nome do 角色|character name)[.。]$/, '請填寫角色名稱。'],
+    // 蛋掉落半翻譯版（蛋名已中文）與掉落來源怪物名（Drops 是土波利，同形詞只在這語境翻）
+    [/^蛋（(.+?)）掉落自[:：] ?(.+)$/, (m, egg, mon) => '蛋（' + nameZh(egg) + '）掉落來源：' + mon.split(', ').map((x) => nameZh(x)).join('、')],
+    [/^掉落來源[:：] ?(.+)$/, (m, mon) => '掉落來源：' + mon.split(', ').map((x) => nameZh(x)).join('、')],
+    [/^攜帶[:：](.+?) · Lv (\d+)$/, (m, a, n) => '攜帶中：' + nameZh(a) + ' · Lv ' + n],
     [/^Lv (\d+)：冷卻時間 −([\d.,]+)%$/, 'Lv $1：冷卻時間 -$2%'],
     [/^Lv (\d+)：能力傷害：([\d.,]+)%$/, 'Lv $1：能力傷害：$2%'],
     [/^([+-]?\d+)。( \d+|\d+) (HP|SP)$/, (m, a, b, r) => a + '.' + b.trim() + ' ' + r],
@@ -1244,7 +1271,7 @@
     mtPending.add(s);
     mtQueue.push({ orig: s, send: masked, tokens });
     clearTimeout(mtTimer);
-    mtTimer = setTimeout(mtFlush, 600); // 收集一小批再送，節流
+    mtTimer = setTimeout(mtFlush, 80); // round71 即時補翻：短去抖就送，不等 600ms（同批仍合併）
   }
 
   function mtFlush() {
@@ -1268,7 +1295,7 @@
     }
     if (mtQueue.length) {
       clearTimeout(mtTimer);
-      mtTimer = setTimeout(mtFlush, 800);
+      mtTimer = setTimeout(mtFlush, 250);
     }
   }
 
@@ -1288,16 +1315,15 @@
         changed = true;
       } else if (!item.retried) {
         // 機翻失敗/回傳原文就 5 秒後自動重試一次，不讓使用者一直看原文
-        setTimeout(() => { if (!mtCache[item.orig]) { const it = { ...item, retried: true }; mtPending.add(item.orig); mtQueue.push(it); clearTimeout(mtTimer); mtTimer = setTimeout(mtFlush, 600); } }, 5000);
+        setTimeout(() => { if (!mtCache[item.orig]) { const it = { ...item, retried: true }; mtPending.add(item.orig); mtQueue.push(it); clearTimeout(mtTimer); mtTimer = setTimeout(mtFlush, 80); } }, 1500);
       }
     });
     if (!changed) return;
     mtSaveCache();
     TRANSLATE_CACHE.clear(); // 全清，確保半翻譯快取被機翻結果取代
+    // round71：機翻一回來立刻重掃補上，不再等 300ms（點第二次才正確的主因之一）
     clearTimeout(mtDomTimer);
-    mtDomTimer = setTimeout(() => {
-      if (document.body) translateNode(document.body);
-    }, 300);
+    if (document.body) translateNode(document.body);
   });
 
   // 回傳機翻快取或排入佇列；null 表示目前沒有機翻可用（先顯示原文/半翻譯）
@@ -3322,6 +3348,18 @@
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
     });
+    // round71 即時補翻：點擊/按鍵開啟面板後，遊戲可能在同一幀後才填文字或換節點，
+    // 在下一幀與 60/180ms 各補掃一次（譯文快取+回音防護，重掃便宜且不迴圈），
+    // 第一次點開就正確，不用點旁邊再點回來
+    let burstTimers = [];
+    const burstRescan = () => {
+      burstTimers.forEach(clearTimeout); burstTimers = [];
+      requestAnimationFrame(() => { if (document.body) translateNode(document.body); });
+      burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body); }, 60));
+      burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body); }, 180));
+    };
+    document.addEventListener('pointerdown', burstRescan, true);
+    document.addEventListener('keydown', burstRescan, true);
   }
 
   // 2) Canvas 文字攔截（遊戲若用 Canvas 畫字）

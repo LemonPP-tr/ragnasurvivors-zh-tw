@@ -19701,7 +19701,7 @@
  "Job rises more slowly than Base: 1st class Job 50 arrives more or less with": "Job 上升比 Base 慢：一轉 Job 50 大約與……同時到達",
  "Job up to 50, hats with effects and Beta Tester Pack.": "Job 最高 50、帶效果的帽子與 Beta 測試者禮包。",
  "Job up to {0}, hats with effects and Beta Tester Pack.": "Job 最高 {0}、帶效果的帽子與 Beta 測試者禮包。",
- "Job {0} in the 2nd job": "二轉職業中的職業 {0}",
+ "Job {0} in the 2nd job": "二轉 Job {0}",
  "Job {0}! Você chegou ao nível máximo de classe.": "Job {0}！你已達到職業等級上限。",
  "Job {0}! Você já pode dominar a classe: abra Personagem (C), aba Job, e clique em \"Dominar a classe\".": "Job {0}！你已經可以精通職業了：開啟角色 (C)，Job 分頁，點「精通職業」。",
  "Job {0}! Você já pode virar ": "Job {0}！你已經可以轉職成 ",
@@ -44780,5 +44780,13 @@
  "每秒回復 +{0}。{1} HP": "每秒回復 +{0}.{1} HP",
  "每秒回復 +{0}。{1} HP · 道具等級 {2}": "每秒回復 +{0}.{1} HP · 道具等級 {2}",
  "與 神明戒指 組成套裝：+9% SP 回復, 十字驅魔攻擊造成的傷害 +30%": "與神明戒指組成套裝：+9% SP 回復，十字驅魔攻擊造成的傷害 +30%",
- "與 神明戒指 組成套裝：+{0}% SP 回復, 十字驅魔攻擊造成的傷害 +{1}%": "與神明戒指組成套裝：+{0}% SP 回復，十字驅魔攻擊造成的傷害 +{1}%"
+ "與 神明戒指 組成套裝：+{0}% SP 回復, 十字驅魔攻擊造成的傷害 +{1}%": "與神明戒指組成套裝：+{0}% SP 回復，十字驅魔攻擊造成的傷害 +{1}%",
+ "nome do personagem": "角色名稱",
+ "character name": "角色名稱",
+ "chegar ao Base {0}": "達到 Base {0}",
+ "chegar ao Job {0} da 2ª classe": "二轉 Job 達到 {0}",
+ "請填寫 nome do personagem。": "請填寫角色名稱。",
+ "請填寫 nome do 角色。": "請填寫角色名稱。",
+ "還需要virar a 2ª classe e chegar ao Base 99。": "還需要轉成二轉職業並達到 Base 99。",
+ "還需要轉成二轉職業 e chegar ao Base 99。": "還需要轉成二轉職業並達到 Base 99。"
 }
