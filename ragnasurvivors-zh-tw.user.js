@@ -19,6 +19,117 @@
   'use strict';
   const BASE = 'https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/';
   let injected = false;
+  let dictDispatched = false;
+
+  // ===== import map 源頭攔截（網友方式整合，失敗退回 runtime 畫面替換）=====
+  // document-start 同步插入 import map，把 /assets/i18n-*.js 導向 patch 版：
+  // 翻譯模組載入後、遊戲套用前，先以字典把 en/data/ui 字串換成中文；
+  // items.json 抓回來後同樣換中文。字典由下方載入流程抓 main 最新版
+  // （manifest SHA-256 驗證後）經 CustomEvent 送進頁面，不固定 commit。
+  // 任一步失敗（找不到檔名、patch 未命中、注入太晚）只放棄源頭攔截，
+  // runtime 畫面替換照常運作，不擋遊戲。需油猴 Content Script API 選
+  // 「UserScripts API Dynamic」，否則 document-start 注入可能晚於模組載入。
+  function dispatchDict(dictText, onlyIfNone) {
+    if (!dictText || (onlyIfNone && dictDispatched)) return;
+    dictDispatched = true;
+    try {
+      const CE = (document.defaultView || window).CustomEvent;
+      document.dispatchEvent(new CE('ragna-zhtw-dict', { detail: dictText }));
+    } catch (e) { /* 送不到就靠 runtime 畫面替換 */ }
+  }
+
+  function installImportMapHook() {
+    try { localStorage.setItem('ragna-survivors:lang', 'en'); } catch (e) { /* 忽略 */ }
+    // 頁面橋接：window.__zh 供 patch 版 i18n 模組呼叫
+    const bridge = document.createElement('script');
+    bridge.textContent = `(() => {
+      let dict = {};
+      let resolveReady;
+      const ready = new Promise((r) => { resolveReady = r; });
+      setTimeout(() => resolveReady(null), 8000); // 字典太慢不擋遊戲，退回畫面替換
+      document.addEventListener('ragna-zhtw-dict', (e) => {
+        try { dict = JSON.parse(e.detail) || {}; } catch (err) { dict = {}; }
+        resolveReady(dict);
+      });
+      const marks = (t) => (t.match(/\\{\\w*\\}|<[^>]*>?/g) ?? []).sort().join();
+      const zh = (text) => {
+        const out = Object.hasOwn(dict, text) ? dict[text] : null;
+        return typeof out === 'string' && marks(out) === marks(text) ? out : text;
+      };
+      const walk = (node, depth) => {
+        if (!node || typeof node !== 'object' || depth > 12) return;
+        for (const [k, v] of Object.entries(node)) {
+          if (typeof v === 'string') node[k] = zh(v);
+          else walk(v, depth + 1);
+        }
+      };
+      window.__zh = {
+        ready,
+        applySafe(getMods) {
+          try { for (const m of getMods()) walk(m && m.default, 0); }
+          catch (e) { console.warn('[Ragna 繁中] 源頭套用失敗，退回畫面替換', e); }
+        },
+        async items(json) { await ready; try { walk(json, 0); } catch (e) {} return json; },
+      };
+    })();`;
+    (document.documentElement || document).appendChild(bridge);
+    bridge.remove();
+
+    const read = (url) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', url, false); // 必須同步，晚一步遊戲就載入原版模組
+      xhr.send();
+      if (xhr.status !== 200) throw new Error(url + ' HTTP ' + xhr.status);
+      return xhr.responseText;
+    };
+    const home = read('/');
+    const m = home.match(/\/assets\/i18n-[\w-]+\.js/);
+    if (!m) throw new Error('首頁找不到 i18n 檔名');
+    const path = m[0];
+    let code = read(path);
+    code = code.replaceAll('"./', '"' + location.origin + '/assets/');
+    // patch 1：翻譯檔載入完、遊戲套用前換中文（精確字串優先，正則泛化備援；
+    // 變數名若改版不同，applySafe 的 try/catch 會吞掉 ReferenceError 不擋遊戲）
+    const exact1 = 'ce[u]?.().catch(()=>{})]);';
+    if (code.includes(exact1)) {
+      code = code.replace(exact1, 'ce[u]?.().catch(()=>{}),window.__zh.ready]);window.__zh.applySafe(()=>[e,t,o]);');
+    } else if (/([\w$]+)\[([\w$]+)\]\?\.\(\)\.catch\(\(\)=>\{\}\)\]\);/.test(code)) {
+      code = code.replace(/([\w$]+)\[([\w$]+)\]\?\.\(\)\.catch\(\(\)=>\{\}\)\]\);/,
+        '$1[$2]?.().catch(()=>{}),window.__zh.ready]);window.__zh.applySafe(()=>[e,t,o]);');
+    } else {
+      throw new Error('patch1 未命中（i18n 結構已改版）');
+    }
+    // patch 2：items.json 抓回來後換中文
+    const exact2 = '.then(e=>e.ok?e.json():null)';
+    if (code.includes(exact2)) {
+      code = code.replace(exact2, exact2 + '.then(j=>window.__zh.items(j))');
+    } else if (/\.then\(([\w$]+)=>\1\.ok\?\1\.json\(\):null\)/.test(code)) {
+      code = code.replace(/\.then\(([\w$]+)=>\1\.ok\?\1\.json\(\):null\)/,
+        '.then($1=>$1.ok?$1.json():null).then(j=>window.__zh.items(j))');
+    } else {
+      console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
+    }
+    if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({
+      imports: { [location.origin + path]: URL.createObjectURL(new Blob([code], { type: 'text/javascript' })) },
+    });
+    (document.head || document.documentElement).appendChild(map);
+    window.__i18nHook = 'ok';
+  }
+  try { installImportMapHook(); }
+  catch (e) {
+    window.__i18nHook = 'fallback';
+    console.warn('[Ragna 繁中] import map 攔截失敗，退回畫面替換：', e && e.message);
+  }
+  // 字典 3 秒內沒抓到最新版，先送 GM 快取字典給源頭攔截用（不擋遊戲太久）
+  setTimeout(() => {
+    try {
+      const cache = GM_getValue('zhTwCache', null);
+      if (cache && cache.dictText) dispatchDict(cache.dictText, true);
+    } catch (e) { /* 無快取就等最新版或逾時退回 */ }
+  }, 3000);
 
   function inject(runtime, dictText) {
     if (injected) return;
@@ -55,7 +166,7 @@
     console.error('[Ragna 繁中] 從 GitHub 載入失敗，改用本地快取：', err);
     try {
       const cache = GM_getValue('zhTwCache', null);
-      if (cache && cache.runtime && cache.dictText) { inject(cache.runtime, cache.dictText); return; }
+      if (cache && cache.runtime && cache.dictText) { dispatchDict(cache.dictText); inject(cache.runtime, cache.dictText); return; }
     } catch (e) { /* 快取讀取失敗就維持原文 */ }
     console.error('[Ragna 繁中] 無可用快取，本次維持原文');
   }
@@ -129,6 +240,7 @@
         verify('dict.json', dictText, manifest.files['dict.json']),
       ]);
       JSON.parse(dictText); // 確認字典是合法 JSON 才注入
+      dispatchDict(dictText); // main 最新字典送給 import map 源頭攔截
       inject(runtime, dictText);
       try { GM_setValue('zhTwCache', { runtime, dictText, revision: manifest.revision }); }
       catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
