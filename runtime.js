@@ -936,39 +936,54 @@
     const rnd = rand || Math.random;
     let idx = 0;
     const ring = [[0,-N],[N,-N],[N,0],[N,N],[0,N],[-N,N],[-N,0],[-N,-N]];
-    function nextTarget(pos, avoid) {
-      if (pos.x > N || pos.x < -N || pos.y > N || pos.y < -N) {
-        return { x: Math.max(-N, Math.min(N, pos.x)), y: Math.max(-N, Math.min(N, pos.y)) };
-      }
-      const badDir = (t) => avoid && AM_DIRS[avoid] &&
-        Math.sign(t.x - pos.x) === AM_DIRS[avoid].dx &&
-        Math.sign(t.y - pos.y) === AM_DIRS[avoid].dy &&
-        (AM_DIRS[avoid].dx === 0 || AM_DIRS[avoid].dy === 0) &&
-        ((AM_DIRS[avoid].dx !== 0 && t.y === pos.y) || (AM_DIRS[avoid].dy !== 0 && t.x === pos.x));
+    function nextTarget(pos, avoid, oldTarget) {
+      // pos 超出範圍時先夾回範圍內再選目標（呼叫端會先重新定中心，
+      // 這裡保底：絕不回傳夾邊界的固定點，否則卡住換目標永遠同一個）
+      const px = Math.max(-N, Math.min(N, pos.x));
+      const py = Math.max(-N, Math.min(N, pos.y));
+      const sameOld = (t) => oldTarget && t.x === oldTarget.x && t.y === oldTarget.y;
+      // 卡住方向整軸避開：目標不得在卡住方向那一側（斜向也算），
+      // 否則導航還是會按卡住的那個鍵，脫不了困
+      const badDir = (t) => {
+        if (!avoid || !AM_DIRS[avoid]) return false;
+        const a = AM_DIRS[avoid];
+        if (a.dx !== 0 && Math.sign(t.x - px) === a.dx) return true;
+        if (a.dy !== 0 && Math.sign(t.y - py) === a.dy) return true;
+        return false;
+      };
+      const ok = (t) => Math.abs(t.x - px) + Math.abs(t.y - py) > 1 && !badDir(t) && !sameOld(t);
       if (mode === 'circle') {
         // 沿正方形邊緣依序點八個邊點，繞圈圈
         for (let i = 0; i < ring.length; i++) {
           const t = ring[idx % ring.length]; idx++;
           const cand = { x: t[0], y: t[1] };
-          if (Math.abs(t[0] - pos.x) + Math.abs(t[1] - pos.y) > 1 && !badDir(cand)) return cand;
+          if (ok(cand)) return cand;
         }
-        return { x: 0, y: -N };
+        // 八邊點全被避開/同舊目標：退回隨機選點，保證與舊目標不同
       }
-      // 隨便走：範圍內隨機點，避開目前位置附近
-      for (let i = 0; i < 20; i++) {
+      // 隨便走：範圍內隨機點，避開目前位置附近、卡住方向、舊目標
+      for (let i = 0; i < 50; i++) {
         const t = { x: Math.floor(rnd() * (2 * N + 1)) - N, y: Math.floor(rnd() * (2 * N + 1)) - N };
-        if (Math.abs(t.x - pos.x) + Math.abs(t.y - pos.y) > 1 && !badDir(t)) return t;
+        if (ok(t)) return t;
       }
-      return { x: pos.x > 0 ? -N : N, y: pos.y > 0 ? -N : N };
+      // 保底：往卡住方向的反方向選角落，必與舊目標不同（N>=1）
+      const corners = [[-N, -N], [N, -N], [N, N], [-N, N], [0, -N], [0, N], [-N, 0], [N, 0]];
+      for (const c of corners) {
+        const t = { x: c[0], y: c[1] };
+        if (!sameOld(t) && Math.abs(t.x - px) + Math.abs(t.y - py) > 1) return t;
+      }
+      return { x: px > 0 ? -N : N, y: py > 0 ? -N : N };
     }
     return { nextTarget, range: N };
   }
   const AM_MOUSE_MAX_TILES = 5; // 滑鼠只點人物周圍近距離，最多朝目標方向 5 格
   // 目標格 -> 畫面像素（純函式）：人物在畫面中央，點擊點限制在人物周圍
   // 5 格像素範圍內朝目標方向點，不點太遠（遠目標分段走、到達判定靠座標）
-  function amMousePoint(pos, target, w, h) {
+  function amMousePoint(pos, target, w, h, flip) {
     const clamp = (v, max) => Math.max(8, Math.min(max - 8, Math.round(v)));
     let dx = target.x - pos.x; let dy = target.y - pos.y;
+    if (flip && flip.x) dx = -dx;
+    if (!flip || flip.y !== false) dy = -dy; // 座標 y 往上增加，畫面像素往下增加
     const dist = Math.hypot(dx, dy);
     if (dist > AM_MOUSE_MAX_TILES) {
       dx = dx / dist * AM_MOUSE_MAX_TILES;
@@ -981,17 +996,29 @@
   }
   // 座標導航（純函式，可測試）：依 dx/dy 回傳要按的方向，差大的排前面；
   // dx、dy 都不為 0 時回傳兩鍵斜向走；avoid 方向若有替代就避開。
-  function amNavDirs(pos, target, avoid) {
+  // flip：座標軸與畫面方向相反時翻轉（RO 座標 y 往上增加，按 S 座標 y 變小）。
+  // 由實際座標變化自動校準（見 amCalibrate），flipY 預設 true 符合 RO 慣例：
+  // 目標 y 較大 = 往上走按 W，目標 y 較小 = 往下走按 S。
+  function amNavDirs(pos, target, avoid, flip) {
     if (!target) return [];
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
     const dx = target.x - pos.x; const dy = target.y - pos.y;
     if (Math.abs(dx) + Math.abs(dy) <= 1) return [];
     const dirs = [];
-    if (dx !== 0) dirs.push({ dir: dx > 0 ? 'right' : 'left', diff: Math.abs(dx) });
-    if (dy !== 0) dirs.push({ dir: dy > 0 ? 'down' : 'up', diff: Math.abs(dy) });
+    if (dx !== 0) dirs.push({ dir: (dx > 0) !== !!fx ? 'right' : 'left', diff: Math.abs(dx) });
+    if (dy !== 0) dirs.push({ dir: (dy > 0) !== fy ? 'down' : 'up', diff: Math.abs(dy) });
     dirs.sort((a, b) => b.diff - a.diff);
     let out = dirs.map((d) => d.dir);
-    if (avoid && out.length > 1 && out.indexOf(avoid) >= 0) {
-      out = out.filter((d) => d !== avoid); // 卡住方向先避開，靠另一軸繞
+    if (avoid && out.indexOf(avoid) >= 0) {
+      out = out.filter((d) => d !== avoid); // 卡住方向避開，靠另一軸繞
+      if (!out.length) {
+        // 只剩卡住方向：改走垂直方向脫困（朝中心那側），不再一直按卡住的鍵
+        const perp = AM_PERP[avoid];
+        out = [avoid === 'up' || avoid === 'down'
+          ? (pos.x > 0 ? 'left' : 'right')
+          : (pos.y > 0 ? 'up' : 'down')];
+        if (perp.indexOf(out[0]) < 0) out = [perp[0]];
+      }
     }
     return out;
   }
@@ -1003,6 +1030,7 @@
     center: null, coord: null, coordEl: null, coordScanAt: 0,
     lastCoord: null, lastMoveAt: 0, lastPosKey: null, lastPosChangeAt: 0,
     avoidDir: null, stuckMsg: '', background: false, target: null, targetPlanner: null,
+    centerSource: '', flip: { x: false, y: true }, // RO 座標 y 往上增加，自動校準可翻轉
     lastVirtualAt: 0, lastClickAt: 0,
   };
   try {
@@ -1015,11 +1043,12 @@
       am.range = (saved.dv !== 3 && saved.range < 10) ? 10 : saved.range | 0;
     }
     if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
+    if (saved.flip && typeof saved.flip === 'object') am.flip = { x: !!saved.flip.x, y: saved.flip.y !== false };
   } catch (e) { /* ignore */ }
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, input: am.input, range: am.range, speed: am.speed, dv: 3 }));
+        JSON.stringify({ mode: am.mode, input: am.input, range: am.range, speed: am.speed, dv: 3, flip: am.flip }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -1148,7 +1177,7 @@
   }
   // 滑鼠點擊目標點：pointer + mouse 事件齊全，派發到最大 canvas（遊戲畫面）
   function amMouseClick(target) {
-    const pt = amMousePoint(am.pos, target, window.innerWidth || 1280, window.innerHeight || 720);
+    const pt = amMousePoint(am.pos, target, window.innerWidth || 1280, window.innerHeight || 720, am.flip);
     let el = null;
     if (document.querySelectorAll) {
       let best = -1;
@@ -1181,19 +1210,70 @@
     fire('click', 0);
     return pt;
   }
-  function amStatus() {
-    if (am.ui && am.ui.status) {
-      am.ui.status.textContent = am.enabled
-        ? (am.paused ? '已暫停（你操作中）'
-          : (am.background ? '後台自動運作中 · ' : '自動移動中 · ') + (am.coord
-            ? '座標 ' + am.coord.x + ',' + am.coord.y + '（中心 ' + am.center.x + ',' + am.center.y + '）'
-            : '位置 ' + am.pos.x + ',' + am.pos.y + '（無座標，估算中）')
-            + ' · 範圍 ±' + am.range + ' 格'
-            + (am.target ? ' · 目標 ' + (am.center ? (am.center.x + am.target.x) + ',' + (am.center.y + am.target.y) : am.target.x + ',' + am.target.y) : '')
-            + (am.navDirs.length ? ' · 方向 ' + am.navDirs.map((d) => AM_DIR_LABEL[d]).join('+') : '')
-            + (am.stuckMsg ? ' · ' + am.stuckMsg : ''))
-        : '未啟用';
+  // 以目前座標重新定中心並重選目標（超出範圍、設定變更時用）
+  function amRecenter(coord, source) {
+    am.center = coord;
+    am.centerSource = source || '';
+    am.pos = { x: 0, y: 0 };
+    am.target = null;
+    am.targetPlanner = amTargetPlanner(am.mode, am.range);
+    am.avoidDir = null;
+    am.lastClickAt = 0;
+  }
+  // 方向校準：按著方向鍵時座標實際往哪變，與預期相反就翻轉該軸映射。
+  // 例：按 S（down）座標 y 卻變大，代表 y 往下增加，flip.y 改 false。
+  function amCalibrate(prev, coord) {
+    if (!prev || !am.navDirs.length || am.input !== 'keyboard') return;
+    const ddx = coord.x - prev.x; const ddy = coord.y - prev.y;
+    let changed = false;
+    am.navDirs.forEach((dir) => {
+      const d = AM_DIRS[dir];
+      if (d.dx !== 0 && ddx !== 0 && Math.sign(ddx) !== (am.flip.x ? -d.dx : d.dx)) {
+        am.flip.x = !am.flip.x; changed = true;
+      }
+      if (d.dy !== 0 && ddy !== 0 && Math.sign(ddy) !== (am.flip.y ? -d.dy : d.dy)) {
+        am.flip.y = !am.flip.y; changed = true;
+      }
+    });
+    if (changed) { amSave(); am.target = null; } // 映射翻轉後重選目標重新導航
+  }
+  // 同步實際座標：定中心、校準、超出中心±格數範圍自動重新定中心
+  function amSyncCoord() {
+    const coord = amReadCoord();
+    if (!coord) { am.coord = null; return null; }
+    if (!am.center) amRecenter(coord, '首次讀到座標');
+    amCalibrate(am.lastCoord, coord);
+    am.coord = coord;
+    am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
+    if (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range) {
+      // 目前座標離中心超過範圍（勾選後被傳送/走太遠/中心讀錯）：
+      // 以目前座標重新定中心，目標在目前位置附近重選，不再往遠處目標一直走
+      amRecenter(coord, '超出範圍重新定中心');
+      am.stuckMsg = '重新定中心';
     }
+    if (!am.lastCoord || coord.x !== am.lastCoord.x || coord.y !== am.lastCoord.y) {
+      am.lastCoord = coord;
+      am.lastMoveAt = Date.now();
+      am.lastPosChangeAt = Date.now();
+      if (am.avoidDir) { am.avoidDir = null; am.stuckMsg = ''; }
+    }
+    return coord;
+  }
+  function amStatus() {
+    if (!am.ui || !am.ui.status) return;
+    if (!am.enabled) { am.ui.status.textContent = '未啟用'; return; }
+    if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
+    // 短格式：「移動中 191,128 → 目標 191,189 下」+ 短訊息
+    let txt = (am.background ? '後台移動中 ' : '移動中 ')
+      + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
+    if (am.target) {
+      txt += ' → 目標 ' + (am.center
+        ? (am.center.x + am.target.x) + ',' + (am.center.y + am.target.y)
+        : am.target.x + ',' + am.target.y);
+    }
+    if (am.navDirs.length) txt += ' ' + am.navDirs.map((d) => AM_DIR_LABEL[d]).join('+');
+    if (am.stuckMsg) txt += ' · ' + am.stuckMsg;
+    am.ui.status.textContent = txt;
   }
   function amStep() {
     am.timer = null;
@@ -1206,30 +1286,18 @@
       amStatus();
       return;
     }
-    // 座標閉迴路：讀實際座標換算相對位置；讀不到才用虛擬位置估算
-    const coord = amReadCoord();
-    if (coord) {
-      if (!am.center) am.center = coord;
-      am.coord = coord;
-      am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
-      if (!am.lastCoord || coord.x !== am.lastCoord.x || coord.y !== am.lastCoord.y) {
-        am.lastCoord = coord;
-        am.lastMoveAt = Date.now();
-        am.lastPosChangeAt = Date.now();
-        if (am.avoidDir) { am.avoidDir = null; am.stuckMsg = ''; }
-      }
-    } else {
-      am.coord = null;
-    }
+    // 座標閉迴路：同步實際座標（定中心/校準/超出範圍重新定中心）；
+    // 讀不到才用虛擬位置估算
+    amSyncCoord();
     if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
     // 到達目標（距離<=1）或還沒目標：選新目標座標
     const reached = am.target &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
-      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir);
+      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
       am.lastClickAt = 0;
     }
-    const dirs = amNavDirs(am.pos, am.target, am.avoidDir);
+    const dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip);
     am.lastDir = dirs[0] || am.lastDir;
     if (am.input === 'mouse') {
       amRelease(); // 滑鼠模式不按鍵，navDirs 只供狀態列顯示方向
@@ -1242,8 +1310,8 @@
       if (!am.coord && Date.now() - am.lastVirtualAt >= am.speed) {
         // 無座標虛擬推進：往目標走一格（差大先走）
         if (dirs.length) {
-          am.pos.x += AM_DIRS[dirs[0]].dx;
-          am.pos.y += AM_DIRS[dirs[0]].dy;
+          am.pos.x += am.flip.x ? -AM_DIRS[dirs[0]].dx : AM_DIRS[dirs[0]].dx;
+          am.pos.y += am.flip.y ? -AM_DIRS[dirs[0]].dy : AM_DIRS[dirs[0]].dy;
         }
         am.lastVirtualAt = Date.now();
         am.lastPosChangeAt = Date.now();
@@ -1255,9 +1323,9 @@
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
     if (!am.coord && Date.now() - am.lastVirtualAt >= am.speed) {
-      dirs.forEach((dir) => { // 虛擬斜向推進
-        am.pos.x += AM_DIRS[dir].dx;
-        am.pos.y += AM_DIRS[dir].dy;
+      dirs.forEach((dir) => { // 虛擬斜向推進（依 flip 換算座標變化）
+        am.pos.x += am.flip.x ? -AM_DIRS[dir].dx : AM_DIRS[dir].dx;
+        am.pos.y += am.flip.y ? -AM_DIRS[dir].dy : AM_DIRS[dir].dy;
       });
       am.lastVirtualAt = Date.now();
       am.lastPosChangeAt = Date.now();
@@ -1275,12 +1343,7 @@
       am.lastPosChangeAt = Date.now();
       return;
     }
-    const coord = amReadCoord();
-    if (coord) {
-      if (!am.center) am.center = coord;
-      am.coord = coord;
-      am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
-    }
+    amSyncCoord();
     const key = am.coord ? 'c' + am.coord.x + ',' + am.coord.y : 'v' + am.pos.x + ',' + am.pos.y;
     if (key !== am.lastPosKey) {
       am.lastPosKey = key;
@@ -1290,14 +1353,14 @@
     }
     if (Date.now() - am.lastPosChangeAt >= 1000) {
       am.avoidDir = am.lastDir;
-      am.stuckMsg = '同位置超過1秒，已換方向';
+      am.stuckMsg = '卡住換目標';
       am.lastPosChangeAt = Date.now();
       am.lastMoveAt = Date.now();
       am.planner = amPlanner(am.mode, am.range);
       am.targetPlanner = amTargetPlanner(am.mode, am.range);
-      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir); // 換新目標並避開卡住方向
+      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target); // 換新目標（必與舊不同）並避開卡住方向
       am.lastClickAt = 0;
-      am.stuckMsg = '同位置超過1秒，已換目標';
+      am.stuckMsg = '卡住換目標';
       if (am.timer) { amCancel(am.timer); am.timer = null; }
       amRelease();
       amStatus();
@@ -1309,6 +1372,7 @@
     am.enabled = true;
     am.pos = { x: 0, y: 0 }; // 以勾選當下位置為中心
     am.center = amReadCoord(); // 讀不到就先 null，第一次讀到時定中心
+    am.centerSource = am.center ? '勾選當下座標' : '';
     am.coord = am.center;
     am.lastCoord = am.center;
     am.lastMoveAt = Date.now();
@@ -1499,7 +1563,7 @@
       target: am.target,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
-      stuckMsg: am.stuckMsg, background: am.background,
+      stuckMsg: am.stuckMsg, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
     }),
   };
   // === 手殘專用結束 ===
