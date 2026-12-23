@@ -946,7 +946,13 @@
   let saveTimer = null;
   let missingBtn = null;
   function updateMissingBtn() {
-    if (missingBtn) missingBtn.textContent = '下載未翻譯清單（' + MISSING.size + '）';
+    if (missingBtn) missingBtn.textContent = '未翻譯（' + MISSING.size + '）';
+  }
+  function clearMissing() {
+    MISSING.clear();
+    clearTimeout(saveTimer); // 避免待寫入的舊清單把歸零的紀錄寫回來
+    try { localStorage.removeItem('zhTwMissing'); } catch (e) { /* ignore */ }
+    updateMissingBtn();
   }
   window.__zhTwCount = function () { return MISSING.size; };
   function collectMissing(s) {
@@ -970,10 +976,7 @@
     console.log(list.join('\n'));
     return list;
   };
-  window.__zhTwClearMissing = function () {
-    MISSING.clear();
-    try { localStorage.removeItem('zhTwMissing'); } catch (e) { /* ignore */ }
-  };
+  window.__zhTwClearMissing = clearMissing;
 
   // 子字串替換：NPC 名稱常跟稱號/等級黏在同一段文字裡，整段對不到字典，
   // 所以整段沒命中時，再把已知詞彙逐一換掉（長詞優先，詞邊界避免誤傷其他單字）。
@@ -3059,8 +3062,8 @@
   function amBuildUi() {
     const wrap = document.createElement('div');
     wrap.setAttribute('data-zh-tw-ui', '1'); // 翻譯器不改動此 UI
-    // 右下角，右邊留 64px 避開遊戲右側一排按鍵（? + - 等）；下方留給下載未翻譯清單按鈕，面板往上/往左展開
-    wrap.style.cssText = 'position:fixed;right:64px;bottom:44px;z-index:999999;font-size:15px;color:#fff;display:flex;flex-direction:column;align-items:flex-end';
+    // 放在右下角橫列容器內（懶人模式在未翻譯按鈕右邊、往下補位到底部），面板往上/往左展開
+    wrap.style.cssText = 'font-size:15px;color:#fff;display:flex;flex-direction:column;align-items:flex-end';
     const btn = document.createElement('button');
     btn.textContent = '懶人模式';
     btn.style.cssText = 'font-size:15px;padding:7px 14px;opacity:.85;background:#5b3a8e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
@@ -3259,15 +3262,20 @@
 
   function startDom() {
     if (!document.body) return;
-    // 右下角小按鈕（懶人模式下方、避開右側按鍵列）：下載收集到的未翻譯清單，傳給翻譯者補齊
+    // 右下角橫列（右邊留 64px 避開遊戲右側一排按鍵）：未翻譯按鈕在懶人模式左邊，
+    // 懶人模式往下補位到底部；每次按未翻譯都下載清單，點一次就歸 0 重置重新收集
+    const bar = document.createElement('div');
+    bar.setAttribute('data-zh-tw-ui', '1');
+    bar.style.cssText = 'position:fixed;right:64px;bottom:8px;z-index:999999;display:flex;align-items:flex-end;gap:8px';
     const btn = document.createElement('button');
     btn.setAttribute('data-zh-tw-ui', '1');
     missingBtn = btn;
     updateMissingBtn();
-    btn.style.cssText = 'position:fixed;right:64px;bottom:8px;z-index:999999;font-size:12px;padding:4px 8px;opacity:.75;background:#222;color:#fff;border:1px solid #888;border-radius:6px;cursor:pointer';
-    btn.addEventListener('click', downloadMissing);
-    document.body.appendChild(btn);
-    document.body.appendChild(amBuildUi()); // 懶人模式按鈕在右下角下載按鈕上方（避開右側按鍵列）
+    btn.style.cssText = 'font-size:12px;padding:4px 8px;opacity:.75;background:#222;color:#fff;border:1px solid #888;border-radius:6px;cursor:pointer';
+    btn.addEventListener('click', () => { downloadMissing(); clearMissing(); });
+    bar.appendChild(btn);
+    bar.appendChild(amBuildUi());
+    document.body.appendChild(bar);
     translateNode(document.body);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
