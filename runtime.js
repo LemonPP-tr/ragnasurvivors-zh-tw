@@ -865,6 +865,8 @@
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
   // 取消勾選立即放鍵；使用者自己按 WASD 暫停讓路；輸入框聚焦不送鍵。
   // 自動撿物品：掃 canvas 找藍/黃/灰倒三角形（勾選顏色），優先導航去撿。
+  // 優先大寶箱：掃 canvas 金色光環+深棕寶箱本體，勾選時最優先走過去
+  // （低於紅圈/綠圈閃躲，高於撿物品）。
   // 遠離紅圈：掃 canvas 紅色像素聚類估怪物攻擊圈圓心/半徑，人物在圈內
   // 或邊緣就朝遠離圓心方向走出圈外，優先級高於撿物與隨便走。
   // 回主城自動關閉：左上角主城大標題「普隆德拉」出現（打完一場回城）就自己關掉。
@@ -1185,6 +1187,95 @@
   function amPickupSort(candidates) {
     return candidates.slice().sort((a, b) => a.distTiles - b.distTiles);
   }
+
+  // 大寶箱像素分類（純函式，可測試）：2=金色光環/金邊，1=紅棕寶箱本體，0=不是。
+  // 截圖取樣：光環約 rgb(224,187,70)，金邊約 rgb(223,160,62)/rgb(166,107,32)，
+  // 本體約 rgb(58,48,35)/rgb(129,61,53)/rgb(174,50,62)。
+  // 上方黃色倒三角形約 rgb(255,226,122)（藍值高）不算金邊；實心小三角與
+  // 金幣特效靠後面尺寸/形狀/本體比例排除。
+  function amChestPixel(r, g, b) {
+    if (r >= 150 && g >= 95 && g <= 220 && b <= 115 &&
+        r - g >= 15 && r - g <= 80 && g - b >= 35) return 2;
+    if (r >= 20 && r <= 195 && r - g >= 25 && r - b >= 25 && g - b >= -15) return 1;
+    if (r >= 35 && r <= 95 && g >= 25 && g <= 75 && b <= 65 &&
+        r >= g && g >= b - 5 && r - b >= 8) return 1; // 深棕本體（第一張截圖）
+    return 0;
+  }
+  // 掃 canvas 找大寶箱（純函式，可測試）：金色像素聚類後要求約 0.8-2.2 格、
+  // 長寬比接近圓/方、光環填充率不高（實心黃三角/金幣太小或太實），且 bbox
+  // 內要有足夠紅棕本體像素。回傳 [{x,y,dxTiles,dyTiles,distTiles}] 最近先。
+  function amFindChests(data, width, height, opts) {
+    const o = opts || {};
+    const step = Math.max(1, o.step || 2);
+    const tilePx = Math.max(12, o.tilePx || 33);
+    const cx = o.centerX != null ? o.centerX : width / 2;
+    const cy = o.centerY != null ? o.centerY : height / 2;
+    const x0 = Math.floor(width * 0.03); const x1 = Math.ceil(width * 0.97);
+    const y0 = Math.floor(height * 0.07); const y1 = Math.ceil(height * 0.92);
+    const pts = new Map(); const dark = new Set();
+    for (let y = y0; y < y1; y += step) {
+      for (let x = x0; x < x1; x += step) {
+        if (x > width * 0.68 && y < height * 0.28) continue;
+        if (x > width * 0.15 && x < width * 0.45 && y > height * 0.86) continue;
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 120) continue;
+        const kind = amChestPixel(data[i], data[i + 1], data[i + 2]);
+        const key = (x / step | 0) + ',' + (y / step | 0);
+        if (kind === 2) pts.set(key, { x, y });
+        else if (kind === 1) dark.add(key);
+      }
+    }
+    const out = []; const seen = new Set();
+    pts.forEach((start, key) => {
+      if (seen.has(key)) return;
+      const stack = [key]; seen.add(key);
+      let n = 0; let sx = 0; let sy = 0;
+      let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+      while (stack.length) {
+        const k = stack.pop(); const pt = pts.get(k);
+        n++; sx += pt.x; sy += pt.y;
+        minX = Math.min(minX, pt.x); maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y); maxY = Math.max(maxY, pt.y);
+        const gx = k.split(',')[0] | 0; const gy = k.split(',')[1] | 0;
+        // 金邊被紅棕本體切成碎段，容許約 6px 間隔合併成同一寶箱
+        for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) {
+          if (!dx && !dy) continue;
+          const nk = (gx + dx) + ',' + (gy + dy);
+          if (pts.has(nk) && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
+        }
+      }
+      const w = maxX - minX + step; const h = maxY - minY + step;
+      if (w < tilePx * 0.8 || w > tilePx * 2.2) return;
+      if (h < tilePx * 0.65 || h > tilePx * 2.0) return;
+      const aspect = w / h;
+      if (aspect < 0.7 || aspect > 1.6) return;
+      const fill = (n * step * step) / (w * h);
+      if (fill < 0.06 || fill > 0.5) return; // 光環是環狀，實心三角/金幣填充太高
+      // bbox 內紅棕本體比例：寶箱本體在光環中央，黃三角/金幣特效沒有
+      let darkN = 0;
+      for (let gy = Math.floor(minY / step); gy <= Math.floor(maxY / step); gy++) {
+        for (let gx = Math.floor(minX / step); gx <= Math.floor(maxX / step); gx++) {
+          if (dark.has(gx + ',' + gy)) darkN++;
+        }
+      }
+      const darkFill = (darkN * step * step) / (w * h);
+      if (darkFill < 0.08) return;
+      const mx = (minX + maxX) / 2; const my = (minY + maxY) / 2;
+      const dxTiles = (mx - cx) / tilePx;
+      const dyTiles = (my - cy) / (tilePx * 0.92);
+      out.push({ x: mx, y: my, dxTiles, dyTiles,
+        distTiles: Math.hypot(dxTiles, dyTiles) });
+    });
+    out.sort((a, b) => a.distTiles - b.distTiles);
+    return out;
+  }
+  // 大寶箱候選換算導航目標（純函式，可測試）
+  function amChestTarget(candidate, pos, flip) {
+    if (!candidate) return null;
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+    return { x: pos.x + Math.round(candidate.dxTiles) * (fx ? -1 : 1),
+      y: pos.y + Math.round(candidate.dyTiles) * (fy ? -1 : 1), color: 'chest' };
+  }
   // 紅圈像素分類（純函式，可測試）：2=強紅邊框，1=半透明紅填充，0=不是。
   // 截圖取樣：填充約 rgb(154,113,123)（高 R、低 G/B），邊框約 rgb(245,80,80)。
   function amRedZonePixel(r, g, b) {
@@ -1422,6 +1513,8 @@
     // 自動撿物品：勾選顏色（藍/黃/灰）預設全勾，撿物開關預設關
     pickup: false, pickupColors: { blue: true, yellow: true, gray: true },
     pickupTarget: null, pickupScanAt: 0, pickupArrivedAt: 0, pickupBlacklist: {},
+    // 優先大寶箱：勾選預設開，跟自動移動一起運作
+    chest: true, chestTarget: null, chestScanAt: 0, chestArrivedAt: 0,
     // 遠離紅圈：預設開，跟自動移動一起運作（自動移動沒開時不動作）
     avoidRed: true, redTarget: null, redScanAt: 0,
     detour: null, obstacles: {}, pickupAttempts: {},
@@ -1439,6 +1532,7 @@
     if (saved.flip && typeof saved.flip === 'object') am.flip = { x: !!saved.flip.x, y: saved.flip.y !== false };
     if (typeof saved.pickup === 'boolean') am.pickup = saved.pickup;
     if (typeof saved.avoidRed === 'boolean') am.avoidRed = saved.avoidRed;
+    if (typeof saved.chest === 'boolean') am.chest = saved.chest;
     if (saved.pickupColors && typeof saved.pickupColors === 'object') {
       AM_PICKUP_COLORS.forEach(({ key }) => {
         if (typeof saved.pickupColors[key] === 'boolean') am.pickupColors[key] = saved.pickupColors[key];
@@ -1448,7 +1542,7 @@
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors, avoidRed: am.avoidRed }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors, avoidRed: am.avoidRed, chest: am.chest }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -1582,6 +1676,7 @@
     am.pos = { x: 0, y: 0 };
     am.target = null;
     am.pickupTarget = null; am.pickupArrivedAt = 0; am.detour = null;
+    am.chestTarget = null; am.chestArrivedAt = 0;
     am.redTarget = null;
     am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.avoidDir = null;
@@ -1611,10 +1706,10 @@
     amCalibrate(am.lastCoord, coord);
     am.coord = coord;
     am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
-    if (!am.pickupTarget && !am.redTarget && (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range)) {
+    if (!am.pickupTarget && !am.chestTarget && !am.redTarget && (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range)) {
       // 目前座標離中心超過範圍（勾選後被傳送/走太遠/中心讀錯）：
       // 以目前座標重新定中心，目標在目前位置附近重選，不再往遠處目標一直走。
-      // 撿物/遠離紅圈中不重新定中心：不受範圍限制，走出範圍是故意的，
+      // 撿物/大寶箱/遠離紅圈中不重新定中心：不受範圍限制，走出範圍是故意的，
       // 重新定中心會把目標清掉；結束後下次同步再重新定中心。
       amRecenter(coord, '超出範圍重新定中心');
       am.stuckMsg = '重新定中心';
@@ -1679,6 +1774,22 @@
     }
     return null;
   }
+  // 掃大寶箱：勾選時最優先（低於閃躲、高於撿物），最近的先。
+  // canvas 讀不到/背景回傳 null，維持一般自動移動。
+  function amScanChest() {
+    if (!am.chest || document.hidden) return null;
+    const img = amCanvasImage();
+    if (!img) return null;
+    const found = amFindChests(img.data, img.width, img.height,
+      { step: 2, tilePx: img.tilePx });
+    for (const cand of found) {
+      const t = amChestTarget(cand, am.pos, am.flip);
+      if (!t) continue;
+      if (am.pickupBlacklist[amPickupKey(t)] > Date.now()) continue;
+      return t;
+    }
+    return null;
+  }
   // 掃最大 canvas 找勾選顏色的倒三角形（沒勾的顏色不撿），勾選顏色之間
   // 最近的先，回傳可撿目標或 null。畫面內都撿，不受中心±格數範圍限制。
   // canvas 讀不到（WebGL/tainted/背景不更新）回傳 null，維持一般自動移動。
@@ -1703,7 +1814,7 @@
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」；
     // 遠離紅圈優先顯示
-    let txt = (am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 ' : am.pickupTarget
+    let txt = (am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.chestTarget ? '大寶箱 ' : am.detour ? '繞牆中 ' : am.pickupTarget
       ? '撿' + (AM_PICKUP_LABEL[am.pickupTarget.color] || '物品') + ' '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
@@ -1747,19 +1858,44 @@
         if (moved) am.detour = null; // 新逃離方向不被舊繞牆拖住
         am.redTarget = escape; am.target = escape;
       } else if (escape === null && am.redTarget) {
-        am.redTarget = null; am.target = null; am.pickupScanAt = 0; // 已出圈，立即掃撿物優先
+        am.redTarget = null; am.target = null; am.pickupScanAt = 0; am.chestScanAt = 0; // 已出圈，立即掃大寶箱/撿物優先
       }
     }
     // 走到逃離目標格：清掉讓下次掃描判斷（還在圈內會再往外逃一段）
     if (am.redTarget && am.pos.x === am.redTarget.x && am.pos.y === am.redTarget.y) {
       am.redTarget = null; am.target = null; am.redScanAt = 0;
     }
-    // 自動撿物品次優先：每 300ms 掃畫面，有勾選顏色三角形就立刻去撿
+    // 優先大寶箱：閃躲之下最優先，偵測到就先走過去，撿物品排後面。
+    if (am.chest && !am.redTarget && Date.now() - am.chestScanAt >= 150) {
+      am.chestScanAt = Date.now();
+      const foundChest = amScanChest();
+      if (foundChest) {
+        const curChest = am.chestTarget;
+        const isNewChest = !curChest ||
+          Math.abs(foundChest.x - curChest.x) + Math.abs(foundChest.y - curChest.y) > 2;
+        if (isNewChest) { am.detour = null; am.chestArrivedAt = 0; }
+        am.chestTarget = foundChest; am.target = foundChest;
+      } else if (am.chestTarget && !document.hidden && !am.detour) {
+        am.chestTarget = null; am.chestArrivedAt = 0; am.target = null;
+        am.pickupScanAt = 0; // 寶箱沒了，立即恢復撿物優先
+      }
+    }
+    if (!am.chest) am.chestTarget = null;
+    // 到達大寶箱目標格卻還開不到：等 2 秒後放棄一段時間（閃躲中不計時）
+    if (am.chestTarget && !am.redTarget && am.pos.x === am.chestTarget.x && am.pos.y === am.chestTarget.y) {
+      if (!am.chestArrivedAt) am.chestArrivedAt = Date.now();
+      else if (Date.now() - am.chestArrivedAt >= 2000) {
+        amPickupBlacklist(am.chestTarget, 15000);
+        am.chestTarget = null; am.chestArrivedAt = 0; am.target = null;
+        am.stuckMsg = '大寶箱到不了，換目標';
+      }
+    } else am.chestArrivedAt = 0;
+    // 自動撿物品次優先：每 150ms 掃畫面，有勾選顏色三角形就立刻去撿
     // （不受中心±格數範圍限制，畫面內都撿），撿完才隨便走/繞圈圈。
     // 移動途中發現更近的勾選顏色物品立即切換目標；繞牆中若切換到不同物品，
     // 放棄舊繞行直接朝新目標走（同物品座標微抖不打斷繞行）。
     // 背景 canvas 不更新時掃不到，維持一般自動移動。
-    if (am.pickup && !am.redTarget && Date.now() - am.pickupScanAt >= 150) {
+    if (am.pickup && !am.redTarget && !am.chestTarget && Date.now() - am.pickupScanAt >= 150) {
       am.pickupScanAt = Date.now();
       const found = amScanPickup();
       if (found) {
@@ -1775,7 +1911,7 @@
     if (!am.pickup) am.pickupTarget = null;
     // 到達撿物目標格卻還撿不到（物品還在/誤判）：等 1.2 秒後放棄一段時間
     // （遠離紅圈中不計時，避免逃命路過撿物格被誤黑名單）
-    if (am.pickupTarget && !am.redTarget && am.pos.x === am.pickupTarget.x && am.pos.y === am.pickupTarget.y) {
+    if (am.pickupTarget && !am.redTarget && !am.chestTarget && am.pos.x === am.pickupTarget.x && am.pos.y === am.pickupTarget.y) {
       if (!am.pickupArrivedAt) am.pickupArrivedAt = Date.now();
       else if (Date.now() - am.pickupArrivedAt >= 1200) {
         amPickupBlacklist(am.pickupTarget, 10000);
@@ -1784,7 +1920,7 @@
       }
     } else am.pickupArrivedAt = 0;
     // 到達目標（距離<=1）或還沒目標：選新目標座標（撿物/紅圈目標不被覆蓋）
-    const reached = am.target && !am.pickupTarget && !am.redTarget &&
+    const reached = am.target && !am.pickupTarget && !am.chestTarget && !am.redTarget &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
@@ -1794,7 +1930,7 @@
       am.detour = null; am.avoidDir = null; am.stuckMsg = '';
       am.lastPosChangeAt = Date.now();
     }
-    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.pickupTarget || am.redTarget), am.obstacles);
+    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.pickupTarget || am.chestTarget || am.redTarget), am.obstacles);
     am.lastDir = dirs[0] || am.lastDir;
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
@@ -1840,22 +1976,25 @@
         // 脫困途中又卡住：往前卡住沿同側再繞更遠，垂直卡住才換側/結束
         if (amDetourStuck(am.detour, am.pos)) {
           // 已調整階段，繼續繞牆
-        } else if (am.detour.attempt === 0 && am.pickupTarget && !am.redTarget) {
+        } else if (am.detour.attempt === 0 && (am.pickupTarget || am.chestTarget) && !am.redTarget) {
           am.detour = amMakeDetour(am.pos, am.target, stuckDir, 1);
-          const k = amPickupKey(am.pickupTarget);
+          const k = amPickupKey(am.chestTarget || am.pickupTarget);
           am.pickupAttempts[k] = 2;
         } else {
           am.detour = null;
           // 遠離紅圈中卡牆：不清逃離目標，下次掃描會重算方向繼續逃
-          if (am.pickupTarget && !am.redTarget) { // 繞行 2 次仍到不了才黑名單
-            amPickupBlacklist(am.pickupTarget, 15000);
-            delete am.pickupAttempts[amPickupKey(am.pickupTarget)];
-            am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
+          if ((am.pickupTarget || am.chestTarget) && !am.redTarget) { // 繞行 2 次仍到不了才黑名單
+            const loot = am.chestTarget || am.pickupTarget;
+            amPickupBlacklist(loot, 15000);
+            delete am.pickupAttempts[amPickupKey(loot)];
+            am.pickupTarget = null; am.pickupArrivedAt = 0;
+            am.chestTarget = null; am.chestArrivedAt = 0; am.target = null;
           }
         }
         am.stuckMsg = am.detour ? '繞牆中' : '卡住換目標';
-      } else if (am.pickupTarget && !am.redTarget) {
-        const k = amPickupKey(am.pickupTarget);
+      } else if ((am.pickupTarget || am.chestTarget) && !am.redTarget) {
+        const loot = am.chestTarget || am.pickupTarget;
+        const k = amPickupKey(loot);
         const attempt = am.pickupAttempts[k] || 0;
         if (attempt < 2) {
           am.pickupAttempts[k] = attempt + 1;
@@ -1863,9 +2002,10 @@
           am.avoidDir = stuckDir;
           am.stuckMsg = '繞牆中';
         } else {
-          amPickupBlacklist(am.pickupTarget, 15000);
+          amPickupBlacklist(loot, 15000);
           delete am.pickupAttempts[k];
-          am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
+          am.pickupTarget = null; am.pickupArrivedAt = 0;
+          am.chestTarget = null; am.chestArrivedAt = 0; am.target = null;
           am.stuckMsg = '卡住換目標';
         }
       } else {
@@ -1914,14 +2054,16 @@
   }
   // 回主城自動關閉：取消自動移動與自動撿物品勾選、放開按鍵、狀態列顯示原因
   function amCloseTown() {
-    am.pickup = false;
+    am.pickup = false; am.chest = false;
     amSave();
     am.pickupTarget = null; am.pickupArrivedAt = 0;
+    am.chestTarget = null; am.chestArrivedAt = 0;
     am.redTarget = null; // 遠離紅圈勾選保留，下場跟自動移動一起運作
     am.target = null; am.detour = null; am.paused = false;
     if (am.ui) {
       if (am.ui.chk) am.ui.chk.checked = false;
       if (am.ui.pickupChk) am.ui.pickupChk.checked = false;
+      if (am.ui.chestChk) am.ui.chestChk.checked = false;
     }
     amStop(false, '回主城，已關閉'); // amStop 內含放開按鍵
   }
@@ -1953,6 +2095,7 @@
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0; am.pickupBlacklist = {};
+    am.chestTarget = null; am.chestArrivedAt = 0; am.chestScanAt = 0;
     am.redTarget = null; am.redScanAt = 0;
     am.detour = null; am.obstacles = {}; am.pickupAttempts = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
@@ -2093,6 +2236,16 @@
       lab.appendChild(document.createTextNode(label));
       rowColors.appendChild(lab);
     });
+    const rowChest = document.createElement('label');
+    const chestChk = document.createElement('input');
+    chestChk.type = 'checkbox'; chestChk.checked = am.chest;
+    chestChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowChest.appendChild(chestChk);
+    const chestDot = document.createElement('span');
+    chestDot.textContent = ' ★';
+    chestDot.style.cssText = 'color:#e0bb46';
+    rowChest.appendChild(chestDot);
+    rowChest.appendChild(document.createTextNode(' 優先大寶箱'));
     const rowRed = document.createElement('label');
     const redChk = document.createElement('input');
     redChk.type = 'checkbox'; redChk.checked = am.avoidRed;
@@ -2117,13 +2270,15 @@
     panel.appendChild(row3);
     panel.appendChild(rowPickup);
     panel.appendChild(rowColors);
+    panel.appendChild(rowChest);
+    panel.appendChild(document.createElement('br'));
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, redChk };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -2159,6 +2314,15 @@
       if (am.pickup && !am.enabled) { chk.checked = true; amStart(); }
       amStatus();
     });
+    chestChk.addEventListener('change', () => {
+      am.chest = chestChk.checked;
+      amSave();
+      am.chestTarget = null; am.chestArrivedAt = 0; am.chestScanAt = 0; // 立即依新勾選重掃
+      if (!am.chest && am.enabled && am.target && am.target.color === 'chest') am.target = null;
+      // 勾優先大寶箱就一併啟動自動移動，不用再勾一次
+      if (am.chest && !am.enabled) { chk.checked = true; amStart(); }
+      amStatus();
+    });
     redChk.addEventListener('change', () => {
       am.avoidRed = redChk.checked;
       amSave();
@@ -2183,10 +2347,12 @@
     pickupTargetFrom: amPickupTarget, isTownCandidate: amIsTownCandidate, townNext: amTownNext,
     redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
     greenZonePixel: amGreenZonePixel, findGreenZones: amFindGreenZones, greenZoneEscape: amGreenZoneEscape,
+    chestPixel: amChestPixel, findChests: amFindChests, chestTargetFrom: amChestTarget,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
-      pickupTarget: am.pickupTarget, avoidRed: am.avoidRed, redTarget: am.redTarget,
+      pickupTarget: am.pickupTarget, chest: am.chest, chestTarget: am.chestTarget,
+      avoidRed: am.avoidRed, redTarget: am.redTarget,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
