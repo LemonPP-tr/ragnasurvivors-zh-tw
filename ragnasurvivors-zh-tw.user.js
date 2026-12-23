@@ -50,15 +50,24 @@
       }
     } catch (e) { /* 改寫失敗仍靠下方 localStorage 與 runtime 畫面替換 */ }
     try { localStorage.setItem('ragna-survivors:lang', 'en'); } catch (e) { /* 忽略 */ }
+    // 載入 watchdog 降級層級（同分頁 session 內）：full=本體+i18n、i18n=只攔語言檔、none=不攔
+    let hookLevel = 'full';
+    try { hookLevel = sessionStorage.getItem('zhTwHookLevel') || 'full'; } catch (e) { /* 忽略 */ }
+    window.__zhTwHookLevel = hookLevel;
+    if (hookLevel === 'none') { window.__i18nHook = 'fallback'; window.__bodyHook = 'fallback'; return; }
+    // patch 版模組開頭防護：橋接 script 若被擋/太晚，__zh.t 退回原文不讓模組崩掉卡載入
+    const ZH_GUARD = 'window.__zh??={t:s=>s,ready:Promise.resolve(null),applySafe(){},items:async j=>j};\n';
     // 頁面橋接：window.__zh 供 patch 版 i18n 模組呼叫
     const bridge = document.createElement('script');
     bridge.textContent = `(() => {
       let dict = {};
+      let dictReady = false; // 就緒旗標：t() 熱路徑不可用 Object.keys(dict) 判斷（4.5 萬鍵每次建陣列會凍結畫面）
       let resolveReady;
       const ready = new Promise((r) => { resolveReady = r; });
-      setTimeout(() => resolveReady(null), 8000); // 字典太慢不擋遊戲，退回畫面替換
+      setTimeout(() => resolveReady(null), 5000); // 字典太慢不擋遊戲，退回畫面替換
       document.addEventListener('ragna-zhtw-dict', (e) => {
         try { dict = JSON.parse(e.detail) || {}; } catch (err) { dict = {}; }
+        dictReady = Object.keys(dict).length > 0;
         resolveReady(dict);
       });
       const marks = (t) => (String(t).match(/\\{\\w*%?}|<[^>]*>?/g) ?? []).sort();
@@ -114,8 +123,8 @@
       };
       const t = (text) => {
         if (typeof text !== 'string' || !text) return text;
-        if (!Object.keys(dict).length) return text; // 字典未到：不快取，之後呼叫再翻
         if (tCache.has(text)) return tCache.get(text);
+        if (!dictReady) return text; // 字典未到：不快取，之後呼叫再翻
         let out = zh(text);
         if (out === text) {
           const ann = text.match(/^(.+?) (?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/);
@@ -170,6 +179,10 @@
       xhr.open('GET', url, false); // 必須同步，晚一步遊戲就載入原版模組
       xhr.send();
       if (xhr.status !== 200) throw new Error(url + ' HTTP ' + xhr.status);
+      // 抓到 HTML（驗證頁/錯誤頁）不可當 JS patch，否則 blob 模組語法錯誤卡載入
+      if (/\.js($|\?)/.test(url) && xhr.responseText.trimStart().startsWith('<')) {
+        throw new Error(url + ' 回傳 HTML 非 JS');
+      }
       return xhr.responseText;
     };
     const home = read('/');
@@ -202,7 +215,7 @@
     const imports = {};
     let i18nOk = false;
     try {
-      imports[location.origin + path] = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      imports[location.origin + path] = URL.createObjectURL(new Blob([ZH_GUARD + code], { type: 'text/javascript' }));
       i18nOk = true;
     } catch (e) { /* i18n 失敗不擋本體攔截 */ }
 
@@ -362,7 +375,7 @@
       }
       return { code: out, wrapped, substituted };
     }
-    const BODY_PREFIXES = ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
+    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
     const patched = [];
     try {
       const indexMatch = home.match(/\/assets\/index-[\w-]+\.js/);
@@ -383,7 +396,7 @@
           let body = (prefix === 'atlas' && atlasCode) ? atlasCode : read(filePath);
           body = body.replaceAll('"./', '"' + location.origin + '/assets/');
           const r = patchModuleCode(body);
-          imports[location.origin + filePath] = URL.createObjectURL(new Blob([r.code], { type: 'text/javascript' }));
+          imports[location.origin + filePath] = URL.createObjectURL(new Blob([ZH_GUARD + r.code], { type: 'text/javascript' }));
           patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
         } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
       }
@@ -402,6 +415,32 @@
     window.__i18nHook = 'fallback';
     console.warn('[Ragna 繁中] import map 攔截失敗，退回畫面替換：', e && e.message);
   }
+  // 載入 watchdog：攔截若讓遊戲卡在載入畫面（模組崩掉/競速輸掉），20 秒後自動
+  // 降一級（full→i18n→none）重載，最多兩次，保證遊戲進得去；翻譯退回畫面替換。
+  // 載入成功（loading 隱藏或標題畫面出現）就停，不干擾正常慢速載入以外的情況。
+  (function loadingWatchdog() {
+    const level = window.__zhTwHookLevel || 'full';
+    if (level === 'none') return;
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const loading = document.getElementById('loading');
+      const title = document.getElementById('title');
+      const shown = (el) => !!el && !el.classList.contains('hidden')
+        && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+      if (shown(title) || (loading && !shown(loading))) { clearInterval(timer); return; }
+      if (!loading && document.readyState === 'complete' && Date.now() - started >= 20000) { clearInterval(timer); return; }
+      if (Date.now() - started < 20000 || document.visibilityState !== 'visible') return;
+      clearInterval(timer);
+      try {
+        const reloads = Number(sessionStorage.getItem('zhTwWatchdogReloads') || 0);
+        if (reloads >= 2) return;
+        sessionStorage.setItem('zhTwWatchdogReloads', String(reloads + 1));
+        sessionStorage.setItem('zhTwHookLevel', level === 'full' ? 'i18n' : 'none');
+      } catch (e) { return; }
+      console.warn('[Ragna 繁中] 載入卡住，降級攔截層級重載');
+      location.reload();
+    }, 2000);
+  })();
   // 字典 3 秒內沒抓到最新版，先送 GM 快取字典給源頭攔截用（不擋遊戲太久）
   setTimeout(() => {
     try {
