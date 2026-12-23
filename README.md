@@ -5,8 +5,9 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 ## 安裝
 
 1. 安裝 [Tampermonkey](https://www.tampermonkey.net/)
-2. 點這個連結，Tampermonkey 會跳出安裝畫面：https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-3. 進入遊戲即自動顯示繁體中文，之後更新會自動同步
+2. Tampermonkey 設定裡，Content Script API 選「UserScripts API Dynamic」並儲存（源頭翻譯要用這個；沒改也能翻，只是退回畫面替換，漏翻會比較多）
+3. 點這個連結，Tampermonkey 會跳出安裝畫面：https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
+4. 進入遊戲重新整理即自動顯示繁體中文，之後更新會自動同步
 
 ## 翻譯原則
 
