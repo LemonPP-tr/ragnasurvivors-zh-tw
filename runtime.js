@@ -863,6 +863,7 @@
   // 後台自動：切換分頁/視窗也繼續移動，不用一直看著。計時改走 Web Worker，
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
   // 取消勾選立即放鍵；使用者自己按 WASD 暫停讓路；輸入框聚焦不送鍵。
+  // 自動撿物品：掃 canvas 找藍/黃/灰倒三角形（勾選顏色），優先導航去撿。
   const AM_DIRS = {
     up: { key: 'w', code: 'KeyW', keyCode: 87, dx: 0, dy: -1 },
     left: { key: 'a', code: 'KeyA', keyCode: 65, dx: -1, dy: 0 },
@@ -978,11 +979,12 @@
   // flip：座標軸與畫面方向相反時翻轉（RO 座標 y 往上增加，按 S 座標 y 變小）。
   // 由實際座標變化自動校準（見 amCalibrate），flipY 預設 true 符合 RO 慣例：
   // 目標 y 較大 = 往上走按 W，目標 y 較小 = 往下走按 S。
-  function amNavDirs(pos, target, avoid, flip) {
+  function amNavDirs(pos, target, avoid, flip, exact) {
     if (!target) return [];
     const fx = flip && flip.x; const fy = !flip || flip.y !== false;
     const dx = target.x - pos.x; const dy = target.y - pos.y;
-    if (Math.abs(dx) + Math.abs(dy) <= 1) return [];
+    // exact（撿物品）要走到目標格本身；一般移動距離<=1 就算到達
+    if (Math.abs(dx) + Math.abs(dy) <= (exact ? 0 : 1)) return [];
     const dirs = [];
     if (dx !== 0) dirs.push({ dir: (dx > 0) !== !!fx ? 'right' : 'left', diff: Math.abs(dx) });
     if (dy !== 0) dirs.push({ dir: (dy > 0) !== fy ? 'down' : 'up', diff: Math.abs(dy) });
@@ -1002,6 +1004,103 @@
     return out;
   }
   const AM_DIR_LABEL = { up: '上', down: '下', left: '左', right: '右' };
+  // 掉落物品倒三角形只有藍、黃、灰三色（使用者確認，截圖取樣：
+  // 藍約 rgb(159,216,255)、灰約 rgb(154,163,181) 藍灰色、黃為金黃色）。
+  const AM_PICKUP_COLORS = [
+    { key: 'blue', label: '藍', swatch: '#9fd8ff' },
+    { key: 'yellow', label: '黃', swatch: '#ffd23f' },
+    { key: 'gray', label: '灰', swatch: '#9aa3b5' },
+  ];
+  const AM_PICKUP_LABEL = { blue: '藍色', yellow: '黃色', gray: '灰色' };
+  // 三角形顏色分類（純函式，可測試）；不符合回傳 null。
+  // 灰色要求帶一點藍（b 明顯大於 r），避開中性灰的地面格子。
+  function amClassifyTriangleColor(r, g, b) {
+    if (b >= 180 && b - r >= 45 && g - r >= 20 && b - g >= 15) return 'blue';
+    if (r >= 180 && g >= 130 && r - b >= 70 && g - b >= 35 && r >= g - 20) return 'yellow';
+    if (b - r >= 10 && b - r <= 42 && b - g >= 4 && b - g <= 30 &&
+        b >= 140 && b <= 220 && r >= 110) return 'gray';
+    return null;
+  }
+  // 掃 canvas 像素找倒三角形（純函式，可測試）：分類像素聚類後以形狀過濾
+  // （寬>高、尺寸約半格），排除畫面邊緣 UI 區與人物周圍特效區。
+  // 回傳 [{color,x,y,dxTiles,dyTiles,distTiles}]，依離人物遠近排序；
+  // dxTiles/dyTiles 為相對畫面中心（人物）的格數，dy 為畫面方向（下為正）。
+  function amFindTriangles(data, width, height, opts) {
+    const o = opts || {};
+    const step = Math.max(1, o.step || 2);
+    const tilePx = Math.max(12, o.tilePx || 33);
+    const colors = o.colors || { blue: true, yellow: true, gray: true };
+    const cx = o.centerX != null ? o.centerX : width / 2;
+    const cy = o.centerY != null ? o.centerY : height / 2;
+    const x0 = Math.floor(width * 0.03); const x1 = Math.ceil(width * 0.97);
+    const y0 = Math.floor(height * 0.07); const y1 = Math.ceil(height * 0.92);
+    const pts = new Map(); // "gx,gy" -> {x,y,color}
+    for (let y = y0; y < y1; y += step) {
+      for (let x = x0; x < x1; x += step) {
+        // 人物周圍 1.2 格內是特效/血條/名字，不偵測
+        if (Math.hypot(x - cx, y - cy) < tilePx * 1.2) continue;
+        // 右上狀態面板、底部技能列是 UI，不偵測（canvas 若含 HUD 時防誤判）
+        if (x > width * 0.68 && y < height * 0.28) continue;
+        if (x > width * 0.15 && x < width * 0.45 && y > height * 0.86) continue;
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 200) continue;
+        const color = amClassifyTriangleColor(data[i], data[i + 1], data[i + 2]);
+        if (!color || !colors[color]) continue;
+        pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, color });
+      }
+    }
+    const out = [];
+    const seen = new Set();
+    pts.forEach((start, key) => {
+      if (seen.has(key)) return;
+      const stack = [key]; seen.add(key);
+      let n = 0; let sx = 0; let sy = 0;
+      let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+      while (stack.length) {
+        const k = stack.pop(); const p = pts.get(k);
+        n++; sx += p.x; sy += p.y;
+        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+        const gx = k.split(',')[0] | 0; const gy = k.split(',')[1] | 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          if (!dx && !dy) continue;
+          const nk = (gx + dx) + ',' + (gy + dy);
+          const np = pts.get(nk);
+          if (np && np.color === start.color && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
+        }
+      }
+      const w = maxX - minX + step; const h = maxY - minY + step;
+      const area = n * step * step;
+      // 倒三角形形狀：約半格寬、寬大於高；排除血條（太扁長）、特效（太大）、文字碎片（太小）
+      if (w < tilePx * 0.22 || w > tilePx * 0.85) return;
+      if (h < tilePx * 0.12 || h > tilePx * 0.6) return;
+      if (w < h * 1.1) return;
+      if (n < 6 || area < tilePx * tilePx * 0.03 || area > tilePx * tilePx * 0.22) return;
+      // 三角形填充率約一半；UI 長條接近全滿，特效碎片太稀疏
+      const fill = area / (w * h);
+      if (fill < 0.22 || fill > 0.82) return;
+      const mx = sx / n; const my = sy / n;
+      const dxTiles = (mx - cx) / tilePx;
+      const dyTiles = (my - cy) / (tilePx * 0.92);
+      out.push({
+        color: start.color, x: mx, y: my, dxTiles, dyTiles,
+        distTiles: Math.hypot(dxTiles, dyTiles),
+      });
+    });
+    out.sort((a, b) => a.distTiles - b.distTiles);
+    return out;
+  }
+  // 三角形候選換算導航目標（純函式，可測試）：三角形在物品上方約 0.6 格，
+  // 目標往畫面下方修正；座標 y 依 flip 換算。超出中心±range 回傳 null。
+  function amPickupTarget(candidate, pos, range, flip) {
+    if (!candidate) return null;
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+    const dx = Math.round(candidate.dxTiles) * (fx ? -1 : 1);
+    const dy = Math.round(candidate.dyTiles + 0.6) * (fy ? -1 : 1);
+    const t = { x: pos.x + dx, y: pos.y + dy, color: candidate.color };
+    if (Math.abs(t.x) > range || Math.abs(t.y) > range) return null;
+    return t;
+  }
   const am = {
     enabled: false, mode: 'random', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
     pos: { x: 0, y: 0 }, planner: null, timer: null, watchdog: null,
@@ -1011,6 +1110,9 @@
     avoidDir: null, stuckMsg: '', background: false, target: null, targetPlanner: null,
     centerSource: '', flip: { x: false, y: true }, // RO 座標 y 往上增加，自動校準可翻轉
     lastVirtualAt: 0,
+    // 自動撿物品：勾選顏色（藍/黃/灰）預設全勾，撿物開關預設關
+    pickup: false, pickupColors: { blue: true, yellow: true, gray: true },
+    pickupTarget: null, pickupScanAt: 0, pickupArrivedAt: 0, pickupBlacklist: {},
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
@@ -1022,11 +1124,17 @@
     }
     if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
     if (saved.flip && typeof saved.flip === 'object') am.flip = { x: !!saved.flip.x, y: saved.flip.y !== false };
+    if (typeof saved.pickup === 'boolean') am.pickup = saved.pickup;
+    if (saved.pickupColors && typeof saved.pickupColors === 'object') {
+      AM_PICKUP_COLORS.forEach(({ key }) => {
+        if (typeof saved.pickupColors[key] === 'boolean') am.pickupColors[key] = saved.pickupColors[key];
+      });
+    }
   } catch (e) { /* ignore */ }
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -1159,6 +1267,7 @@
     am.centerSource = source || '';
     am.pos = { x: 0, y: 0 };
     am.target = null;
+    am.pickupTarget = null; am.pickupArrivedAt = 0;
     am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.avoidDir = null;
   }
@@ -1201,12 +1310,52 @@
     }
     return coord;
   }
+  // 撿物黑名單：卡住/到達卻撿不到的物品放棄一段時間，避免一直回去
+  function amPickupKey(t) {
+    return t.color + ':' + (am.center ? (am.center.x + t.x) + ',' + (am.center.y + t.y) : t.x + ',' + t.y);
+  }
+  function amPickupBlacklist(t, ms) {
+    if (t) am.pickupBlacklist[amPickupKey(t)] = Date.now() + (ms || 15000);
+  }
+  // 掃最大 canvas 找勾選顏色的倒三角形，回傳最近的可撿目標或 null。
+  // canvas 讀不到（WebGL/tainted/背景不更新）回傳 null，維持一般自動移動。
+  function amScanPickup() {
+    if (!am.pickup || document.hidden) return null;
+    if (!AM_PICKUP_COLORS.some(({ key }) => am.pickupColors[key])) return null;
+    let canvas = null; let best = 0;
+    document.querySelectorAll('canvas').forEach((c) => {
+      const area = (c.clientWidth || c.width) * (c.clientHeight || c.height);
+      if (area > best) { best = area; canvas = c; }
+    });
+    if (!canvas || !canvas.width || !canvas.height) return null;
+    let img;
+    try {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    } catch (e) { return null; }
+    // 一格像素依 canvas 顯示寬估算（1536 寬約 33px），換算到內部解析度
+    const cssW = canvas.clientWidth || canvas.width;
+    const tileCss = Math.max(20, Math.min(48, cssW / 46.5));
+    const tilePx = tileCss * (canvas.width / cssW);
+    const found = amFindTriangles(img.data, canvas.width, canvas.height,
+      { step: 2, tilePx, colors: am.pickupColors });
+    for (const cand of found) {
+      const t = amPickupTarget(cand, am.pos, am.range, am.flip);
+      if (!t) continue;
+      if (am.pickupBlacklist[amPickupKey(t)] > Date.now()) continue;
+      return t; // 最近的勾選顏色物品優先
+    }
+    return null;
+  }
   function amStatus() {
     if (!am.ui || !am.ui.status) return;
     if (!am.enabled) { am.ui.status.textContent = '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
-    // 短格式：「移動中 191,128 → 目標 191,189 下」+ 短訊息
-    let txt = (am.background ? '後台移動中 ' : '移動中 ')
+    // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」
+    let txt = (am.pickupTarget
+      ? '撿' + (AM_PICKUP_LABEL[am.pickupTarget.color] || '物品') + ' '
+      : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
     if (am.target) {
       txt += ' → 目標 ' + (am.center
@@ -1232,13 +1381,34 @@
     // 讀不到才用虛擬位置估算
     amSyncCoord();
     if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
-    // 到達目標（距離<=1）或還沒目標：選新目標座標
-    const reached = am.target &&
+    // 自動撿物品：每 600ms 掃畫面，範圍內有勾選顏色三角形就優先去撿；
+    // 撿完/消失（掃不到）回隨便走/繞圈圈。背景 canvas 不更新時掃不到，
+    // 維持一般自動移動。
+    if (am.pickup && Date.now() - am.pickupScanAt >= 600) {
+      am.pickupScanAt = Date.now();
+      const found = amScanPickup();
+      if (found) { am.pickupTarget = found; am.target = found; }
+      else if (am.pickupTarget && !document.hidden) {
+        am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
+      }
+    }
+    if (!am.pickup) am.pickupTarget = null;
+    // 到達撿物目標格卻還撿不到（物品還在/誤判）：等 1.2 秒後放棄一段時間
+    if (am.pickupTarget && am.pos.x === am.pickupTarget.x && am.pos.y === am.pickupTarget.y) {
+      if (!am.pickupArrivedAt) am.pickupArrivedAt = Date.now();
+      else if (Date.now() - am.pickupArrivedAt >= 1200) {
+        amPickupBlacklist(am.pickupTarget, 10000);
+        am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
+        am.stuckMsg = '撿不到，換目標';
+      }
+    } else am.pickupArrivedAt = 0;
+    // 到達目標（距離<=1）或還沒目標：選新目標座標（撿物目標不被覆蓋）
+    const reached = am.target && !am.pickupTarget &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
     }
-    const dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip);
+    const dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!am.pickupTarget);
     am.lastDir = dirs[0] || am.lastDir;
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
@@ -1272,6 +1442,11 @@
       return;
     }
     if (Date.now() - am.lastPosChangeAt >= 1000) {
+      // 撿物途中卡住（障礙物擋路）：放棄該物品 15 秒，換一般目標
+      if (am.pickupTarget) {
+        amPickupBlacklist(am.pickupTarget, 15000);
+        am.pickupTarget = null; am.pickupArrivedAt = 0;
+      }
       am.avoidDir = am.lastDir;
       am.stuckMsg = '卡住換目標';
       am.lastPosChangeAt = Date.now();
@@ -1300,6 +1475,7 @@
     am.avoidDir = null; am.stuckMsg = ''; am.lastDir = null;
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
+    am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0;
     am.lastVirtualAt = Date.now(); am.navDirs = [];
     amStatus();
     amStep();
@@ -1405,6 +1581,29 @@
       lab.appendChild(document.createTextNode(' ' + label));
       row3.appendChild(lab);
     });
+    const rowPickup = document.createElement('label');
+    const pickupChk = document.createElement('input');
+    pickupChk.type = 'checkbox'; pickupChk.checked = am.pickup;
+    pickupChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowPickup.appendChild(pickupChk);
+    rowPickup.appendChild(document.createTextNode(' 自動撿物品'));
+    const rowColors = document.createElement('div');
+    const colorChks = {};
+    AM_PICKUP_COLORS.forEach(({ key, label, swatch }) => {
+      const lab = document.createElement('label');
+      lab.style.cssText = 'margin-right:12px';
+      const c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = am.pickupColors[key];
+      c.style.cssText = 'width:18px;height:18px;vertical-align:middle';
+      colorChks[key] = c;
+      const dot = document.createElement('span');
+      dot.textContent = '▼';
+      dot.style.cssText = 'color:' + swatch + ';margin:0 2px';
+      lab.appendChild(c);
+      lab.appendChild(dot);
+      lab.appendChild(document.createTextNode(label));
+      rowColors.appendChild(lab);
+    });
     const note = document.createElement('div');
     note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
     note.style.cssText = 'opacity:.8';
@@ -1417,11 +1616,13 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowSpeed);
     panel.appendChild(row3);
+    panel.appendChild(rowPickup);
+    panel.appendChild(rowColors);
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -1449,15 +1650,32 @@
         if (am.enabled) amStart();
       }
     }));
+    pickupChk.addEventListener('change', () => {
+      am.pickup = pickupChk.checked;
+      amSave();
+      am.pickupTarget = null; am.pickupScanAt = 0;
+      // 勾自動撿物品就一併啟動自動移動，不用再勾一次
+      if (am.pickup && !am.enabled) { chk.checked = true; amStart(); }
+      amStatus();
+    });
+    Object.entries(colorChks).forEach(([key, c]) => c.addEventListener('change', () => {
+      am.pickupColors[key] = c.checked;
+      amSave();
+      am.pickupTarget = null; am.pickupScanAt = 0; // 立即依新勾選重掃
+      if (am.enabled && am.target) am.target = null;
+    }));
     amStatus();
     return wrap;
   }
   window.__zhTwAutoMove = {
     start: amStart, stop: () => amStop(), planner: amPlanner, parseCoord: amParseCoord,
     targetPlanner: amTargetPlanner, navDirs: amNavDirs,
+    classifyTriangleColor: amClassifyTriangleColor, findTriangles: amFindTriangles,
+    pickupTargetFrom: amPickupTarget,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
-      target: am.target,
+      target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
+      pickupTarget: am.pickupTarget,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
