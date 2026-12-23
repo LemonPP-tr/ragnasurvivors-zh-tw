@@ -108,11 +108,11 @@
       const y = x.trim();
       if (DICT[y]) return DICT[y];
       let m = y.match(/^([+-][\d.,]+)% contact damage from (.+)$/i)
-        || y.match(/^來自(.+?)的接觸傷害 ([+-][\d.,]+)%$/);
+        || y.match(/^(?:承受)?來自(.+?)的(?:接觸傷害|傷害) ([+-][\d.,]+)%$/);
       if (m) {
         const pct = /%/.test(m[1]) ? m[1] : m[2];
         const tgt = /%/.test(m[1]) ? m[2] : m[1];
-        return '受到來自' + targetZh(tgt) + '的接觸傷害 ' + pct + '%';
+        return '承受來自' + targetZh(tgt) + '的傷害 ' + pct + '%';
       }
       m = y.match(/^([+-][\d.,]+)% (SP Recovery|Magnus Exorcismus damage|MATK|HP|SP|DEF|MDEF|ATK|DEX|STR|INT|AGI|VIT|LUK)$/);
       if (m) return ({ 'SP Recovery': 'SP 回復', 'Magnus Exorcismus damage': '光耀之堂傷害' }[m[2]] || m[2]) + ' ' + m[1] + '%';
@@ -125,9 +125,9 @@
       m = y.match(/^-\(weapon refine ÷ 2\)% Cooldown$/i) || y.match(/^-\(武器精煉 ÷ 2\)% 冷卻時間$/);
       if (m) return '冷卻時間 -(武器精煉值 ÷ 2)%';
       m = y.match(/^Reflects \((\d+) \+ (?:refine|精煉) × ([\d.,]+)\)% of contact damage$/i);
-      if (m) return '反射受到的接觸傷害的 (' + m[1] + ' + 精煉值 × ' + m[2] + ')%';
+      if (m) return '反射承受傷害的 (' + m[1] + ' + 精煉值 × ' + m[2] + ')%';
       m = y.match(/^Reflects ([\d.,]+)% of contact damage$/i);
-      if (m) return '反射受到的接觸傷害的 ' + m[1] + '%';
+      if (m) return '反射承受傷害的 ' + m[1] + '%';
       m = y.match(/^([+-][\d.,]+)% (.+?) damage$/);
       if (m && !/^(physical|magic)$/i.test(m[2])) return nameZh(m[2]) + '傷害 ' + m[1] + '%';
       m = y.match(/^([+-][\d.,]+)% (.+?) [Cc]ooldown$/);
@@ -146,7 +146,7 @@
       if (/^freezes; bosses do not freeze$/i.test(y)) return '冰凍目標；首領不會被冰凍';
       m = y.match(/^([+-][\d.,]+)% (physical|magic) damage$/i);
       if (m) return (m[2].toLowerCase() === 'physical' ? '物理傷害' : '魔法傷害') + ' ' + m[1] + '%';
-      // 效果段本身是組裝句（對目標傷害/接觸傷害等）：遞迴整串比對，避免半翻譯
+      // 效果段本身是組裝句（對目標傷害/承受傷害等）：遞迴整串比對，避免半翻譯
       if (captureDepth < 3 && /[A-Za-zÀ-ÿ]{3,}/.test(y) && typeof translate === 'function') {
         captureDepth++;
         try { const r = assembledLookup(y); if (r && r !== y) return r; } finally { captureDepth--; }
@@ -304,16 +304,16 @@
     [/^Arma do elemento (.+?) \(vale nos golpes físicos sem elemento próprio\)$/,
       (m, e) => (ELE_ZH[e.trim()] || nameZh(e)) + '屬性武器：本身無屬性的物理攻擊改以' + (ELE_ZH[e.trim()] || nameZh(e)) + '屬性命中'],
     [/^(.+?) element armor \(changes contact damage according to the monster's element\)$/,
-      (m, e) => (ELE_ZH[e.trim()] || nameZh(e)) + '屬性防具：受到的接觸傷害依怪物屬性對' + (ELE_ZH[e.trim()] || nameZh(e)) + '屬性的相剋關係計算'],
+      (m, e) => (ELE_ZH[e.trim()] || nameZh(e)) + '屬性防具：承受傷害依怪物屬性對' + (ELE_ZH[e.trim()] || nameZh(e)) + '屬性的相剋關係計算'],
     [/^Armadura do elemento (.+?) \(muda o dano de contato conforme o elemento do monstro\)$/,
-      (m, e) => (ELE_ZH[e.trim()] || nameZh(e)) + '屬性防具：受到的接觸傷害依怪物屬性對' + (ELE_ZH[e.trim()] || nameZh(e)) + '屬性的相剋關係計算'],
-    // 接觸傷害（受到的，POE/D4 精確寫法）
-    [/^([+-][\d.,]+)% (?:contact damage|接觸傷害) from (.+)$/,
-      (m, n, t) => '受到來自' + targetZh(t) + '的接觸傷害 ' + n + '%'],
-    [/^來自(.+?)的接觸傷害 ([+-][\d.,]+)%$/,
-      (m, t, n) => '受到來自' + targetZh(t) + '的接觸傷害 ' + n + '%'],
+      (m, e) => (ELE_ZH[e.trim()] || nameZh(e)) + '屬性防具：承受傷害依怪物屬性對' + (ELE_ZH[e.trim()] || nameZh(e)) + '屬性的相剋關係計算'],
+    // 承受傷害（POE 寫法：承受來自 X 的傷害）
+    [/^([+-][\d.,]+)% (?:contact damage|接觸傷害|承受傷害) from (.+)$/,
+      (m, n, t) => '承受來自' + targetZh(t) + '的傷害 ' + n + '%'],
+    [/^(?:承受)?來自(.+?)的(?:接觸傷害|傷害) ([+-][\d.,]+)%$/,
+      (m, t, n) => '承受來自' + targetZh(t) + '的傷害 ' + n + '%'],
     [/^([+-][\d.,]+)% de dano de contato de (.+)$/,
-      (m, n, t) => '受到來自' + targetZh(t) + '的接觸傷害 ' + n + '%'],
+      (m, n, t) => '承受來自' + targetZh(t) + '的傷害 ' + n + '%'],
     // 對目標傷害/爆擊/經驗/擊殺回復
     [/^([+-][\d.,]+)% damage against (.+)$/, (m, n, t) => '對' + targetZh(t) + '造成的傷害 ' + n + '%'],
     [/^([+-][\d.,]+)% critical chance against (.+)$/, (m, n, t) => '對' + targetZh(t) + '的爆擊機率 ' + n + '%'],
@@ -330,11 +330,11 @@
       (m, d, t, kind) => '無視' + targetZh(t) + '的 ' + d + '：目標每有 1 點 ' + d + '，造成的' + (kind === 'physical' ? '物理' : '魔法') + '傷害 +1%'],
     [/^Ignores \(([\d.,]+) \+ (?:refine|精煉)\)% (?:of the|的) (DEF|MDEF) (?:of|of) (.+?): more (?:magic|魔法) (?:damage|傷害) according (?:to|到) monster's (DEF|MDEF)$/,
       (m, n, d, t) => '無視' + targetZh(t) + ' (' + n + ' + 精煉值)% 的 ' + d + '：目標 ' + d + ' 越高，造成的魔法傷害越高'],
-    // 觸發施放（普通攻擊/受接觸傷害）
+    // 觸發施放（普通攻擊/被怪物碰到而受傷）
     [/^([\d.,]+)% chance to cast (.+?) Lv\. (\d+) (?:on basic attacks|on 基本 attacks) \((.+)\)$/,
       (m, n, sk, lv, fx) => '普通攻擊命中時有 ' + n + '% 機率施放 ' + nameZh(sk) + ' Lv. ' + lv + '（' + effectZh(fx) + '）'],
-    [/^([\d.,]+)% chance to cast (.+?) Lv\. (\d+) when taking (?:contact damage|接觸傷害) \((.+)\)$/,
-      (m, n, sk, lv, fx) => '受到接觸傷害時有 ' + n + '% 機率施放 ' + nameZh(sk) + ' Lv. ' + lv + '（' + effectZh(fx) + '）'],
+    [/^([\d.,]+)% chance to cast (.+?) Lv\. (\d+) when taking (?:contact damage|接觸傷害|承受傷害) \((.+)\)$/,
+      (m, n, sk, lv, fx) => '被怪物碰到而受傷時有 ' + n + '% 機率施放 ' + nameZh(sk) + ' Lv. ' + lv + '（' + effectZh(fx) + '）'],
     [/^([\d.,]+)% chance to activate for ([\d.,]+) s when dealing (magic|physical) damage: (.+)$/,
       (m, n, sec, kind, rest) => '造成' + (kind === 'magic' ? '魔法' : '物理') + '傷害時有 ' + n + '% 機率觸發，持續 ' + sec + ' 秒：' + effectZh(rest)],
     [/^([\d.,]+)% chance to activate for ([\d.,]+) s when dealing (?:魔法|物理) 傷害: (.+)$/,
