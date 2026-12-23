@@ -1004,8 +1004,9 @@
     return out;
   }
   const AM_DIR_LABEL = { up: '上', down: '下', left: '左', right: '右' };
-  // 掉落物品倒三角形只有藍、黃、灰三色（使用者確認，截圖取樣：
-  // 藍約 rgb(159,216,255)、灰約 rgb(154,163,181) 藍灰色、黃為金黃色）。
+  // 掉落物品倒三角形勾選維持藍、黃、灰三色（使用者命名）。近照取樣：
+  // 淺紫 rgb(217,168,255)、藍 rgb(74,134,240)、灰 rgb(154,163,181)；
+  // 淺紫同屬藍紫色系，歸入「藍」勾選，避免取消灰色時漏撿較稀有物品。
   const AM_PICKUP_COLORS = [
     { key: 'blue', label: '藍', swatch: '#9fd8ff' },
     { key: 'yellow', label: '黃', swatch: '#ffd23f' },
@@ -1015,6 +1016,9 @@
   // 三角形顏色分類（純函式，可測試）；不符合回傳 null。
   // 灰色要求帶一點藍（b 明顯大於 r），避開中性灰的地面格子。
   function amClassifyTriangleColor(r, g, b) {
+    // 淺紫 rgb(217,168,255)：紅藍都高、綠較低，歸入藍色勾選。
+    if (b >= 220 && r >= 160 && b - r >= 15 && b - r <= 75 &&
+        r - g >= 25 && b - g >= 50) return 'blue';
     if (b >= 180 && b - r >= 45 && g - r >= 20 && b - g >= 15) return 'blue';
     if (r >= 180 && g >= 130 && r - b >= 70 && g - b >= 35 && r >= g - 20) return 'yellow';
     if (b - r >= 10 && b - r <= 42 && b - g >= 4 && b - g <= 30 &&
@@ -1056,9 +1060,11 @@
       const stack = [key]; seen.add(key);
       let n = 0; let sx = 0; let sy = 0;
       let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+      const rowCounts = new Map();
       while (stack.length) {
         const k = stack.pop(); const p = pts.get(k);
         n++; sx += p.x; sy += p.y;
+        rowCounts.set(p.y, (rowCounts.get(p.y) || 0) + 1);
         if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
         if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
         const gx = k.split(',')[0] | 0; const gy = k.split(',')[1] | 0;
@@ -1074,11 +1080,20 @@
       // 倒三角形形狀：約半格寬、寬大於高；排除血條（太扁長）、特效（太大）、文字碎片（太小）
       if (w < tilePx * 0.22 || w > tilePx * 0.85) return;
       if (h < tilePx * 0.12 || h > tilePx * 0.6) return;
-      if (w < h * 1.1) return;
+      if (w < h * 1.35) return;
       if (n < 6 || area < tilePx * tilePx * 0.03 || area > tilePx * tilePx * 0.22) return;
       // 三角形填充率約一半；UI 長條接近全滿，特效碎片太稀疏
       const fill = area / (w * h);
       if (fill < 0.22 || fill > 0.82) return;
+      // 倒三角形輪廓：上排寬、下排窄。物品圖示多為上下等寬或中間最寬，
+      // 用上下四分之一排的平均像素數排除，避免追到圖示而非三角形。
+      const rows = [...rowCounts.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+      const band = Math.max(1, Math.floor(rows.length / 4));
+      const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+      const topAvg = avg(rows.slice(0, band));
+      const bottomAvg = avg(rows.slice(-band));
+      if (topAvg < bottomAvg * 1.8) return;
+      if (topAvg * step < w * 0.4) return;
       const mx = sx / n; const my = sy / n;
       const dxTiles = (mx - cx) / tilePx;
       const dyTiles = (my - cy) / (tilePx * 0.92);
@@ -1090,13 +1105,13 @@
     out.sort((a, b) => a.distTiles - b.distTiles);
     return out;
   }
-  // 三角形候選換算導航目標（純函式，可測試）：三角形在物品上方約 0.6 格，
-  // 目標往畫面下方修正；座標 y 依 flip 換算。超出中心±range 回傳 null。
+  // 三角形候選換算導航目標（純函式，可測試）：直接以三角形中心位置為準，
+  // 不往物品圖示偏移；座標 y 依 flip 換算。超出中心±range 回傳 null。
   function amPickupTarget(candidate, pos, range, flip) {
     if (!candidate) return null;
     const fx = flip && flip.x; const fy = !flip || flip.y !== false;
     const dx = Math.round(candidate.dxTiles) * (fx ? -1 : 1);
-    const dy = Math.round(candidate.dyTiles + 0.6) * (fy ? -1 : 1);
+    const dy = Math.round(candidate.dyTiles) * (fy ? -1 : 1);
     const t = { x: pos.x + dx, y: pos.y + dy, color: candidate.color };
     if (Math.abs(t.x) > range || Math.abs(t.y) > range) return null;
     return t;
