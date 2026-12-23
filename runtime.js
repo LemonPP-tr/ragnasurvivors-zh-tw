@@ -238,6 +238,12 @@
     // 封存貢品果實（葡文整句，數字動態；Seal 是封存動詞，不是海豹寶寶）
     [/^(?:Seal|海豹寶寶) põe (\d+) de Tributo no fruto: ele volta travado em todo (?:Ritual|儀式) seu por (\d+), até você levar\.$/,
       '封存會把 $1 貢品放進果實：它會在你每次儀式中以鎖定狀態回來，需付 $2，直到你拿走它。'],
+    // 封存確認句：範本 {0} 是道具名（非數字），數字範本對不到，改句型捕捉道具名；
+    // 原文與半翻譯版（道具名/貢品/道具/已鎖定/儀式已先被換掉）都命中
+    [/^Seal (.+?)\? You put (\d+) (?:Tribute|貢品) into it now (?:and|與) (?:the item|道具) comes back (?:locked|已鎖定)[,，]\s*(?:in red|以紅色)[,，]\s*(?:in every Ritual of yours|在 每個 儀式 of yours) for (\d+), until you take it\.$/,
+      (m, item, a, b) => '要封存' + (DICT[item] || item) + '嗎？你現在投入 ' + a + ' 貢品，道具會在你的每次儀式中以紅色鎖定狀態回來，價格 ' + b + '，直到你拿走它。'],
+    [/^Seal (.+?)\? You pay (\d+) (?:Tribute|貢品) now (?:and|與) (?:the item|道具) comes back (?:locked|已鎖定)[,，]\s*(?:in red|以紅色)[,，]\s*in your next (?:Ritual's shop|儀式's shop) for (\d+)\.$/,
+      (m, item, a, b) => '要封存' + (DICT[item] || item) + '嗎？你現在付 ' + a + ' 貢品，道具會在你下一次儀式的商店中以紅色鎖定狀態回來，價格 ' + b + '。'],
     // 地圖等級警告（片段+數字組裝句，原文與半翻譯版都命中）
     [/^Map (?:above|上方) (?:your|你的) level\.?$/, '高於你等級的地圖'],
     [/^(.+?) is for Base (\d+) or higher, and you are Base (\d+)\.$/, '$1 適合 Base $2 以上，你目前是 Base $3。'],
