@@ -1107,12 +1107,12 @@
     for (let y = y0; y < y1; y += step) {
       for (let x = x0; x < x1; x += step) {
         // 人物周圍 1.2 格內是特效/血條/名字，不偵測
-        if (Math.hypot(x - cx, y - cy) < tilePx * 1.2) continue;
+        if (Math.hypot(x - cx, y - cy) < tilePx * 0.75) continue;
         // 右上狀態面板、底部技能列是 UI，不偵測（canvas 若含 HUD 時防誤判）
         if (x > width * 0.68 && y < height * 0.28) continue;
         if (x > width * 0.15 && x < width * 0.45 && y > height * 0.86) continue;
         const i = (y * width + x) * 4;
-        if (data[i + 3] < 200) continue;
+        if (data[i + 3] < 120) continue;
         const color = amClassifyTriangleColor(data[i], data[i + 1], data[i + 2]);
         if (!color || !colors[color]) continue;
         pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, color });
@@ -1143,13 +1143,13 @@
       const w = maxX - minX + step; const h = maxY - minY + step;
       const area = n * step * step;
       // 倒三角形形狀：約半格寬、寬大於高；排除血條（太扁長）、特效（太大）、文字碎片（太小）
-      if (w < tilePx * 0.22 || w > tilePx * 0.85) return;
-      if (h < tilePx * 0.12 || h > tilePx * 0.6) return;
-      if (w < h * 1.35) return;
-      if (n < 6 || area < tilePx * tilePx * 0.03 || area > tilePx * tilePx * 0.22) return;
+      if (w < tilePx * 0.2 || w > tilePx * 1.1) return;
+      if (h < tilePx * 0.1 || h > tilePx * 0.8) return;
+      if (w < h * 1.2) return;
+      if (n < 6 || area < tilePx * tilePx * 0.03 || area > tilePx * tilePx * 0.32) return;
       // 三角形填充率約一半；UI 長條接近全滿，特效碎片太稀疏
       const fill = area / (w * h);
-      if (fill < 0.22 || fill > 0.82) return;
+      if (fill < 0.18 || fill > 0.9) return;
       // 倒三角形輪廓：上排寬、下排窄。物品圖示多為上下等寬或中間最寬，
       // 用上下四分之一排的平均像素數排除，避免追到圖示而非三角形。
       const rows = [...rowCounts.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
@@ -1157,8 +1157,8 @@
       const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
       const topAvg = avg(rows.slice(0, band));
       const bottomAvg = avg(rows.slice(-band));
-      if (topAvg < bottomAvg * 1.8) return;
-      if (topAvg * step < w * 0.4) return;
+      if (topAvg < bottomAvg * 1.45) return;
+      if (topAvg * step < w * 0.32) return;
       const mx = sx / n; const my = sy / n;
       const dxTiles = (mx - cx) / tilePx;
       const dyTiles = (my - cy) / (tilePx * 0.92);
@@ -1276,8 +1276,100 @@
     return {
       x: pos.x + dx * (fx ? -1 : 1),
       y: pos.y + dy * (fy ? -1 : 1),
-      redZone: true,
+      redZone: true, kind: 'red',
     };
+  }
+
+  // 綠色長方形攻擊範圍（純函式，可測試）：2=亮綠邊框，1=半透明綠填充。
+  // 截圖取樣：邊框約 rgb(124,249,91)，填充約 rgb(131,161,118)。
+  function amGreenZonePixel(r, g, b) {
+    if (g >= 200 && g - r >= 70 && g - b >= 70) return 2;
+    if (g >= 125 && g - r >= 18 && g - b >= 25 && r >= 80) return 1;
+    return 0;
+  }
+  // 聚類後用 PCA 估長方形長軸方向與半寬/半長；人物投影在範圍內才算。
+  // 血條綠是扁長條且無大面積填充+亮綠邊框，靠尺寸/邊框/面積排除。
+  function amFindGreenZones(data, width, height, opts) {
+    const o = opts || {};
+    const step = Math.max(1, o.step || 3);
+    const tilePx = Math.max(12, o.tilePx || 33);
+    const cx = o.centerX != null ? o.centerX : width / 2;
+    const cy = o.centerY != null ? o.centerY : height / 2;
+    const pts = new Map();
+    for (let y = 0; y < height; y += step) {
+      for (let x = 0; x < width; x += step) {
+        if (x > width * 0.68 && y < height * 0.28) continue;
+        if (x > width * 0.15 && x < width * 0.45 && y > height * 0.86) continue;
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 120) continue;
+        const kind = amGreenZonePixel(data[i], data[i + 1], data[i + 2]);
+        if (!kind) continue;
+        pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, strong: kind === 2 });
+      }
+    }
+    const out = []; const seen = new Set();
+    pts.forEach((start, key) => {
+      if (seen.has(key)) return;
+      const stack = [key]; seen.add(key); const cluster = [];
+      let strong = 0; let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+      while (stack.length) {
+        const k = stack.pop(); const p = pts.get(k); cluster.push(p);
+        if (p.strong) strong++;
+        minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+        minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+        const gx = k.split(',')[0] | 0; const gy = k.split(',')[1] | 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          if (!dx && !dy) continue;
+          const nk = (gx + dx) + ',' + (gy + dy);
+          if (pts.has(nk) && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
+        }
+      }
+      const w = maxX - minX + step; const h = maxY - minY + step;
+      if (Math.max(w, h) < tilePx * 2.2 || Math.min(w, h) < tilePx * 0.9) return;
+      if (w > tilePx * 22 || h > tilePx * 22) return;
+      if (strong * step < tilePx * 2) return; // 要有亮綠邊框
+      const density = (cluster.length * step * step) / (w * h);
+      if (density < 0.08) return;
+      const mx = cluster.reduce((a, p) => a + p.x, 0) / cluster.length;
+      const my = cluster.reduce((a, p) => a + p.y, 0) / cluster.length;
+      let sxx = 0; let syy = 0; let sxy = 0;
+      cluster.forEach((p) => { const dx = p.x - mx; const dy = p.y - my;
+        sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+      const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      let ux = Math.cos(theta); let uy = Math.sin(theta);
+      // 確保 u 是長軸（投影變異較大）
+      const varU = sxx * ux * ux + 2 * sxy * ux * uy + syy * uy * uy;
+      const varV = sxx * uy * uy - 2 * sxy * ux * uy + syy * ux * ux;
+      if (varV > varU) { const t = ux; ux = -uy; uy = t; }
+      const vx = -uy; const vy = ux; // 短軸（垂直長邊）
+      const projU = cluster.map((p) => (p.x - mx) * ux + (p.y - my) * uy).sort((a, b) => a - b);
+      const projV = cluster.map((p) => (p.x - mx) * vx + (p.y - my) * vy).sort((a, b) => a - b);
+      const pct = (a, q) => a[Math.min(a.length - 1, Math.max(0, Math.floor(a.length * q)))];
+      const halfLen = Math.max(Math.abs(pct(projU, 0.01)), Math.abs(pct(projU, 0.99)));
+      const halfWid = Math.max(Math.abs(pct(projV, 0.01)), Math.abs(pct(projV, 0.99)));
+      if (halfWid < tilePx * 0.45 || halfLen < tilePx * 1.1) return;
+      const pu = (cx - mx) * ux + (cy - my) * uy;
+      const pv = (cx - mx) * vx + (cy - my) * vy;
+      const inside = Math.abs(pu) <= halfLen + tilePx * 0.3 &&
+        Math.abs(pv) <= halfWid + tilePx * 0.3;
+      out.push({ x: mx, y: my, ux, uy, vx, vy, halfLen, halfWid, pu, pv,
+        inside, tilePx, centerX: cx, centerY: cy,
+        depth: inside ? 1 - Math.abs(pv) / (halfWid + tilePx * 0.3) : -1 });
+    });
+    out.sort((a, b) => b.depth - a.depth);
+    return out;
+  }
+  // 綠色範圍逃離：垂直長邊方向走出短邊外+1.1格（最近一側）。
+  function amGreenZoneEscape(zone, pos, flip) {
+    if (!zone || !zone.inside) return null;
+    const tilePx = zone.tilePx || 33;
+    const side = zone.pv >= 0 ? 1 : -1;
+    const distPx = (zone.halfWid + tilePx * 0.3 - Math.abs(zone.pv)) + tilePx * 1.1;
+    const dx = Math.round(zone.vx * side * distPx / tilePx);
+    const dy = Math.round(zone.vy * side * distPx / (tilePx * 0.92));
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+    return { x: pos.x + (dx || (zone.vx >= 0 ? 1 : -1)) * (fx ? -1 : 1),
+      y: pos.y + dy * (fy ? -1 : 1), redZone: true, kind: 'green' };
   }
   // 回主城偵測（純函式，可測試）：左上角大標題精確等於「普隆德拉/Prontera」
   // 才算主城——小地圖野外地圖名「普隆德拉原野 (191, 128)」等不精確相等，
@@ -1579,6 +1671,12 @@
       const escape = amRedZoneEscape(zone, am.pos, am.flip);
       if (escape) return escape; // 深入程度最高的圈先逃
     }
+    const greens = amFindGreenZones(img.data, img.width, img.height,
+      { step: 3, tilePx: img.tilePx });
+    for (const zone of greens) {
+      const escape = amGreenZoneEscape(zone, am.pos, am.flip);
+      if (escape) return escape; // 綠色長方形範圍同優先級閃躲
+    }
     return null;
   }
   // 掃最大 canvas 找勾選顏色的倒三角形（沒勾的顏色不撿），勾選顏色之間
@@ -1605,7 +1703,7 @@
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」；
     // 遠離紅圈優先顯示
-    let txt = (am.redTarget ? '遠離紅圈 ' : am.detour ? '繞牆中 ' : am.pickupTarget
+    let txt = (am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 ' : am.pickupTarget
       ? '撿' + (AM_PICKUP_LABEL[am.pickupTarget.color] || '物品') + ' '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
@@ -1649,7 +1747,7 @@
         if (moved) am.detour = null; // 新逃離方向不被舊繞牆拖住
         am.redTarget = escape; am.target = escape;
       } else if (escape === null && am.redTarget) {
-        am.redTarget = null; am.target = null; // 已出圈，恢復一般行為
+        am.redTarget = null; am.target = null; am.pickupScanAt = 0; // 已出圈，立即掃撿物優先
       }
     }
     // 走到逃離目標格：清掉讓下次掃描判斷（還在圈內會再往外逃一段）
@@ -1661,7 +1759,7 @@
     // 移動途中發現更近的勾選顏色物品立即切換目標；繞牆中若切換到不同物品，
     // 放棄舊繞行直接朝新目標走（同物品座標微抖不打斷繞行）。
     // 背景 canvas 不更新時掃不到，維持一般自動移動。
-    if (am.pickup && !am.redTarget && Date.now() - am.pickupScanAt >= 300) {
+    if (am.pickup && !am.redTarget && Date.now() - am.pickupScanAt >= 150) {
       am.pickupScanAt = Date.now();
       const found = amScanPickup();
       if (found) {
@@ -1854,7 +1952,7 @@
     am.avoidDir = null; am.stuckMsg = ''; am.lastDir = null;
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
-    am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0;
+    am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0; am.pickupBlacklist = {};
     am.redTarget = null; am.redScanAt = 0;
     am.detour = null; am.obstacles = {}; am.pickupAttempts = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
@@ -2004,7 +2102,7 @@
     redDot.textContent = ' ●';
     redDot.style.cssText = 'color:#ff5050';
     rowRed.appendChild(redDot);
-    rowRed.appendChild(document.createTextNode(' 遠離紅圈'));
+    rowRed.appendChild(document.createTextNode(' 閃躲範圍（紅圈/綠色）'));
     const note = document.createElement('div');
     note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
     note.style.cssText = 'opacity:.8';
@@ -2084,6 +2182,7 @@
     classifyTriangleColor: amClassifyTriangleColor, findTriangles: amFindTriangles,
     pickupTargetFrom: amPickupTarget, isTownCandidate: amIsTownCandidate, townNext: amTownNext,
     redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
+    greenZonePixel: amGreenZonePixel, findGreenZones: amFindGreenZones, greenZoneEscape: amGreenZoneEscape,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
