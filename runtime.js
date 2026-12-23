@@ -769,6 +769,9 @@
   // 讀不到座標時退回虛擬座標（以每格毫秒估算）。黑色框框是障礙物：
   // 送鍵移動但實際座標一段時間沒變，判定卡住，自動轉向繞開。
   // 移動速度因人而異：每格毫秒可在視窗調整（100-600ms，預設 300）。
+  // 後台自動：切換分頁/視窗也繼續移動，不用一直看著。計時改走 Web Worker，
+  // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
+  // 取消勾選立即放鍵；使用者自己按 WASD 暫停讓路；輸入框聚焦不送鍵。
   const AM_DIRS = {
     up: { key: 'w', code: 'KeyW', keyCode: 87, dx: 0, dy: -1 },
     left: { key: 'a', code: 'KeyA', keyCode: 65, dx: -1, dy: 0 },
@@ -838,7 +841,7 @@
     pos: { x: 0, y: 0 }, planner: null, timer: null,
     pressed: null, userKeys: new Set(), paused: false, ui: null,
     center: null, coord: null, coordEl: null, coordScanAt: 0,
-    lastCoord: null, lastMoveAt: 0, avoidDir: null, stuckMsg: '',
+    lastCoord: null, lastMoveAt: 0, avoidDir: null, stuckMsg: '', background: false,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
@@ -881,17 +884,48 @@
     if (fallback) { am.coordEl = fallback.el; return fallback.c; }
     return null;
   }
-  function amKeyEvent(type, dir) {
+  // 後台計時器：Web Worker 的 setTimeout 不受背景分頁節流影響；
+  // Worker 建不起來（CSP 擋 blob 等）時退回一般 setTimeout。
+  const amTimers = new Map();
+  let amTimerSeq = 0;
+  let amWorker = null;
+  try {
+    const src = 'onmessage=function(e){var d=e.data;setTimeout(function(){postMessage(d.id);},d.ms);};';
+    amWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    amWorker.onmessage = (e) => {
+      const cb = amTimers.get(e.data);
+      if (cb) { amTimers.delete(e.data); cb(); }
+    };
+    amWorker.onerror = () => { amWorker = null; }; // 之後的新計時退回 setTimeout
+  } catch (e) { amWorker = null; }
+  function amSchedule(fn, ms) {
+    const id = ++amTimerSeq;
+    if (amWorker) {
+      amTimers.set(id, fn);
+      try { amWorker.postMessage({ id, ms }); return id; }
+      catch (e) { amTimers.delete(id); amWorker = null; }
+    }
+    amTimers.set(id, setTimeout(() => { amTimers.delete(id); fn(); }, ms));
+    return id;
+  }
+  function amCancel(id) {
+    if (id == null) return;
+    const v = amTimers.get(id);
+    if (v != null && typeof v !== 'function') clearTimeout(v);
+    amTimers.delete(id); // Worker 那邊到時回訊息也找不到 callback，不會執行
+  }
+  function amKeyEvent(type, dir, repeat) {
     const d = AM_DIRS[dir];
     const ev = new KeyboardEvent(type, {
       key: d.key, code: d.code, keyCode: d.keyCode, which: d.keyCode,
-      bubbles: true, cancelable: true,
+      bubbles: true, cancelable: true, repeat: !!repeat,
     });
     const target = (document.activeElement && document.activeElement !== document.body)
       ? document.activeElement : document;
     target.dispatchEvent(ev);
   }
   function amRelease() {
+    if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
     if (am.pressed) { amKeyEvent('keyup', am.pressed); am.pressed = null; }
   }
   function amInputFocused() {
@@ -906,7 +940,7 @@
     if (am.ui && am.ui.status) {
       am.ui.status.textContent = am.enabled
         ? (am.paused ? '已暫停（你操作中）'
-          : '自動移動中 · ' + (am.coord
+          : (am.background ? '後台自動運作中 · ' : '自動移動中 · ') + (am.coord
             ? '座標 ' + am.coord.x + ',' + am.coord.y + '（中心 ' + am.center.x + ',' + am.center.y + '）'
             : '位置 ' + am.pos.x + ',' + am.pos.y + '（無座標，估算中）')
             + ' · 範圍 ±' + am.range + ' 格' + (am.stuckMsg ? ' · ' + am.stuckMsg : ''))
@@ -916,10 +950,10 @@
   function amStep() {
     am.timer = null;
     if (!am.enabled) return;
-    if (am.paused || am.userKeys.size > 0 || document.hidden || amInputFocused()) {
+    if (am.paused || am.userKeys.size > 0 || amInputFocused()) {
       amRelease();
       am.lastMoveAt = Date.now(); // 暫停期間不算卡住
-      am.timer = setTimeout(amStep, 300);
+      am.timer = amSchedule(amStep, 300);
       amStatus();
       return;
     }
@@ -947,7 +981,14 @@
     am.lastDir = dir;
     am.pressed = dir;
     amKeyEvent('keydown', dir);
-    am.timer = setTimeout(() => {
+    // 按住期間定期重送 keydown（repeat），防遊戲在後台漏接第一次按下
+    const resend = () => {
+      if (!am.enabled || am.pressed !== dir || am.paused || am.userKeys.size > 0 || amInputFocused()) return;
+      amKeyEvent('keydown', dir, true);
+      am.resendTimer = amSchedule(resend, 150);
+    };
+    am.resendTimer = amSchedule(resend, 150);
+    am.timer = amSchedule(() => {
       amRelease();
       if (!am.coord) { // 虛擬座標模式才用估算推進，實際座標模式下步重讀
         am.pos.x += AM_DIRS[dir].dx;
@@ -971,7 +1012,8 @@
     amStep();
   }
   function amStop(keepEnabled) {
-    if (am.timer) { clearTimeout(am.timer); am.timer = null; }
+    if (am.timer) { amCancel(am.timer); am.timer = null; }
+    if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
     amRelease();
     if (!keepEnabled) am.enabled = false;
     amStatus();
@@ -989,14 +1031,25 @@
   document.addEventListener('keyup', (e) => {
     if (!e.isTrusted) return;
     if (am.userKeys.delete(e.code) && am.userKeys.size === 0) {
-      setTimeout(() => { am.paused = false; am.lastMoveAt = Date.now(); amStatus(); }, 300);
+      amSchedule(() => { am.paused = false; am.lastMoveAt = Date.now(); amStatus(); }, 300);
     }
   }, true);
-  window.addEventListener('blur', () => { amRelease(); am.paused = true; amStatus(); });
-  window.addEventListener('focus', () => { if (am.userKeys.size === 0) am.paused = false; amStatus(); });
+  // 後台自動：失焦/切換分頁不暫停，繼續送鍵移動。
+  // 只清掉可能卡住的使用者按鍵狀態（按著 WASD 切走會漏接 keyup），避免誤判暫停。
+  window.addEventListener('blur', () => {
+    am.background = true;
+    am.userKeys.clear();
+    am.paused = false;
+    amStatus();
+  });
+  window.addEventListener('focus', () => {
+    am.background = document.hidden;
+    if (am.userKeys.size === 0) am.paused = false;
+    amStatus();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { amRelease(); am.paused = true; }
-    else if (am.userKeys.size === 0) am.paused = false;
+    am.background = document.hidden;
+    if (document.hidden) { am.userKeys.clear(); am.paused = false; }
     amStatus();
   });
   function amBuildUi() {
@@ -1046,6 +1099,9 @@
       lab.appendChild(document.createTextNode(' ' + label));
       row3.appendChild(lab);
     });
+    const note = document.createElement('div');
+    note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
+    note.style.cssText = 'opacity:.8';
     const status = document.createElement('div');
     status.style.cssText = 'opacity:.8';
     panel.appendChild(title);
@@ -1055,6 +1111,7 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowSpeed);
     panel.appendChild(row3);
+    panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
@@ -1094,7 +1151,7 @@
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
-      avoidDir: am.avoidDir, pressed: am.pressed,
+      avoidDir: am.avoidDir, pressed: am.pressed, background: am.background,
     }),
   };
   // === 手殘專用結束 ===
