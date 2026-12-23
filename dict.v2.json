@@ -3430,7 +3430,7 @@
   },
   "Anunciar": {
    "en": "List",
-   "zh": "公告"
+   "zh": "上架"
   },
   "Anunciar no Mercado": {
    "en": "List on the Market",
@@ -4274,7 +4274,7 @@
   },
   "Build:": {
    "en": "Build:",
-   "zh": "配裝："
+   "zh": "構築："
   },
   "Builds mais rápidas e vitrine de builds dos jogadores": {
    "en": "Fastest builds and players' build showcase",
@@ -4282,7 +4282,7 @@
   },
   "Builds: escolher ou montar a build (pausa a partida)": {
    "en": "Builds: choose or set up the build (pauses the run)",
-   "zh": "配裝：選擇或組建配裝（暫停遊戲）"
+   "zh": "構築：選擇或組建構築（暫停遊戲）"
   },
   "Buraco Negro": {
    "en": "Black Hole",
@@ -73590,28 +73590,28 @@
    "zh": "⏳ 使用：{0} 小時快速關卡"
   },
   "★ Build: Agility Lv {0}": {
-   "zh": "★ 配裝： 敏捷 Lv {0}"
+   "zh": "★ 構築： 敏捷 Lv {0}"
   },
   "★ Build: Endure Lv {0}": {
-   "zh": "★ 配裝： 霸體 Lv {0}"
+   "zh": "★ 構築： 霸體 Lv {0}"
   },
   "★ Build: Increase HP Recovery Lv {0}": {
-   "zh": "★ 配裝：HP 恢復力提升 Lv {0}"
+   "zh": "★ 構築：HP 恢復力提升 Lv {0}"
   },
   "★ Build: Magnet Lv {0}": {
-   "zh": "★ 配裝： 磁鐵 Lv {0}"
+   "zh": "★ 構築： 磁鐵 Lv {0}"
   },
   "★ Build: Magnum Break Lv {0}": {
-   "zh": "★ 配裝： 怒爆 Lv {0}"
+   "zh": "★ 構築： 怒爆 Lv {0}"
   },
   "★ Build: Strength Lv {0}": {
-   "zh": "★ 配裝： 力量 Lv {0}"
+   "zh": "★ 構築： 力量 Lv {0}"
   },
   "★ Build: Sword Mastery Lv {0}": {
-   "zh": "★ 配裝： 劍術修練 Lv {0}"
+   "zh": "★ 構築： 劍術修練 Lv {0}"
   },
   "★ Build: Vitality Lv {0}": {
-   "zh": "★ 配裝： 體力強化 Lv {0}"
+   "zh": "★ 構築： 體力強化 Lv {0}"
   },
   "★ 配裝：霸體 Lv {0}": {
    "zh": "★ 配裝：霸體 Lv {0}"
@@ -91106,7 +91106,7 @@
    "zh": "增益"
   },
   "BUILD": {
-   "zh": "配裝"
+   "zh": "構築"
   },
   "Babador": {
    "zh": "圍兜"
@@ -92654,7 +92654,7 @@
    "zh": "增益"
   },
   "Build": {
-   "zh": "配裝"
+   "zh": "構築"
   },
   "Build code": {
    "zh": "構築代碼"
@@ -92678,7 +92678,7 @@
    "zh": "建立禮包。"
   },
   "Builds": {
-   "zh": "配裝"
+   "zh": "構築"
   },
   "Builds are saved in the browser, separated by class.": {
    "zh": "流派會儲存在瀏覽器中，依職業區分。"
@@ -97443,9 +97443,6 @@
   },
   "Cobertura usada para proteger um olho machucado.": {
    "zh": "用來保護受傷眼睛的遮罩。"
-  },
-  "Cocoy": {
-   "zh": "可可伊"
   },
   "Code copied!": {
    "zh": "代碼已複製！"
@@ -105184,9 +105181,6 @@
   "Frio Cortante": {
    "zh": "刺骨寒意"
   },
-  "Frizsaber": {
-   "zh": "弗里茲騎兵之劍"
-  },
   "Frizsaber conseguiu Capuz do Necromante em Vulcão de Thor!": {
    "zh": "Frizsaber 在托爾火山獲得了降靈師的頭巾！"
   },
@@ -110690,7 +110684,7 @@
    "zh": "連結"
   },
   "List": {
-   "zh": "清單"
+   "zh": "上架"
   },
   "List (Storage)": {
    "zh": "清單（倉庫）"
@@ -147938,139 +147932,139 @@
    "zh": "★ 自動："
   },
   "★ BUILD": {
-   "zh": "★ 配裝"
+   "zh": "★ 構築"
   },
   "★ Build ranking": {
    "zh": "★ 配裝排行"
   },
   "★ Build: ": {
-   "zh": "★ 配裝："
+   "zh": "★ 構築："
   },
   "★ Build: Agility Lv 1": {
-   "zh": "★ 配裝： 敏捷 Lv 1"
+   "zh": "★ 構築： 敏捷 Lv 1"
   },
   "★ Build: Agility Lv 2": {
-   "zh": "★ 配裝： 敏捷 Lv 2"
+   "zh": "★ 構築： 敏捷 Lv 2"
   },
   "★ Build: Agility Lv 3": {
-   "zh": "★ 配裝：敏捷 Lv 3"
+   "zh": "★ 構築：敏捷 Lv 3"
   },
   "★ Build: Bash Lv 2": {
-   "zh": "★ 配裝： 狂擊 Lv 2"
+   "zh": "★ 構築： 狂擊 Lv 2"
   },
   "★ Build: Bash Lv 3": {
-   "zh": "★ 配裝： 狂擊 Lv 3"
+   "zh": "★ 構築： 狂擊 Lv 3"
   },
   "★ Build: Bash Lv 4": {
-   "zh": "★ 配裝： 狂擊 Lv 4"
+   "zh": "★ 構築： 狂擊 Lv 4"
   },
   "★ Build: Bash Lv 5": {
-   "zh": "★ 配裝： 狂擊 Lv 5"
+   "zh": "★ 構築： 狂擊 Lv 5"
   },
   "★ Build: Bash Lv 6": {
-   "zh": "★ 配裝： 狂擊 Lv 6"
+   "zh": "★ 構築： 狂擊 Lv 6"
   },
   "★ Build: Bash Lv 7": {
-   "zh": "★ 配裝： 狂擊 Lv 7"
+   "zh": "★ 構築： 狂擊 Lv 7"
   },
   "★ Build: Bash Lv 8": {
-   "zh": "★ 配裝：狂擊 Lv 8"
+   "zh": "★ 構築：狂擊 Lv 8"
   },
   "★ Build: Endure Lv 1": {
-   "zh": "★ 配裝： 霸體 Lv 1"
+   "zh": "★ 構築： 霸體 Lv 1"
   },
   "★ Build: Endure Lv 2": {
-   "zh": "★ 配裝： 霸體 Lv 2"
+   "zh": "★ 構築： 霸體 Lv 2"
   },
   "★ Build: Endure Lv 3": {
-   "zh": "★ 配裝： 霸體 Lv 3"
+   "zh": "★ 構築： 霸體 Lv 3"
   },
   "★ Build: Endure Lv 4": {
-   "zh": "★ 配裝： 霸體 Lv 4"
+   "zh": "★ 構築： 霸體 Lv 4"
   },
   "★ Build: Endure Lv 5": {
-   "zh": "★ 配裝：霸體 Lv 5"
+   "zh": "★ 構築：霸體 Lv 5"
   },
   "★ Build: Endure Lv 6": {
-   "zh": "★ 配裝：霸體 Lv 6"
+   "zh": "★ 構築：霸體 Lv 6"
   },
   "★ Build: Endure Lv 7": {
-   "zh": "★ 配裝：霸體 Lv 7"
+   "zh": "★ 構築：霸體 Lv 7"
   },
   "★ Build: Endure Lv 8": {
-   "zh": "★ 配裝：霸體 Lv 8"
+   "zh": "★ 構築：霸體 Lv 8"
   },
   "★ Build: Increase HP Recovery Lv 1": {
-   "zh": "★ 配裝：HP 恢復力提升 Lv 1"
+   "zh": "★ 構築：HP 恢復力提升 Lv 1"
   },
   "★ Build: Magnet Lv 1": {
-   "zh": "★ 配裝： 磁鐵 Lv 1"
+   "zh": "★ 構築： 磁鐵 Lv 1"
   },
   "★ Build: Magnum Break Lv 1": {
-   "zh": "★ 配裝： 怒爆 Lv 1"
+   "zh": "★ 構築： 怒爆 Lv 1"
   },
   "★ Build: Magnum Break Lv 2": {
-   "zh": "★ 配裝： 怒爆 Lv 2"
+   "zh": "★ 構築： 怒爆 Lv 2"
   },
   "★ Build: Magnum Break Lv 3": {
-   "zh": "★ 配裝： 怒爆 Lv 3"
+   "zh": "★ 構築： 怒爆 Lv 3"
   },
   "★ Build: Magnum Break Lv 4": {
-   "zh": "★ 配裝： 怒爆 Lv 4"
+   "zh": "★ 構築： 怒爆 Lv 4"
   },
   "★ Build: Magnum Break Lv 5": {
-   "zh": "★ 配裝： 怒爆 Lv 5"
+   "zh": "★ 構築： 怒爆 Lv 5"
   },
   "★ Build: Magnum Break Lv 6": {
-   "zh": "★ 配裝： 怒爆 Lv 6"
+   "zh": "★ 構築： 怒爆 Lv 6"
   },
   "★ Build: Magnum Break Lv 7": {
-   "zh": "★ 配裝： 怒爆 Lv 7"
+   "zh": "★ 構築： 怒爆 Lv 7"
   },
   "★ Build: Magnum Break Lv 8": {
-   "zh": "★ 配裝： 怒爆 Lv 8"
+   "zh": "★ 構築： 怒爆 Lv 8"
   },
   "★ Build: Strength Lv 1": {
-   "zh": "★ 配裝： 力量 Lv 1"
+   "zh": "★ 構築： 力量 Lv 1"
   },
   "★ Build: Strength Lv 2": {
-   "zh": "★ 配裝： 力量 Lv 2"
+   "zh": "★ 構築： 力量 Lv 2"
   },
   "★ Build: Strength Lv 3": {
-   "zh": "★ 配裝： 力量 Lv 3"
+   "zh": "★ 構築： 力量 Lv 3"
   },
   "★ Build: Strength Lv 4": {
-   "zh": "★ 配裝： 力量 Lv 4"
+   "zh": "★ 構築： 力量 Lv 4"
   },
   "★ Build: Strength Lv 5": {
-   "zh": "★ 配裝： 力量 Lv 5"
+   "zh": "★ 構築： 力量 Lv 5"
   },
   "★ Build: Sword Mastery Lv 1": {
-   "zh": "★ 配裝： 劍術修練 Lv 1"
+   "zh": "★ 構築： 劍術修練 Lv 1"
   },
   "★ Build: Sword Mastery Lv 2": {
-   "zh": "★ 配裝： 劍術修練 Lv 2"
+   "zh": "★ 構築： 劍術修練 Lv 2"
   },
   "★ Build: Sword Mastery Lv 3": {
-   "zh": "★ 配裝： 劍術修練 Lv 3"
+   "zh": "★ 構築： 劍術修練 Lv 3"
   },
   "★ Build: Sword Mastery Lv 4": {
-   "zh": "★ 配裝： 劍術修練 Lv 4"
+   "zh": "★ 構築： 劍術修練 Lv 4"
   },
   "★ Build: Sword Mastery Lv 5": {
-   "zh": "★ 配裝： 劍術修練 Lv 5"
+   "zh": "★ 構築： 劍術修練 Lv 5"
   },
   "★ Build: Vitality Lv 1": {
-   "zh": "★ 配裝： 體力強化 Lv 1"
+   "zh": "★ 構築： 體力強化 Lv 1"
   },
   "★ Build: Vitality Lv 4": {
-   "zh": "★ 配裝：體力強化 Lv 4"
+   "zh": "★ 構築：體力強化 Lv 4"
   },
   "★ Build: Vitality Lv 5": {
-   "zh": "★ 配裝：體力強化 Lv 5"
+   "zh": "★ 構築：體力強化 Lv 5"
   },
   "★ Builds": {
-   "zh": "★ 配裝"
+   "zh": "★ 構築"
   },
   "★ Everything maxed: MVP cards and epic/legendary items can drop!": {
    "zh": "★ 全部滿了：MVP 卡片與史詩/傳說道具可以掉落！"
@@ -157899,6 +157893,162 @@
   },
   "Nv {0}: +3% dano · +0,5% HP": {
    "zh": "Lv {0}：+3% 傷害 · +0.5% HP"
+  },
+  "Fury de Eddga": {
+   "zh": "虎王的狂怒"
+  },
+  "Water Benta de Prontera": {
+   "zh": "普隆德拉聖水"
+  },
+  "Chain de Thor": {
+   "zh": "索爾之鏈"
+  },
+  "rara": {
+   "zh": "稀有"
+  },
+  "épica": {
+   "zh": "史詩"
+  },
+  "Caverna de Orcs": {
+   "zh": "獸人洞窟"
+  },
+  "Báu da Casa Própria": {
+   "zh": "自宅寶箱"
+  },
+  "Baú da Casa Própria": {
+   "zh": "自宅寶箱"
+  },
+  "Falcão": {
+   "zh": "獵鷹"
+  },
+  "Carta Fabre em Campos de Prontera": {
+   "zh": "在普隆德拉原野獲得綠棉蟲卡片"
+  },
+  "Lágrima de Freyja em Templo Corrompido de Odin": {
+   "zh": "在腐化奧丁神殿獲得芙蕾雅之淚"
+  },
+  "⚠ MVP {0} appeared! ⚠": {
+   "zh": "⚠ MVP {0} 出現了！ ⚠"
+  },
+  "⚠ Mini-boss: {0}! ⚠": {
+   "zh": "⚠ 迷你首領：{0}！ ⚠"
+  },
+  "⚠ Wandering boss: {0}! It flees in {1} s ⚠": {
+   "zh": "⚠ 流浪首領：{0}！牠將於 {1} 秒後逃跑 ⚠"
+  },
+  "⚠ Last wave: the MVP {0} came to the Ritual! It flees in {1} s. ⚠": {
+   "zh": "⚠ 最後一波：MVP {0} 來到儀式！牠將於 {1} 秒後逃跑。 ⚠"
+  },
+  "Quest turned in! +{0} z e {1}": {
+   "zh": "任務已交付！+{0} z 與 {1}"
+  },
+  "You got: {0}": {
+   "zh": "你獲得了：{0}"
+  },
+  "Próximo rank: {0}": {
+   "zh": "下一階級：{0}"
+  },
+  "Capítulo {0}: {1}": {
+   "zh": "章節 {0}：{1}"
+  },
+  "Apples of Idun heal! ♪": {
+   "zh": "伊登的蘋果治療！♪"
+  },
+  "長劍 Mace": {
+   "zh": "尖刃鐵錘"
+  },
+  "瓦爾基里巴基力蘭特克力斯": {
+   "zh": "巴基力 蘭特克力斯"
+  },
+  "Passe de Batalha": {
+   "zh": "戰鬥通行證"
+  },
+  "Diga quanto o item vale no total e em quantas fichas dividir ({0} a {1}). Quando todas forem vendidas, o servidor sorteia o ganhador e você recebe o total (taxa de {2}%). Se não vender todas em {3} h, o item volta para o seu Armazém e cada um recebe o zeny de volta. Depois da 1ª ficha vendida não dá para cancelar.": {
+   "zh": "請填道具總價值，以及要拆成幾張票券（{0} 到 {1}）。全部賣完時，伺服器會抽出得獎者，你拿到總額（{2}% 手續費）。若 {3} 小時內沒賣完，道具會回到你的倉庫，每個人都拿回 Zeny。第 1 張票券賣出後就不能取消。"
+  },
+  "Say how much the item is worth in total and how many tickets to split it into (2 to 100). When all are sold, the server draws the winner and you get the total (2% fee). If not all are sold within 48 h, the item goes back to your Storage and everyone gets their zeny back. After the 1st ticket is sold you can't cancel.": {
+   "zh": "請填道具總價值，以及要拆成幾張票券（2 到 100）。全部賣完時，伺服器會抽出得獎者，你拿到總額（2% 手續費）。若 48 小時內沒賣完，道具會回到你的倉庫，每個人都拿回 Zeny。第 1 張票券賣出後就不能取消。"
+  },
+  "Say how much the 道具 價值 in 總計 and 多少 票券 to split it into (2 to 100). When all are sold, the 伺服器 draws the winner 且你 get the 總計 (2% fee). If not all are sold within 48 h, the 道具 回到你的倉庫 and 每個人都會拿回 Zeny. 之後 the 1st 票券 is sold you can't cancel.": {
+   "zh": "請填道具總價值，以及要拆成幾張票券（2 到 100）。全部賣完時，伺服器會抽出得獎者，你拿到總額（2% 手續費）。若 48 小時內沒賣完，道具會回到你的倉庫，每個人都拿回 Zeny。第 1 張票券賣出後就不能取消。"
+  },
+  "Total value: at least {0}.": {
+   "zh": "總金額：至少 {0}。"
+  },
+  "Total value: at least 1.": {
+   "zh": "總金額：至少 1。"
+  },
+  "總金額: at least 1.": {
+   "zh": "總金額：至少 1。"
+  },
+  "Tickets": {
+   "zh": "票券"
+  },
+  "Anunciar{0}": {
+   "zh": "上架{0}"
+  },
+  "Dodge": {
+   "zh": "閃避"
+  },
+  "Pickup Radius": {
+   "zh": "拾取範圍"
+  },
+  "seller": {
+   "zh": "賣家"
+  },
+  "listing": {
+   "zh": "上架"
+  },
+  "listings": {
+   "zh": "上架"
+  },
+  "{0} listing": {
+   "zh": "{0} 筆上架"
+  },
+  "1 listing": {
+   "zh": "1 筆上架"
+  },
+  "The NPC pays {0} z.": {
+   "zh": "NPC 支付 {0} z。"
+  },
+  "última troca": {
+   "zh": "最近交易"
+  },
+  "last trade": {
+   "zh": "最近交易"
+  },
+  "Refrain (skill Lv {0}): pulls and explodes twice.": {
+   "zh": "副歌（技能 Lv {0}）：拉拽並爆炸兩次。"
+  },
+  "Refrain (skill Lv {0}): the small clouds last {1} s and get bigger.": {
+   "zh": "副歌（技能 Lv {0}）：小雲持續 {1} 秒並變大。"
+  },
+  "Refrain (skill Lv {0}): two arrows per shot ({1}% of the damage each).": {
+   "zh": "副歌（技能 Lv {0}）：每射兩支箭（每支 {1}% 傷害）。"
+  },
+  "Refrain (skill Lv {0}): up to {1} times.": {
+   "zh": "副歌（技能 Lv {0}）：最多 {1} 次。"
+  },
+  "up to {0} times.": {
+   "zh": "最多 {0} 次。"
+  },
+  "Ignores {0}% of the MDEF of bosses: more magic damage according to the monster's MDEF ({1} + refine)": {
+   "zh": "無視首領 {0}% 的 MDEF：依怪物的 MDEF 造成更多魔法傷害（{1} + 精煉）"
+  },
+  "Ignores {0}% of the MDEF of normal monsters: more magic damage according to the monster's MDEF ({1} + refine)": {
+   "zh": "無視普通怪物 {0}% 的 MDEF：依怪物的 MDEF 造成更多魔法傷害（{1} + 精煉）"
+  },
+  "♪ The Lost Songs are complete, thanks to you": {
+   "zh": "♪ 失落之歌完成了，謝謝你"
+  },
+  "技能 Issue": {
+   "zh": "技能問題"
+  },
+  "Anunciar": {
+   "zh": "上架"
+  },
+  "Anunciar grupo": {
+   "zh": "上架隊伍"
   }
  }
 }

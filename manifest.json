@@ -1,18 +1,18 @@
 {
  "schema": 1,
- "revision": "1.3.6",
+ "revision": "1.3.7",
  "files": {
   "runtime.js": {
-   "sha256": "f22033e8856871c5c590aa61e9ccccb9ca8b8ae4bd593240b5e95d52df5195ee",
-   "bytes": 246617
+   "sha256": "b6c65c194ce7ca983b15fd7b45a8f10341def3aa169d158a5c526dc03f018e29",
+   "bytes": 270532
   },
   "dict.json": {
-   "sha256": "af5377b16fc89d02b7383ea40a64887a18906464cdeb7c6dcfd160d0c9d3f723",
-   "bytes": 4409297
+   "sha256": "f40a9f4ecc25ea4b2b72b12a8fc2680430f8ead802c912442659c65fe6297b8a",
+   "bytes": 4413907
   },
   "dict.v2.json": {
-   "sha256": "f8df9b4f9ee4c4f9947bba5766fa4602f0da19af13b3c3675763f03f65f6b77b",
-   "bytes": 5788261
+   "sha256": "a774ae17adf5057b0bfbdf5f8ef6bcc66bbe92e46e9db2d9c8e0282d76012a9e",
+   "bytes": 5793729
   }
  }
 }
