@@ -123,48 +123,6 @@
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
     const imports = { [location.origin + path]: URL.createObjectURL(new Blob([code], { type: 'text/javascript' })) };
-    // atlas patch：局內地圖原本沒啟用相機控制，右鍵拖曳不能轉視角。
-    // 啟用局內地圖的原生右鍵拖曳（不改俯仰/縮放/霧色），由手殘專用
-    // 「轉視角」打勾旗標 window.__zhTwCamRotate 控制；局內不開放 Q/E。
-    // patch 失敗只放棄局內轉視角，不影響翻譯攔截與遊戲載入。
-    try {
-      const idx = home.match(/\/assets\/index-[\w-]+\.js/);
-      if (!idx) throw new Error('首頁找不到 index 檔名');
-      const atlasName = (read(idx[0]).match(/assets\/(atlas-[\w-]+\.js)/) || [])[1];
-      if (!atlasName) throw new Error('index 找不到 atlas 檔名');
-      let atlas = read('/assets/' + atlasName);
-      const patches = [
-        // enableControls(1) = 局內模式：只登記相機控制，不改 controls/霧色
-        ['enableControls(){this.controls=!0,Pi=this,a8(),this.sky.copy(Vp),this.fog.color.copy(this.sky),this.scene.fog=this.fog}',
-         'enableControls(__zhRun){this.controls=!__zhRun,this.__zhInRun=!!__zhRun,Pi=this,a8();if(!__zhRun){this.sky.copy(Vp),this.fog.color.copy(this.sky),this.scene.fog=this.fog}window.__zhTwCamYaw=this.targetYaw}'],
-        // 局內地圖載入後啟用
-        ['this.map=n,this.redOn=', 'this.map=n,n.enableControls(1),this.redOn='],
-        // 未打勾時局內右鍵拖曳不轉
-        ['window.addEventListener("pointerdown",o=>{if(!Pi||o.pointerType!=="mouse"||o.button!==2||!Uv(o))return;',
-         'window.addEventListener("pointerdown",o=>{if(!Pi||o.pointerType!=="mouse"||o.button!==2||!Uv(o))return;if(Pi.__zhInRun&&window.__zhTwCamRotate===false)return;'],
-        // 局內雙擊右鍵不重置視角（避免跟右鍵選單衝突）
-        ['if(t-Dd<330){Pi.resetView(),Dd=0,aa=null;return}',
-         'if(t-Dd<330&&!Pi.__zhInRun){Pi.resetView(),Dd=0,aa=null;return}'],
-        // 局內只用右鍵拖曳，不開放 Q/E/R
-        ['window.addEventListener("keydown",o=>{if(!Pi||n8(o)||o.repeat)return;',
-         'window.addEventListener("keydown",o=>{if(!Pi||n8(o)||o.repeat||Pi.__zhInRun)return;'],
-        // 暴露 yaw 給 runtime 自動撿物/閃躲座標補償
-        ['rotateBy(t,e=!1){this.targetYaw+=t,e||(this.yaw=this.targetYaw)}',
-         'rotateBy(t,e=!1){this.targetYaw+=t,e||(this.yaw=this.targetYaw),window.__zhTwCamYaw=this.targetYaw}'],
-      ];
-      for (const [from, to] of patches) {
-        if (!atlas.includes(from)) throw new Error('atlas patch 未命中：' + from.slice(0, 40));
-        atlas = atlas.replace(from, to);
-      }
-      atlas = atlas.replaceAll('"./', '"' + location.origin + '/assets/');
-      atlas = atlas.replaceAll('"assets/', '"' + location.origin + '/assets/');
-      imports[location.origin + '/assets/' + atlasName] =
-        URL.createObjectURL(new Blob([atlas], { type: 'text/javascript' }));
-      window.__camHook = 'ok';
-    } catch (e) {
-      window.__camHook = 'fallback';
-      console.warn('[Ragna 繁中] 局內轉視角 patch 失敗，維持原本視角：', e && e.message);
-    }
     if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
     const map = document.createElement('script');
     map.type = 'importmap';

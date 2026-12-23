@@ -3,8 +3,8 @@
   "revision": "1.3.6",
   "files": {
     "runtime.js": {
-      "sha256": "a9652bc3675d32fb53318ab6f9fed1be57eb8e05e11046809d47d35954b3ed33",
-      "bytes": 207131
+      "sha256": "a34b3433a8a9cc6a2eea8280078aae3542f6332f57a7abc4f231abb706be576c",
+      "bytes": 205519
     },
     "dict.json": {
       "sha256": "6b874cc7530351415dfa9ad0b0c7efa699a67a40dec10afaaa2c83b1a0edea7d",

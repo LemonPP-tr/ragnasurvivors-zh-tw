@@ -1953,20 +1953,14 @@
   // 三角形候選換算導航目標（純函式，可測試）：直接以三角形中心位置為準，
   // 不往物品圖示偏移；座標 y 依 flip 換算。撿物優先級最高，不受中心±range
   // 限制，畫面內看得到的都撿（range 參數保留相容，不再用來拒絕）。
-  // 畫面偏移（dx 右+、dy 下+，格）轉世界座標偏移，補償轉視角的 yaw：
-  // 畫面右方在世界是 (cos,sin)、畫面上方是 (-sin,cos)。
-  function amScreenOffset(dxTiles, dyTiles, flip, yaw) {
+  // 畫面偏移（dx 右+、dy 下+，格）轉世界座標偏移；座標 y 依 flip 換算。
+  function amScreenOffset(dxTiles, dyTiles, flip) {
     const fx = flip && flip.x; const fy = !flip || flip.y !== false;
-    const bx = dxTiles * (fx ? -1 : 1);
-    const by = -dyTiles * (fy ? 1 : -1);
-    const t = typeof yaw === 'number' ? yaw : (window.__zhTwCamYaw || 0);
-    if (!t) return { x: Math.round(bx), y: Math.round(by) };
-    const c = Math.cos(t); const sn = Math.sin(t);
-    return { x: Math.round(bx * c - by * sn), y: Math.round(bx * sn + by * c) };
+    return { x: Math.round(dxTiles * (fx ? -1 : 1)), y: Math.round(-dyTiles * (fy ? 1 : -1)) };
   }
-  function amPickupTarget(candidate, pos, range, flip, yaw) {
+  function amPickupTarget(candidate, pos, range, flip) {
     if (!candidate) return null;
-    const o = amScreenOffset(candidate.dxTiles, candidate.dyTiles, flip, yaw);
+    const o = amScreenOffset(candidate.dxTiles, candidate.dyTiles, flip);
     return { x: pos.x + o.x, y: pos.y + o.y, color: candidate.color };
   }
   // 撿物優先：哪個顏色打勾就哪個優先——勾選的顏色才撿且優先，沒勾的不撿；
@@ -2057,9 +2051,9 @@
     return out;
   }
   // 大寶箱候選換算導航目標（純函式，可測試）
-  function amChestTarget(candidate, pos, flip, yaw) {
+  function amChestTarget(candidate, pos, flip) {
     if (!candidate) return null;
-    const o = amScreenOffset(candidate.dxTiles, candidate.dyTiles, flip, yaw);
+    const o = amScreenOffset(candidate.dxTiles, candidate.dyTiles, flip);
     return { x: pos.x + o.x, y: pos.y + o.y, color: 'chest' };
   }
   // 紅圈像素分類（純函式，可測試）：2=強紅邊框，1=半透明紅填充，0=不是。
@@ -2136,7 +2130,7 @@
   // 紅圈逃離目標（純函式，可測試）：人物在圈內或邊緣（dist<=1.08）才逃，
   // 沿遠離圓心的射線走到圈外再多 1.1 格；座標 y 依 flip 換算。
   // 人物在圓心附近方向不明時，往畫面下方走（半徑較短、較快出圈）。
-  function amRedZoneEscape(zone, pos, flip, yaw) {
+  function amRedZoneEscape(zone, pos, flip) {
     if (!zone || zone.dist > 1.08) return null;
     const tilePx = zone.tilePx || 33;
     let ox = (zone.centerX - zone.x) / tilePx; // 人物相對圓心的格數（畫面方向）
@@ -2149,7 +2143,7 @@
     const scale = 1 + 1.1 / bl; // 圈外再多走 1.1 格
     const dx = Math.round(bx * scale - ox);
     const dy = Math.round(by * scale - oy);
-    const o = amScreenOffset(dx, dy, flip, yaw);
+    const o = amScreenOffset(dx, dy, flip);
     return { x: pos.x + o.x, y: pos.y + o.y, redZone: true, kind: 'red' };
   }
 
@@ -2233,14 +2227,14 @@
     return out;
   }
   // 綠色範圍逃離：垂直長邊方向走出短邊外+1.1格（最近一側）。
-  function amGreenZoneEscape(zone, pos, flip, yaw) {
+  function amGreenZoneEscape(zone, pos, flip) {
     if (!zone || !zone.inside) return null;
     const tilePx = zone.tilePx || 33;
     const side = zone.pv >= 0 ? 1 : -1;
     const distPx = (zone.halfWid + tilePx * 0.3 - Math.abs(zone.pv)) + tilePx * 1.1;
     const dx = Math.round(zone.vx * side * distPx / tilePx);
     const dy = Math.round(zone.vy * side * distPx / (tilePx * 0.92));
-    const o = amScreenOffset(dx || (zone.vx >= 0 ? 1 : -1), dy, flip, yaw);
+    const o = amScreenOffset(dx || (zone.vx >= 0 ? 1 : -1), dy, flip);
     return { x: pos.x + o.x, y: pos.y + o.y, redZone: true, kind: 'green' };
   }
   // 回主城偵測（純函式，可測試）：左上角大標題精確等於「普隆德拉/Prontera」
@@ -2299,7 +2293,6 @@
     chest: true, chestTarget: null, chestScanAt: 0, chestArrivedAt: 0,
     // 遠離紅圈：預設開，跟自動移動一起運作（自動移動沒開時不動作）
     avoidRed: true, redTarget: null, redScanAt: 0,
-    camRotate: true, // 轉視角打勾（局內右鍵拖曳）
     detour: null, obstacles: {}, pickupAttempts: {},
     townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
   };
@@ -2316,18 +2309,16 @@
     if (typeof saved.pickup === 'boolean') am.pickup = saved.pickup;
     if (typeof saved.avoidRed === 'boolean') am.avoidRed = saved.avoidRed;
     if (typeof saved.chest === 'boolean') am.chest = saved.chest;
-    if (typeof saved.camRotate === 'boolean') am.camRotate = saved.camRotate;
     if (saved.pickupColors && typeof saved.pickupColors === 'object') {
       AM_PICKUP_COLORS.forEach(({ key }) => {
         if (typeof saved.pickupColors[key] === 'boolean') am.pickupColors[key] = saved.pickupColors[key];
       });
     }
   } catch (e) { /* ignore */ }
-  try { window.__zhTwCamRotate = am.camRotate; } catch (e) { /* ignore */ }
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors, avoidRed: am.avoidRed, chest: am.chest, camRotate: am.camRotate }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, pickup: am.pickup, pickupColors: am.pickupColors, avoidRed: am.avoidRed, chest: am.chest }));
     } catch (e) { /* ignore */ }
   }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
@@ -2418,13 +2409,6 @@
       target.dispatchEvent(ev);
     }
     if (type === 'keydown') amKeyEvent('keypress', dir, repeat);
-  }
-  // 轉視角：打勾後局內外都可滑鼠右鍵拖曳轉視角（loader patch atlas 啟用
-  // 局內地圖的相機控制，遊戲原生右鍵拖曳；不送 Q/E）。旗標供 patch 後的
-  // atlas 讀取：未打勾時局內不轉，局外維持遊戲原本的轉視角。
-  function amSetCamRotate(v) {
-    am.camRotate = !!v;
-    try { window.__zhTwCamRotate = am.camRotate; } catch (e) { /* ignore */ }
   }
   function amRelease() {
     if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
@@ -3068,7 +3052,7 @@
   function amBuildUi() {
     const wrap = document.createElement('div');
     wrap.setAttribute('data-zh-tw-ui', '1'); // 翻譯器不改動此 UI
-    // 右下角，右邊留 64px 避開遊戲右側一排按鍵（? + - 轉視角等）；下方留給下載未翻譯清單按鈕，面板往上/往左展開
+    // 右下角，右邊留 64px 避開遊戲右側一排按鍵（? + - 等）；下方留給下載未翻譯清單按鈕，面板往上/往左展開
     wrap.style.cssText = 'position:fixed;right:64px;bottom:44px;z-index:999999;font-size:15px;color:#fff;display:flex;flex-direction:column;align-items:flex-end';
     const btn = document.createElement('button');
     btn.textContent = '手殘專用';
@@ -3158,16 +3142,6 @@
     redDot.style.cssText = 'color:#ff5050';
     rowRed.appendChild(redDot);
     rowRed.appendChild(document.createTextNode(' 閃躲範圍（紅圈/綠色）'));
-    const rowCam = document.createElement('label');
-    const camChk = document.createElement('input');
-    camChk.type = 'checkbox'; camChk.checked = am.camRotate;
-    camChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
-    rowCam.appendChild(camChk);
-    rowCam.appendChild(document.createTextNode(' 轉視角'));
-    camChk.addEventListener('change', () => {
-      amSetCamRotate(camChk.checked);
-      amSave();
-    });
     const note = document.createElement('div');
     note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
     note.style.cssText = 'opacity:.8';
@@ -3186,12 +3160,11 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
-    panel.appendChild(rowCam);
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk, camChk };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -3261,7 +3234,7 @@
     redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
     greenZonePixel: amGreenZonePixel, findGreenZones: amFindGreenZones, greenZoneEscape: amGreenZoneEscape,
     chestPixel: amChestPixel, findChests: amFindChests, chestTargetFrom: amChestTarget,
-    setCamRotate: amSetCamRotate, screenOffset: amScreenOffset,
+    screenOffset: amScreenOffset,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
@@ -3272,7 +3245,7 @@
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
-      townPhase: am.townPhase, closedReason: am.closedReason, camRotate: am.camRotate, camYaw: window.__zhTwCamYaw || 0,
+      townPhase: am.townPhase, closedReason: am.closedReason,
     }),
   };
   // === 手殘專用結束 ===
