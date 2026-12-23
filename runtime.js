@@ -71,6 +71,18 @@
   const CLASS_ZH = { Novice: '初心者', Swordman: '劍士', Swordsman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' };
   const SLOT_ZH = { 'Upper headgear': '上頭飾', 'Middle headgear': '中頭飾', 'Lower headgear': '下頭飾', Armor: '鎧甲', Garment: '披肩', Shoes: '鞋子', Weapon: '武器', Shield: '盾牌', Accessory: '飾品',
     '上頭飾': '上頭飾', '中頭飾': '中頭飾', '下頭飾': '下頭飾', '鎧甲': '鎧甲', '披肩': '披肩', '鞋子': '鞋子', '武器': '武器', '盾牌': '盾牌', '飾品': '飾品' };
+  // 歌曲提示標籤行（chars.js song-tip 組裝：職業 · 技能 · 機制 [· Primeira Canção]，
+  // 零件全是葡文硬編，字典逐段對不到就半翻譯）：職業/技能/機制精確對照。
+  // 機制標籤只在這行語境成立（Anel=圓環非戒指、Coral=合唱、Nota marcada=標記音符），
+  // 不進扁平字典子字串，避免道具/怪物同名誤譯。
+  const SONG_JOB_ZH = { Espadachim: '劍士', Mago: '法師', Arqueiro: '弓箭手', 'Noviço': '服事', Mercador: '商人', Gatuno: '盜賊',
+    Cavaleiro: '騎士', Bruxo: '巫師', 'Caçador': '獵人', Sacerdote: '祭司', Ferreiro: '鐵匠', 'Mercenário': '刺客' };
+  const SONG_SKILL_ZH = { 'Golpe Fulminante': '狂擊', 'Lanças de Fogo': '火箭術', 'Ataque: Arco': '攻擊：弓',
+    'Luz Divina': '神聖之光', Mammonita: '金錢攻擊', Envenenar: '施毒' };
+  const SONG_MECH_ZH = { Onda: '波浪', 'Vácuo': '吸引', 'Nota marcada': '標記音符', 'Órbita': '環繞', Eco: '回音',
+    'Fúria': '狂怒', Teleguiada: '追蹤', Corrente: '連鎖', 'Estilhaço': '碎裂', 'Área no chão': '地面範圍',
+    'Divisão': '分裂', Ricochete: '彈跳', 'Eco fantasma': '幽靈回音', Anel: '圓環', Coral: '合唱', Palco: '舞台',
+    'Sentença': '宣判', Juros: '利息', Rolagem: '滾動', Crescendo: '漸強', Vampiro: '吸血' };
   // 目標短語：all monsters / Fire element monsters / Dragon race monsters /
   // bosses / small monsters / Orcs / 已半翻譯的中文版，統一成精確寫法
   function targetZh(s) {
@@ -263,6 +275,11 @@
     // ===== round52：組裝句源頭覆蓋（巢狀/條件/標籤/公告）=====
     [/^Nv (\d+) · (.+)$/, (m, n, rest) => 'Lv ' + n + ' · ' + rest.split(' · ').map((x) => ELE_ZH[x.trim()] || RACE_ZH[x.trim()] || nameZh(x.trim())).join(' · ')],
     [/^Lv (\d+) · (.+)$/, (m, n, rest) => 'Lv ' + n + ' · ' + rest.split(' · ').map((x) => ELE_ZH[x.trim()] || RACE_ZH[x.trim()] || nameZh(x.trim())).join(' · ')],
+    // 歌曲提示標籤行：職業 · 技能 · 機制（· Primeira Canção），42 首全覆蓋
+    [/^(.+?) · (.+?) · (Onda|Vácuo|Nota marcada|Órbita|Eco|Fúria|Teleguiada|Corrente|Estilhaço|Área no chão|Divisão|Ricochete|Eco fantasma|Anel|Coral|Palco|Sentença|Juros|Rolagem|Crescendo|Vampiro)(?: · (?:Primeira Canção|First Song|第一首歌))?$/,
+      (m, job, skill, mech) => (SONG_JOB_ZH[job.trim()] || CLASS_ZH[job.trim()] || nameZh(job.trim())) + ' · '
+        + (SONG_SKILL_ZH[skill.trim()] || nameZh(skill.trim())) + ' · ' + SONG_MECH_ZH[mech]
+        + (/Primeira Canção|First Song|第一首歌/.test(m) ? ' · 第一首歌' : '')],
     [/^(?:Esta carta vai em|This card goes in|Card slot): (.+)$/i, (m, s2) => '可裝備部位：' + slotListZh(s2)],
     [/^(?:Completes|Breaks) the set with (.+)$/, (m, a) => (m.startsWith('Completes') ? '與' + nameZh(a) + '組成套裝' : '與' + nameZh(a) + '的套裝被拆散')],
     [/^(.+?) (?:obtained|ganhou|conseguiu) (.+)!$/, (m, who, item) => who + ' 獲得了' + nameZh(item) + '！'],
