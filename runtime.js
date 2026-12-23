@@ -858,7 +858,8 @@
   // 座標閉迴路導航：以勾選當下小地圖實際座標為中心，選範圍內目標座標，
   // 每 150ms 依目前座標與目標的 dx/dy 決定按哪個 WASD（斜向同時按兩鍵），
   // 到達（距離<=1）換新目標，不再用時間估算步數。讀不到座標才退回虛擬估算。
-  // 黑色框框是障礙物：同位置超過 1 秒，換新目標並避開該方向。
+  // 黑色框框是障礙物：座標 0.7 秒沒變就脫困繞牆（退後→垂直繞行→再朝目標），
+  // 同一物品至少繞行 2 次才放棄，不死死站在原地。
   // 移動速度因人而異：每格毫秒可在視窗調整（100-600ms，預設 300）。
   // 後台自動：切換分頁/視窗也繼續移動，不用一直看著。計時改走 Web Worker，
   // 避開背景分頁 setTimeout 節流；按鍵維持按住並定期重送 keydown 防漏接。
@@ -979,7 +980,7 @@
   // flip：座標軸與畫面方向相反時翻轉（RO 座標 y 往上增加，按 S 座標 y 變小）。
   // 由實際座標變化自動校準（見 amCalibrate），flipY 預設 true 符合 RO 慣例：
   // 目標 y 較大 = 往上走按 W，目標 y 較小 = 往下走按 S。
-  function amNavDirs(pos, target, avoid, flip, exact) {
+  function amNavDirs(pos, target, avoid, flip, exact, obstacles) {
     if (!target) return [];
     const fx = flip && flip.x; const fy = !flip || flip.y !== false;
     const dx = target.x - pos.x; const dy = target.y - pos.y;
@@ -1001,7 +1002,68 @@
         if (perp.indexOf(out[0]) < 0) out = [perp[0]];
       }
     }
+    // 已記錄的障礙格：下一步會撞上就先走另一軸繞過去
+    if (obstacles && out.length) {
+      const cellOf = (dir) => { const d = AM_DIRS[dir];
+        return (pos.x + (fx ? -d.dx : d.dx)) + ',' + (pos.y + (fy ? -d.dy : d.dy)); };
+      const blocked = out.filter((d) => obstacles[cellOf(d)] > Date.now());
+      if (blocked.length && blocked.length < out.length) {
+        out = out.filter((d) => blocked.indexOf(d) < 0).concat(blocked);
+      } else if (blocked.length === out.length) {
+        const perp = AM_PERP[out[0]].filter((d) => !(obstacles[cellOf(d)] > Date.now()));
+        if (perp.length) out = [perp[0]];
+      }
+    }
     return out;
+  }
+  const AM_OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  // 卡牆脫困（純函式，可測試）：退後 1 格 → 垂直繞行 2-3 格 → 往前穿過 → 朝目標導航。
+  // attempt 0/1 兩次繞行走不同側，第二次繞更遠。
+  function amMakeDetour(pos, target, stuckDir, attempt) {
+    const perp = AM_PERP[stuckDir] || ['left', 'right'];
+    // 垂直側優先朝目標另一軸那側；第二次嘗試換另一側
+    let side = perp[0];
+    if (target) {
+      const horiz = stuckDir === 'up' || stuckDir === 'down';
+      const diff = horiz ? target.x - pos.x : target.y - pos.y;
+      if (diff !== 0) side = perp.find((d) => (AM_DIRS[d].dx || AM_DIRS[d].dy) === Math.sign(diff)) || perp[0];
+    }
+    if (attempt > 0) side = perp.find((d) => d !== side) || side;
+    return { phase: 'back', dir: AM_OPP[stuckDir], perpDir: side,
+      steps: 1, perpSteps: 2 + (attempt > 0 ? 1 : 0), fwdSteps: 3, from: { x: pos.x, y: pos.y },
+      target: target ? { ...target } : null, attempt: attempt || 0, stuckDir };
+  }
+  // 依目前座標推進脫困階段，回傳要按的方向陣列；完成回傳 null。
+  function amDetourDirs(pos, detour, flip) {
+    if (!detour) return null;
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+    const moved = (dir) => { const d = AM_DIRS[dir];
+      return (pos.x - detour.from.x) * (fx ? -d.dx : d.dx)
+           + (pos.y - detour.from.y) * (fy ? -d.dy : d.dy); };
+    if (detour.phase === 'back' && moved(detour.dir) >= detour.steps) {
+      detour.phase = 'perp'; detour.from = { x: pos.x, y: pos.y };
+    }
+    if (detour.phase === 'perp' && moved(detour.perpDir) >= detour.perpSteps) {
+      // 垂直繞開後再往原方向前進穿過牆邊，避免斜向導航把人拉回牆前打轉
+      detour.phase = 'forward'; detour.from = { x: pos.x, y: pos.y };
+    }
+    if (detour.phase === 'forward' && moved(detour.stuckDir) >= detour.fwdSteps) return null;
+    return [detour.phase === 'back' ? detour.dir
+      : detour.phase === 'perp' ? detour.perpDir : detour.stuckDir];
+  }
+  // 脫困途中又卡住：退後卡住直接垂直繞；往前穿牆卡住代表牆更長，
+  // 沿同側再垂直繞 2 格再試（最多延伸 3 次）；垂直卡住回傳 null 換側/放棄。
+  function amDetourStuck(detour, pos) {
+    if (!detour) return null;
+    if (detour.phase === 'back') {
+      detour.phase = 'perp'; detour.from = { x: pos.x, y: pos.y }; return detour;
+    }
+    if (detour.phase === 'forward' && (detour.extensions || 0) < 3) {
+      detour.extensions = (detour.extensions || 0) + 1;
+      detour.phase = 'perp'; detour.perpSteps = 2; detour.from = { x: pos.x, y: pos.y };
+      return detour;
+    }
+    return null;
   }
   const AM_DIR_LABEL = { up: '上', down: '下', left: '左', right: '右' };
   // 掉落物品倒三角形勾選維持藍、黃、灰三色（使用者命名）。近照取樣：
@@ -1128,6 +1190,7 @@
     // 自動撿物品：勾選顏色（藍/黃/灰）預設全勾，撿物開關預設關
     pickup: false, pickupColors: { blue: true, yellow: true, gray: true },
     pickupTarget: null, pickupScanAt: 0, pickupArrivedAt: 0, pickupBlacklist: {},
+    detour: null, obstacles: {}, pickupAttempts: {},
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
@@ -1282,7 +1345,7 @@
     am.centerSource = source || '';
     am.pos = { x: 0, y: 0 };
     am.target = null;
-    am.pickupTarget = null; am.pickupArrivedAt = 0;
+    am.pickupTarget = null; am.pickupArrivedAt = 0; am.detour = null;
     am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.avoidDir = null;
   }
@@ -1321,7 +1384,7 @@
       am.lastCoord = coord;
       am.lastMoveAt = Date.now();
       am.lastPosChangeAt = Date.now();
-      if (am.avoidDir) { am.avoidDir = null; am.stuckMsg = ''; }
+      if (am.avoidDir && !am.detour) { am.avoidDir = null; am.stuckMsg = ''; }
     }
     return coord;
   }
@@ -1368,7 +1431,7 @@
     if (!am.enabled) { am.ui.status.textContent = '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；撿物時「撿藍色 …」
-    let txt = (am.pickupTarget
+    let txt = (am.detour ? '繞牆中 ' : am.pickupTarget
       ? '撿' + (AM_PICKUP_LABEL[am.pickupTarget.color] || '物品') + ' '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
@@ -1402,8 +1465,8 @@
     if (am.pickup && Date.now() - am.pickupScanAt >= 600) {
       am.pickupScanAt = Date.now();
       const found = amScanPickup();
-      if (found) { am.pickupTarget = found; am.target = found; }
-      else if (am.pickupTarget && !document.hidden) {
+      if (found && !am.detour) { am.pickupTarget = found; am.target = found; }
+      else if (am.pickupTarget && !document.hidden && !am.detour) {
         am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
       }
     }
@@ -1423,7 +1486,12 @@
     if (!am.target || reached) {
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
     }
-    const dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!am.pickupTarget);
+    let dirs = am.detour ? amDetourDirs(am.pos, am.detour, am.flip) : null;
+    if (am.detour && !dirs) { // 繞行完成，回到朝目標走
+      am.detour = null; am.avoidDir = null; am.stuckMsg = '';
+      am.lastPosChangeAt = Date.now();
+    }
+    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!am.pickupTarget, am.obstacles);
     am.lastDir = dirs[0] || am.lastDir;
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
@@ -1438,7 +1506,7 @@
     amStatus();
     am.timer = amSchedule(amStep, 150); // 座標輪詢節奏，不再以每格毫秒當步長
   }
-  // 卡住看門狗：每 200ms 檢查位置，同位置超過 1 秒就換新目標並避開該方向，
+  // 卡住看門狗：每 200ms 檢查位置，座標 0.7 秒沒變就脫困繞牆，
   // 不等步進計時（步進可能被節流或卡在同方向路段）。
   function amWatchdog() {
     am.watchdog = null;
@@ -1453,27 +1521,59 @@
     if (key !== am.lastPosKey) {
       am.lastPosKey = key;
       am.lastPosChangeAt = Date.now();
-      if (am.avoidDir) { am.avoidDir = null; am.stuckMsg = ''; }
+      if (am.avoidDir && !am.detour) { am.avoidDir = null; am.stuckMsg = ''; }
       return;
     }
-    if (Date.now() - am.lastPosChangeAt >= 1000) {
-      // 撿物途中卡住（障礙物擋路）：放棄該物品 15 秒，換一般目標
-      if (am.pickupTarget) {
-        amPickupBlacklist(am.pickupTarget, 15000);
-        am.pickupTarget = null; am.pickupArrivedAt = 0;
-      }
-      am.avoidDir = am.lastDir;
-      am.stuckMsg = '卡住換目標';
+    if (Date.now() - am.lastPosChangeAt >= 700) {
+      // 卡牆脫困：記錄前方障礙格，退後→垂直繞行→再朝目標，不直接放棄
+      const stuckDir = am.lastDir;
+      const d = AM_DIRS[stuckDir];
+      const ox = am.pos.x + (am.flip.x ? -d.dx : d.dx);
+      const oy = am.pos.y + (am.flip.y ? -d.dy : d.dy);
+      am.obstacles[ox + ',' + oy] = Date.now() + 60000;
       am.lastPosChangeAt = Date.now();
       am.lastMoveAt = Date.now();
-      am.planner = amPlanner(am.mode, am.range);
-      am.targetPlanner = amTargetPlanner(am.mode, am.range);
-      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target); // 換新目標（必與舊不同）並避開卡住方向
-      am.stuckMsg = '卡住換目標';
+      if (am.detour) {
+        // 脫困途中又卡住：往前卡住沿同側再繞更遠，垂直卡住才換側/結束
+        if (amDetourStuck(am.detour, am.pos)) {
+          // 已調整階段，繼續繞牆
+        } else if (am.detour.attempt === 0 && am.pickupTarget) {
+          am.detour = amMakeDetour(am.pos, am.target, stuckDir, 1);
+          const k = amPickupKey(am.pickupTarget);
+          am.pickupAttempts[k] = 2;
+        } else {
+          am.detour = null;
+          if (am.pickupTarget) { // 繞行 2 次仍到不了才黑名單
+            amPickupBlacklist(am.pickupTarget, 15000);
+            delete am.pickupAttempts[amPickupKey(am.pickupTarget)];
+            am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
+          }
+        }
+        am.stuckMsg = am.detour ? '繞牆中' : '卡住換目標';
+      } else if (am.pickupTarget) {
+        const k = amPickupKey(am.pickupTarget);
+        const attempt = am.pickupAttempts[k] || 0;
+        if (attempt < 2) {
+          am.pickupAttempts[k] = attempt + 1;
+          am.detour = amMakeDetour(am.pos, am.target, stuckDir, attempt);
+          am.avoidDir = stuckDir;
+          am.stuckMsg = '繞牆中';
+        } else {
+          amPickupBlacklist(am.pickupTarget, 15000);
+          delete am.pickupAttempts[k];
+          am.pickupTarget = null; am.pickupArrivedAt = 0; am.target = null;
+          am.stuckMsg = '卡住換目標';
+        }
+      } else {
+        // 一般移動卡牆也先繞行保留目標，繞不過再換目標
+        am.detour = amMakeDetour(am.pos, am.target, stuckDir, 0);
+        am.avoidDir = stuckDir;
+        am.stuckMsg = '繞牆中';
+      }
       if (am.timer) { amCancel(am.timer); am.timer = null; }
       amRelease();
       amStatus();
-      amStep(); // 立即以新方向走，不等原步進
+      amStep(); // 立即脫困，不等原步進
     }
   }
   function amStart() {
@@ -1491,6 +1591,7 @@
     am.planner = amPlanner(am.mode, am.range);
     am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
     am.pickupTarget = null; am.pickupArrivedAt = 0; am.pickupScanAt = 0;
+    am.detour = null; am.obstacles = {}; am.pickupAttempts = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
     amStatus();
     amStep();
@@ -1685,6 +1786,7 @@
   window.__zhTwAutoMove = {
     start: amStart, stop: () => amStop(), planner: amPlanner, parseCoord: amParseCoord,
     targetPlanner: amTargetPlanner, navDirs: amNavDirs,
+    makeDetour: amMakeDetour, detourDirs: amDetourDirs, detourStuck: amDetourStuck,
     classifyTriangleColor: amClassifyTriangleColor, findTriangles: amFindTriangles,
     pickupTargetFrom: amPickupTarget,
     state: () => ({
@@ -1693,7 +1795,7 @@
       pickupTarget: am.pickupTarget,
       pos: { ...am.pos }, coord: am.coord, center: am.center,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
-      stuckMsg: am.stuckMsg, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
+      stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
     }),
   };
   // === 手殘專用結束 ===
