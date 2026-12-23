@@ -237,10 +237,21 @@
   function mergeDict(oldDict, v2) {
     const out = { ...oldDict };
     if (!v2 || v2._format !== 2) return out;
-    const marks = (t) => (String(t).match(/\{\w*%?}|<[^>]*>?/g) ?? []).sort().join();
+    const marks = (t) => (String(t).match(/\{\w*%?}|<[^>]*>?/g) ?? []).sort();
+    // zh 佔位符/標記須為原文子集：葡文複數後綴佔位符（如 Folha{1}）中文不需
+    // 保留，允許省略；但不得新增原文沒有的佔位符/標記。
+    const marksOk = (src, zh) => {
+      const pool = marks(src);
+      return marks(zh).every((m) => {
+        const i = pool.indexOf(m);
+        if (i < 0) return false;
+        pool.splice(i, 1);
+        return true;
+      });
+    };
     const put = (src, zh) => {
       if (typeof src === 'string' && src && typeof zh === 'string' && zh
-        && marks(zh) === marks(src) && !(src in out)) out[src] = zh;
+        && marksOk(src, zh) && !(src in out)) out[src] = zh;
     };
     const walk = (node, section, key) => {
       if (Array.isArray(node)) { for (const v of node) walk(v, section, key); return; }

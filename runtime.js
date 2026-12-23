@@ -59,6 +59,22 @@
   }
   // 含動態數字的句型
   const PATTERNS = [
+    // 葡文複數後綴佔位符（Folha{1} 的 {1}='s' 等）：實例化後數字範本對不到，句型捕捉
+    [/^\+([\d.,]+) Folhas? de Yggdrasil hoje$/, '今天 +$1 天地樹葉子'],
+    [/^Hoje você ganhou \+([\d.,]+) Folhas? de Yggdrasil\.$/, '今天你獲得了 +$1 片天地樹葉子。'],
+    [/^Baú Corrompido: ([\d.,]+) prêmios?!$/, '腐化寶箱：$1 個獎勵！'],
+    [/^Relíquia (.+?): ([\d.,]+) stacks? a partida toda$/, (m, a, b) => nameZh(a) + ' 遺物：整局 ' + b + ' 層'],
+    [/^([\d.,]+) Núcleos? Pulsantes? curou o dragão!$/, '$1 個脈動核心治癒了巨龍！'],
+    [/^([\d.,]+) aventureiros?$/, '$1 位冒險者'],
+    [/^([\d.,]+) negociáve(?:l|is)$/, '$1 可交易'],
+    [/^([\d.,]+) pontos?$/, '$1 點'],
+    [/^([\d.,]+) prêmios? entregues?$/, '$1 個獎勵已送達'],
+    [/^([\d.,]+) vinculad[oa]s?$/, '$1 綁定'],
+    [/^(.+?): ([\d.,]+) no total · ([\d.,]+) negociáve(?:l|is) · ([\d.,]+) vinculad[oa]s?$/,
+      (m, a, b, c, e) => nameZh(a) + '：總共 ' + b + ' · ' + c + ' 可交易 · ' + e + ' 綁定'],
+    [/^· ([\d.,]+) negociáve(?:l|is)$/, '· $1 可交易'],
+    [/^\. Falta(?:m)?: (.+)$/, (m, a) => '。缺少：' + nameZh(a)],
+    [/^guardad[oa]s?\.$/, '已保留。'],
     [/^(\d+) online$/, '$1 人在線'],
     [/^Channel (\d+) · (\d+) players online/, '頻道 $1 · $2 人在線'],
     [/^Connected to Prontera channel (\d+)\.$/, '已連接到普隆德拉頻道 $1。'],
