@@ -157326,6 +157326,78 @@
   },
   "Vitalidade: +{0}% de HP máximo e +{1},{2} HP/s por 點": {
    "zh": "體力：每點 +{0}% HP 上限與 +{1},{2} HP/s"
+  },
+  "equipado": {
+   "zh": "已裝備"
+  },
+  "ainda não encontrado": {
+   "zh": "尚未找到"
+  },
+  "ainda 找不到": {
+   "zh": "尚未找到"
+  },
+  "da conta": {
+   "zh": "帳號寵物"
+  },
+  "da 帳號": {
+   "zh": "帳號寵物"
+  },
+  "Levando: Lunatic": {
+   "zh": "攜帶中：瘋兔"
+  },
+  "Raro: leva junto a partir do Base 50.": {
+   "zh": "稀有：Base 50 起可一同攜帶。"
+  },
+  "稀有：Base 50 起可以同行。": {
+   "zh": "稀有：Base 50 起可一同攜帶。"
+  },
+  "稀有：來自 Base 50。": {
+   "zh": "稀有：Base 50 起可一同攜帶。"
+  },
+  "Pegue outro ovo dele (ou choque um no Armazém) para subir 1 nível, até o nível 5.": {
+   "zh": "再取得一顆牠的蛋（或在倉庫孵化一顆）即可提升 1 級，最高至等級 5。"
+  },
+  "Pegue outro ovo dele (ou choque um no Armazém) para subir 1 nível: +10% de poder por nível, até o nível 5.": {
+   "zh": "再取得一顆牠的蛋（或在倉庫孵化一顆）即可提升 1 級：每級威力 +10%，最高至等級 5。"
+  },
+  "Pegue outro ovo dele (ou choque um no Armazém) para subir 1 nível: +{0}% de poder por nível, até o nível {1}.": {
+   "zh": "再取得一顆牠的蛋（或在倉庫孵化一顆）即可提升 1 級：每級威力 +{0}%，最高至等級 {1}。"
+  },
+  "mascote Raro ou Épico precisa da Chocadeira de Ragna Points (500 RP) ·": {
+   "zh": "稀有或史詩寵物需要 Ragna 點數攜帶用孵蛋器（500 RP）·"
+  },
+  "mascote 稀有 ou 史詩 precisa da 攜帶用孵蛋器 de Ragna 點數 (500 RP) ·": {
+   "zh": "稀有或史詩寵物需要 Ragna 點數攜帶用孵蛋器（500 RP）·"
+  },
+  "precisa de 1 Chocadeira (500 Ragna Points) ou 1 Chocadeira da Aventura (500 Pontos de Aventura) ·": {
+   "zh": "需要 1 個攜帶用孵蛋器（500 Ragna 點數）或 1 個冒險攜帶用孵蛋器（500 冒險點數）·"
+  },
+  "precisa 共 1 攜帶用孵蛋器 (500 Ragna 點數) ou 1 冒險攜帶用孵蛋器 (500 冒險點數) ·": {
+   "zh": "需要 1 個攜帶用孵蛋器（500 Ragna 點數）或 1 個冒險攜帶用孵蛋器（500 冒險點數）·"
+  },
+  "稀有或史詩寵物需要拉格納點孵化場 (500 RP) ·": {
+   "zh": "稀有或史詩寵物需要 Ragna 點數攜帶用孵蛋器（500 RP）·"
+  },
+  "Lv {0}：冷卻時間 −{1}%": {
+   "zh": "Lv {0}：冷卻時間 -{1}%"
+  },
+  "Lv {0}：能力傷害：{1}%": {
+   "zh": "Lv {0}：能力傷害：{1}%"
+  },
+  "+{0}。{1} HP": {
+   "zh": "+{0}.{1} HP"
+  },
+  "每秒回復 +{0}。{1} HP": {
+   "zh": "每秒回復 +{0}.{1} HP"
+  },
+  "每秒回復 +{0}。{1} HP · 道具等級 {2}": {
+   "zh": "每秒回復 +{0}.{1} HP · 道具等級 {2}"
+  },
+  "與 神明戒指 組成套裝：+9% SP 回復, 十字驅魔攻擊造成的傷害 +30%": {
+   "zh": "與神明戒指組成套裝：+9% SP 回復，十字驅魔攻擊造成的傷害 +30%"
+  },
+  "與 神明戒指 組成套裝：+{0}% SP 回復, 十字驅魔攻擊造成的傷害 +{1}%": {
+   "zh": "與神明戒指組成套裝：+{0}% SP 回復，十字驅魔攻擊造成的傷害 +{1}%"
   }
  }
 }
