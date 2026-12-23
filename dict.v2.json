@@ -33062,7 +33062,7 @@
       },
       "text": {
        "en": "every 10 run levels gets Kyrie Eleison, Magnificat and Gloria for 20 s; at Base 99 revives you once per run",
-       "zh": "每 10 個冒險等級獲得霸邪之陣、聖母之頌歌與天使之障壁 20 秒；Base 99 時每場冒險復活你一次"
+       "zh": "每 10 個冒險等級獲得霸邪之陣、聖母之頌歌與幸運之頌歌 20 秒；Base 99 時每場冒險復活你一次"
       }
      }
     ]
@@ -37623,7 +37623,7 @@
      },
      "desc": {
       "en": "Blessing and Increase AGI: stronger and longer buffs.",
-      "zh": "天使之障壁與加速術：更強且更持久的增益。"
+      "zh": "天使之賜福與加速術：更強且更持久的增益。"
      },
      "talents": {
       "al_bl_dmg": {
@@ -37633,7 +37633,7 @@
        },
        "desc": {
         "en": "+{v%} damage on Blessing.",
-        "zh": "+{v%} 天使之障壁傷害。"
+        "zh": "+{v%} 天使之賜福傷害。"
        }
       },
       "al_ia_spd": {
@@ -37653,7 +37653,7 @@
        },
        "desc": {
         "en": "+{v} s of Blessing.",
-        "zh": "+{v} 秒天使之障壁。"
+        "zh": "+{v} 秒天使之賜福。"
        }
       },
       "al_ia_dur": {
@@ -60495,13 +60495,13 @@
    "zh": "+{0} 秒血之契約持續時間。"
   },
   "+{0} s of Blessing.": {
-   "zh": "+{0} 秒天使之障壁。"
+   "zh": "+{0} 秒天使之賜福。"
   },
   "+{0} s of Blessing. Maxed: +{1} s of Blessing.": {
-   "zh": "+{0} 秒天使之障壁。滿級：+{1} 秒天使之障壁。"
+   "zh": "+{0} 秒天使之賜福。滿級：+{1} 秒天使之賜福。"
   },
   "+{0} s of Blessing. for point(s)": {
-   "zh": "+{0} 秒天使之障壁。每點"
+   "zh": "+{0} 秒天使之賜福。每點"
   },
   "+{0} s of Crazy Uproar.": {
    "zh": "+{0} 秒大聲吶喊。"
@@ -61845,10 +61845,10 @@
    "zh": "+{0}% 詛咒腐屍傷害。每點"
   },
   "+{0}% damage on Blessing. Maxed: +{1}% damage on Blessing.": {
-   "zh": "+{0}% 天使之障壁傷害。滿級：+{1}% 天使之障壁傷害。"
+   "zh": "+{0}% 天使之賜福傷害。滿級：+{1}% 天使之賜福傷害。"
   },
   "+{0}% damage on Blessing. for point(s)": {
-   "zh": "+{0}% 天使之障壁傷害。每點"
+   "zh": "+{0}% 天使之賜福傷害。每點"
   },
   "+{0}% damage on Crazy Uproar. Maxed: +{1}% damage on Crazy Uproar.": {
    "zh": "+{0}% 大聲吶喊傷害。滿級：+{1}% 大聲吶喊傷害。"
@@ -62436,7 +62436,7 @@
    "zh": "被挑釁者受到的額外傷害 +{v%}（挑釁）。"
   },
   "+{v%} de dano na Bênção.": {
-   "zh": "+{v%} 天使之障壁傷害。"
+   "zh": "+{v%} 天使之賜福傷害。"
   },
   "+{v%} de dano no Grito de Guerra.": {
    "zh": "+{v%} 戰吼傷害。"
@@ -62562,7 +62562,7 @@
    "zh": "+{v} 秒加速術。"
   },
   "+{v} s de Bênção.": {
-   "zh": "+{v} 秒天使之障壁。"
+   "zh": "+{v} 秒天使之賜福。"
   },
   "+{v} s de Esconderijo.": {
    "zh": "+{v} 秒隱匿。"
@@ -71301,7 +71301,7 @@
    "zh": "帳號上的每次通關都計算，任何角色、勝或敗都算。第 {0} 次時，如果你還沒有披風，披風免費獲得。傳令官與結束視窗會顯示你已通關多少次。"
   },
   "every {0} run levels gets Kyrie Eleison, Magnificat and Gloria for {1} s; at Base {2} revives you once per run": {
-   "zh": "每 {0} 個冒險等級獲得霸邪之陣、聖母之頌歌與天使之障壁 {1} 秒；Base {2} 時每場冒險復活你一次"
+   "zh": "每 {0} 個冒險等級獲得霸邪之陣、聖母之頌歌與幸運之頌歌 {1} 秒；Base {2} 時每場冒險復活你一次"
   },
   "every {0} s for {1} s. In the air it": {
    "zh": "每 {0} 秒持續 {1} 秒。在空中它"
@@ -76997,7 +76997,7 @@
    "zh": "+0.4 每秒 HP · 道具等級 12"
   },
   "+0.4 cél.": {
-   "zh": "+0.4 細胞"
+   "zh": "+0.4 格"
   },
   "+0.4 s duration": {
    "zh": "+0.4 秒持續時間"
@@ -77219,10 +77219,10 @@
    "zh": "+1 投射物"
   },
   "+1 s of Blessing. Maxed: +3 s of Blessing.": {
-   "zh": "+1 秒天使之障壁。滿級：+3 秒天使之障壁。"
+   "zh": "+1 秒天使之賜福。滿級：+3 秒天使之賜福。"
   },
   "+1 s of Blessing. for point(s)": {
-   "zh": "+1 秒天使之障壁。每點"
+   "zh": "+1 秒天使之賜福。每點"
   },
   "+1 s of Crazy Uproar. Maxed: +3 s of Crazy Uproar.": {
    "zh": "+1 秒大聲吶喊。滿級：+3 秒大聲吶喊。"
@@ -78410,10 +78410,10 @@
    "zh": "+3% 畫面上每隻被魅惑魔物傷害。"
   },
   "+3% damage on Blessing. Maxed: +15% damage on Blessing.": {
-   "zh": "+3% 天使之障壁傷害。滿級：+15% 天使之障壁傷害。"
+   "zh": "+3% 天使之賜福傷害。滿級：+15% 天使之賜福傷害。"
   },
   "+3% damage on Blessing. for point(s)": {
-   "zh": "+3% 天使之障壁傷害。每點"
+   "zh": "+3% 天使之賜福傷害。每點"
   },
   "+3% damage on Crazy Uproar. Maxed: +15% damage on Crazy Uproar.": {
    "zh": "+3% 大聲吶喊傷害。滿級：+15% 大聲吶喊傷害。"
@@ -84941,7 +84941,7 @@
    "zh": "460 萬"
   },
   "4.8 cél.": {
-   "zh": "4.8 細胞"
+   "zh": "4.8 格"
   },
   "4/4 Barren Trunk": {
    "zh": "4/4 世界樹枝"
@@ -85439,7 +85439,7 @@
    "zh": "每個 7.000 Zeny"
   },
   "7.2 cél.": {
-   "zh": "7.2 細胞"
+   "zh": "7.2 格"
   },
   "7.2 s of +36% attack speed and +24% movement": {
    "zh": "7.2 秒 +36% 攻擊速度與 +24% 移動速度"
@@ -85544,7 +85544,7 @@
    "zh": "每個 8.000 Zeny"
   },
   "8.4 cél.": {
-   "zh": "8.4 細胞"
+   "zh": "8.4 格"
   },
   "8.4 s of +42% attack speed and +28% movement": {
    "zh": "8.4 秒 +42% 攻擊速度與 +28% 移動速度"
@@ -86360,7 +86360,7 @@
    "zh": ": 訪客無法兌換。"
   },
   ": has its own buffs (Blessing, Increase AGI and Angelus).": {
-   "zh": ": 有它自己的增益（祝福、加速術與天使之障壁）。"
+   "zh": ": 有它自己的增益（天使之賜福、加速術與天使之障壁）。"
   },
   ": he follows you, plays songs in a circle on the ground (speed, healing, skill speed, less damage, more damage) and collects the": {
    "zh": ": 他跟隨你、在地面圓圈中演奏樂曲（速度、治療、技能冷卻回復速度、減少傷害、增加傷害）並收集"
@@ -92114,7 +92114,7 @@
    "zh": "祝福保護了它！"
   },
   "Blessing: see it in action": {
-   "zh": "天使之障壁：查看實際效果"
+   "zh": "天使之賜福：查看實際效果"
   },
   "Blessings and give": {
    "zh": "祝福並給予"
@@ -92837,7 +92837,7 @@
    "zh": "最古老鐵匠們的祝福。在鍛造時與精煉一起使用：如果精煉失敗，道具不會掉精煉等級，也不會破損。"
   },
   "Bênção e Aumentar Agilidade: buffs mais fortes e longos.": {
-   "zh": "天使之障壁與加速術：更強且更持久的增益。"
+   "zh": "天使之賜福與加速術：更強且更持久的增益。"
   },
   "Bênçãos": {
    "zh": "祝福"
@@ -125876,7 +125876,7 @@
    "zh": "精通開啟的 9 項技能。第 1 頁的保留。"
   },
   "The Acolyte already has Blessing and Increase AGI as skills, so it gets": {
-   "zh": "服事已經有天使之障壁與加速術作為技能，因此獲得"
+   "zh": "服事已經有天使之賜福與加速術作為技能，因此獲得"
   },
   "The Acolyte can also become:": {
    "zh": "服事也可以成為："
@@ -125891,7 +125891,7 @@
    "zh": "服事的治癒術隨 INT 成長。"
   },
   "The Acolyte's skills (Blessing, Increase AGI, Heal, Holy Light...) stay.": {
-   "zh": "服事的技能（天使之障壁、加速術、治癒術、神聖之光……）保留。"
+   "zh": "服事的技能（天使之賜福、加速術、治癒術、神聖之光……）保留。"
   },
   "The Act 1 ranking, as it was before rebirth": {
    "zh": "第一幕排名，如轉生前的樣子"
@@ -131984,7 +131984,7 @@
    "zh": "老舊收集冊"
   },
   "Velocidade (total)": {
-   "zh": "速度（總計）"
+   "zh": "移動速度（總計）"
   },
   "Vem da Loja (Ragna Points), aba VIP, por 500. Vai para o Armazém e pode ser negociado.": {
    "zh": "來自商店（Ragna 點數）的 VIP 分頁，售價 500。會進入倉庫，且可以交易。"
@@ -138512,7 +138512,7 @@
    "zh": "青色，"
   },
   "cél.": {
-   "zh": "細胞"
+   "zh": "格"
   },
   "da Fenda": {
    "zh": "裂縫的"
@@ -149072,7 +149072,7 @@
    "zh": "傳說級創始者禮包成就"
   },
   "傷害 com Luz Divina, Bênção e Revelação.": {
-   "zh": "以神聖之光、天使之障壁與啟示造成傷害。"
+   "zh": "以神聖之光、天使之賜福與啟示造成傷害。"
   },
   "僅 Ragnarok Online / Crypto 分類的實況計入。": {
    "zh": "僅 Ragnarok Online / 加密貨幣 分類的實況計入。"
@@ -157719,6 +157719,60 @@
   "{0}% HP → {1}% da vida": {
    "en": "{0}% HP → {1}% da vida",
    "zh": "{0}% HP → {1}% HP"
+  },
+  "Vida máxima (total)": {
+   "zh": "最大生命（總計）"
+  },
+  "Alcance de coleta (total)": {
+   "zh": "收集範圍（總計）"
+  },
+  "Vel. de ataque (total)": {
+   "zh": "攻擊速度（總計）"
+  },
+  "Chance de crítico (total)": {
+   "zh": "爆擊機率（總計）"
+  },
+  "Alcance (total)": {
+   "zh": "範圍（總計）"
+  },
+  "SP por segundo (total)": {
+   "zh": "每秒 SP（總計）"
+  },
+  "Dano recebido (total)": {
+   "zh": "承受傷害（總計）"
+  },
+  "Chance de desviar (total)": {
+   "zh": "閃避機率（總計）"
+  },
+  "Golpe duplo (total)": {
+   "zh": "二連擊（總計）"
+  },
+  "Zeny (total)": {
+   "zh": "Zeny（總計）"
+  },
+  "Preço dos baús (total)": {
+   "zh": "寶箱價格（總計）"
+  },
+  "{0} cél.": {
+   "zh": "{0} 格"
+  },
+  "+{0} cél.": {
+   "zh": "+{0} 格"
+  },
+  "{0} → {1} cél.": {
+   "zh": "{0} → {1} 格"
+  },
+  "{0} inimigos": {
+   "zh": "{0} 個敵人"
+  },
+  "{0} SP em {1} s": {
+   "zh": "{1} 秒內 {0} SP"
+  },
+  "+{0}% de cura das poções": {
+   "zh": "藥水治療量 +{0}%"
+  },
+  "Poção · {0} s": {
+   "zh": "藥水 · {0} 秒"
   }
  }
 }
