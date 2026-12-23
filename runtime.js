@@ -2396,6 +2396,31 @@
     }
     if (type === 'keydown') amKeyEvent('keypress', dir, repeat);
   }
+  // 轉視角：遊戲局外（主城）可用 Q/E 每次轉 45°（或右鍵拖曳），局內不可轉。
+  const AM_CAM = {
+    left: { key: 'q', code: 'KeyQ', keyCode: 81 },
+    right: { key: 'e', code: 'KeyE', keyCode: 69 },
+  };
+  function amRotate(dir) {
+    const d = AM_CAM[dir];
+    if (!d || amInputFocused()) return;
+    for (const type of ['keydown', 'keypress', 'keyup']) {
+      for (const target of amKeyTargets()) {
+        const ev = new KeyboardEvent(type, {
+          key: d.key, code: d.code, keyCode: d.keyCode, which: d.keyCode,
+          bubbles: true, cancelable: true, view: window, composed: true,
+        });
+        try {
+          Object.defineProperty(ev, 'keyCode', { value: d.keyCode });
+          Object.defineProperty(ev, 'which', { value: d.keyCode });
+          Object.defineProperty(ev, 'charCode', { value: type === 'keypress' ? d.keyCode : 0 });
+        } catch (e) { /* ignore */ }
+        target.dispatchEvent(ev);
+      }
+    }
+    am.lastRotate = dir;
+    amStatus();
+  }
   function amRelease() {
     if (am.resendTimer) { amCancel(am.resendTimer); am.resendTimer = null; }
     am.pressedDirs.forEach((dir) => amKeyEvent('keyup', dir));
@@ -3127,6 +3152,21 @@
     redDot.style.cssText = 'color:#ff5050';
     rowRed.appendChild(redDot);
     rowRed.appendChild(document.createTextNode(' 閃躲範圍（紅圈/綠色）'));
+    const rowCam = document.createElement('div');
+    rowCam.appendChild(document.createTextNode('轉視角 '));
+    const camBtns = {};
+    [['left', '◀ 左轉 45° (Q)'], ['right', '右轉 45° (E) ▶']].forEach(([dir, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText = 'font-size:15px;padding:6px 10px;margin-right:8px;background:#3a2a5e;color:#fff;border:1px solid #b79ced;border-radius:6px;cursor:pointer';
+      b.addEventListener('click', () => amRotate(dir));
+      camBtns[dir] = b;
+      rowCam.appendChild(b);
+    });
+    const camNote = document.createElement('div');
+    camNote.textContent = '局外（主城）可轉視角，局內不行';
+    camNote.style.cssText = 'opacity:.8';
     const note = document.createElement('div');
     note.textContent = '後台自動：切換分頁/視窗也會繼續移動，不用一直看著';
     note.style.cssText = 'opacity:.8';
@@ -3145,6 +3185,8 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
+    panel.appendChild(rowCam);
+    panel.appendChild(camNote);
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
@@ -3219,6 +3261,7 @@
     redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
     greenZonePixel: amGreenZonePixel, findGreenZones: amFindGreenZones, greenZoneEscape: amGreenZoneEscape,
     chestPixel: amChestPixel, findChests: amFindChests, chestTargetFrom: amChestTarget,
+    rotate: amRotate,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
       target: am.target, pickup: am.pickup, pickupColors: { ...am.pickupColors },
