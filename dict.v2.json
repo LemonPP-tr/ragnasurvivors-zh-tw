@@ -157656,6 +157656,57 @@
   },
   "**Atlas daily quests.** Base 99 characters get 3 more Crystal Atlas quests on the Dailies board (J), drawn every day from 6 kinds (play and conquer nodes, monsters, elites, time in the Atlas and clearing Thor's Volcano), farm only, all doable with a Lv 1 Map. Each gives zeny and a drawn reward that doesn't repeat that day (Atlas Maps, Stones, Oridecon, Elunium or Stele charges), and Atlas complete gives one more Map and a strong reward. Everything goes to your Storage. See [Daily quests](#missoes-diarias).": {
    "zh": "**地圖集每日任務。** Base 99 角色在每日任務板（J）上會再獲得 3 個水晶地圖集任務，每日從 6 種中抽選（遊玩並征服節點、怪物、精英、在地圖集中的時間與通關托爾火山），僅供刷取，全部可用 Lv 1 地圖完成。每個給予 Zeny 與一項當日不重複的抽選獎勵（地圖集地圖、石頭、神之金屬、鋁或石碑充能），而地圖集完成會再給一張地圖與一項強力獎勵。所有獎勵都送往你的倉庫。見 [每日任務](#missoes-diarias)。"
+  },
+  "· Loot ×{13}": {
+   "zh": "· 戰利品 ×{13}"
+  },
+  "{0}d {1}h {2}min": {
+   "zh": "{0} 天 {1} 小時 {2} 分鐘"
+  },
+  "{0} h {1} min": {
+   "zh": "{0} 小時 {1} 分鐘"
+  },
+  "{0} min {1} s": {
+   "zh": "{0} 分鐘 {1} 秒"
+  },
+  "{0}h {1}min": {
+   "zh": "{0} 小時 {1} 分鐘"
+  },
+  "x{0} COMBO": {
+   "zh": "x{0} 連擊"
+  },
+  "{0} day{1}{2}": {
+   "zh": "{0} 天{1}{2}"
+  },
+  "{0} HP/s": {
+   "zh": "{0} HP/秒"
+  },
+  "{0} SP/s": {
+   "zh": "{0} SP/秒"
+  },
+  "+{0} SP/s": {
+   "zh": "+{0} SP/秒"
+  },
+  "+{0} Ragna Points": {
+   "zh": "+{0} Ragna 點數"
+  },
+  "{0} Ragna Points": {
+   "zh": "{0} Ragna 點數"
+  },
+  "conseguiu Carta Mímico em Esfinge!": {
+   "zh": "在史芬克斯獲得了邪惡箱卡片！"
+  },
+  "Carta Mímico em Esfinge": {
+   "zh": "邪惡箱卡片（史芬克斯）"
+  },
+  "Carta Mímico em Esfinge!": {
+   "zh": "邪惡箱卡片（史芬克斯）！"
+  },
+  "em Esfinge": {
+   "zh": "在史芬克斯"
+  },
+  "🏁 Corrida ao 99: {0} chegou ao Base 99 renascido em {1}º lugar!": {
+   "zh": "🏁 衝 99 競賽：{0} 轉生後達到 Base 99，名列第 {1} 名！"
   }
  }
 }

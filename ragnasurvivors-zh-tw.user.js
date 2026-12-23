@@ -96,8 +96,52 @@
           else walk(v, depth + 1);
         }
       };
+
+      // 本體 JS 字面量執行期翻譯：精確/數字範本/HTML 節點/分段/獲得公告
+      const tCache = new Map();
+      const itemZh = (raw) => {
+        let t = String(raw).trim(), suffix = '';
+        const rar = t.match(/^(.+?)\s*\[(Lendário|Rara|Raro|Épico|Comum|Legendary|Rare|Epic|Common)\]$/i);
+        if (rar) { suffix = ' [' + ({ 'lendário': '傳說', 'rara': '稀有', 'raro': '稀有', 'épico': '史詩', 'comum': '普通', 'legendary': '傳說', 'rare': '稀有', 'epic': '史詩', 'common': '普通' }[rar[2].toLowerCase()] || rar[2]) + ']'; t = rar[1].trim(); }
+        let out = dict[t];
+        if (!out) {
+          const c = t.match(/^Carta (.+)$/), h = t.match(/^Chapéu d[aeo] (.+)$/), o = t.match(/^Ovo d[aeo] (.+)$/);
+          if (c) out = dict['Carta ' + c[1]] || (dict[c[1]] ? dict[c[1]] + '卡片' : null);
+          else if (h) out = dict[h[1]] ? dict[h[1]] + '帽子' : null;
+          else if (o) out = dict[o[1]] ? dict[o[1]] + '寵物蛋' : null;
+        }
+        return (out || t) + suffix;
+      };
+      const t = (text) => {
+        if (typeof text !== 'string' || !text) return text;
+        if (!Object.keys(dict).length) return text; // 字典未到：不快取，之後呼叫再翻
+        if (tCache.has(text)) return tCache.get(text);
+        let out = zh(text);
+        if (out === text) {
+          const ann = text.match(/^(.+?) (?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/);
+          if (ann) out = ann[1] + ' 在' + (dict[ann[3].trim()] || ann[3]) + '獲得了' + itemZh(ann[2]) + '！';
+        }
+        if (out === text && /\d/.test(text)) {
+          const nums = [];
+          const key = text.replace(/[+-]?[\d][\d.,]*/g, (n) => '{' + (nums.push(n) - 1) + '}');
+          if (dict[key]) out = dict[key].replace(/\{(\d+)\}/g, (m, i) => nums[+i] ?? m);
+        }
+        if (out === text && text.includes('<')) {
+          out = text
+            .replace(/>([^<]+)</g, (m, inner) => '>' + zh(inner) + '<')
+            .replace(/\b(title|aria-label|placeholder)="([^"]+)"/g, (m, a, v) => a + '="' + zh(v) + '"');
+        }
+        if (out === text && /(?:\s·\s|\s\|\s|\n)/.test(text)) {
+          const parts = text.split(/(\s·\s|\s\|\s|\n)/);
+          const mapped = parts.map((x) => zh(x));
+          if (mapped.join('') !== text) out = mapped.join('');
+        }
+        if (tCache.size < 30000) tCache.set(text, out);
+        return out;
+      };
       window.__zh = {
         ready,
+        t,
         applySafe(getMods) {
           try { for (const m of getMods()) walk(m && m.default, 0); }
           catch (e) { console.warn('[Ragna 繁中] 源頭套用失敗，退回畫面替換', e); }
@@ -155,13 +199,203 @@
     } else {
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
-    const imports = { [location.origin + path]: URL.createObjectURL(new Blob([code], { type: 'text/javascript' })) };
+    const imports = {};
+    let i18nOk = false;
+    try {
+      imports[location.origin + path] = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      i18nOk = true;
+    } catch (e) { /* i18n 失敗不擋本體攔截 */ }
+
+    // ===== 本體 JS 源頭攔截（main/atlas/atlaswin/charsheet/account/chars/tabgate/uidialog/index）=====
+    // 葡文硬編在本體模組：載入前同步抓原檔，把人話字面量換中文（有 GM 快取字典時
+    // 直接代入譯文；沒有就包 window.__zh.t，字典到齊後函式執行時翻），再以
+    // import map 導向 patch 版。任一檔失敗只跳過該檔，遊戲照常載入原版。
+    let syncDict = {};
+    try {
+      const cache = GM_getValue('zhTwCache', null);
+      if (cache && cache.dictText) syncDict = JSON.parse(cache.dictText) || {};
+    } catch (e) { syncDict = {}; }
+    const PT_WORDS = new Set('de da do das dos em no na nos nas para com sem por pelo pela ao aos um uma que ou se não você seu sua este esta isso já só mais muito quando onde como também são está pode novo nova fechar abrir voltar comprar vender entrar sair jogar conta personagem itens nível dano vida ataque defesa velocidade'.split(' '));
+    const PT_LABELS = new Set(['FECHAR', 'VOLTAR', 'ABRIR', 'NOVO', 'COMPRAR', 'VENDER', 'JOGAR', 'ENTRAR', 'SAIR', 'CONFIRMAR', 'CANCELAR', 'Fechar', 'Voltar', 'Abrir', 'Comprar', 'Vender', 'Jogar', 'Entrar', 'Sair', 'Confirmar', 'Cancelar']);
+    function isHumanText(v) {
+      const t = v.trim();
+      if (t.length < 3 || !/[A-Za-zÀ-ÿ]/.test(t)) return false;
+      if (/^([.#\[]|\/|https?:|data:|blob:)/.test(t)) return false;
+      if (/\.(js|css|png|jpg|jpeg|gif|svg|webp|mp3|ogg|wav|json|html?|woff2?|ttf)(\?|$)/i.test(t)) return false;
+      if (/^(uniform|varying|attribute|precision|#define|#include|gl_|void main|@media|@keyframes)/.test(t)) return false;
+      if (/^[a-z]+([A-Z][a-z]+)+$/.test(t)) return false; // camelCase 程式詞
+      if (/^[a-z0-9]+([-_][a-z0-9]+)+$/.test(t)) return false; // kebab/snake id/class
+      if (/^[\w-]+(\s+[\w-]+)*$/.test(t) && t === t.toLowerCase() && !syncDict[t]) return false; // classname/關鍵字
+      const words = t.match(/[A-Za-zÀ-ÿ]+/g) || [];
+      if (words.length === 1) {
+        return PT_LABELS.has(t) || (/[À-ÿ]/.test(t) && /^[A-ZÀ-Þ]/.test(t)) || (!!syncDict[t] && /^[A-ZÀ-Þ]/.test(t));
+      }
+      if (t.includes('<') && t.includes('>')) return />[^<]*[A-Za-zÀ-ÿ]/.test(t) || /\b(title|aria-label|placeholder)=/.test(t);
+      if (/^[.#][\w-]+(\s*[>+~]\s*[.#\w-]+)+$/.test(t)) return false; // selector
+      if (/^[\w-]+\s*:\s*[^;]+;?$/.test(t) && !words.some((w) => PT_WORDS.has(w.toLowerCase()))) return false; // CSS 宣告
+      return /[À-ÿ]/.test(t) || words.some((w) => PT_WORDS.has(w.toLowerCase()))
+        || words.filter((w) => /^[A-Z]/.test(w)).length >= 2 || /[.!?…:;]/.test(t);
+    }
+    function unescapeLit(raw) {
+      return raw.slice(1, -1).replace(/\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/g, (m, e) => {
+        if (e[0] === 'u') return String.fromCodePoint(parseInt(e.replace(/[u{}]/g, ''), 16));
+        if (e[0] === 'x') return String.fromCharCode(parseInt(e.slice(1), 16));
+        return { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', '0': '\0' }[e] ?? e;
+      });
+    }
+    // 範本字面量掃描：巢狀 ${} 內的字串/範本/regex 都要跳過，
+    // 否則 regex 內的引號（如 /[\\"]/）會讓掃描器誤判範本未結束而吞掉整檔
+    function scanTemplate(src, start) {
+      let j = start + 1, statics = '', cur = '';
+      const n = src.length;
+      const skipString = (k) => {
+        const q = src[k]; k++;
+        while (k < n) { if (src[k] === '\\') { k += 2; continue; } if (src[k] === q || src[k] === '\n') return k + 1; k++; }
+        return k;
+      };
+      const skipRegex = (k) => {
+        k++; let inClass = false;
+        while (k < n) {
+          if (src[k] === '\\') { k += 2; continue; }
+          if (src[k] === '[') inClass = true;
+          else if (src[k] === ']') inClass = false;
+          else if (src[k] === '/' && !inClass) { k++; break; }
+          else if (src[k] === '\n') break;
+          k++;
+        }
+        while (k < n && /[a-z]/i.test(src[k])) k++;
+        return k;
+      };
+      while (j < n) {
+        const c = src[j];
+        if (c === '\\') { cur += src[j + 1] || ''; j += 2; continue; }
+        if (c === '`') { statics += cur; return { end: j + 1, statics }; }
+        if (c === '$' && src[j + 1] === '{') {
+          statics += cur + ' '; cur = ''; j += 2;
+          let depth = 1, prevSig = '{';
+          while (j < n && depth > 0) {
+            const d = src[j];
+            if (d === '"' || d === "'") { j = skipString(j); prevSig = 'x'; continue; }
+            if (d === '`') { j = scanTemplate(src, j).end; prevSig = 'x'; continue; }
+            if (d === '/' && src[j + 1] === '/') { const e = src.indexOf('\n', j); j = e < 0 ? n : e; continue; }
+            if (d === '/' && src[j + 1] === '*') { const e = src.indexOf('*/', j + 2); j = e < 0 ? n : e + 2; continue; }
+            if (d === '/' && !/[\w$)\]}]/.test(prevSig)) { j = skipRegex(j); prevSig = 'x'; continue; }
+            if (d === '{') depth++;
+            else if (d === '}') depth--;
+            if (!/\s/.test(d)) prevSig = d;
+            j++;
+          }
+          continue;
+        }
+        cur += c; j++;
+      }
+      statics += cur;
+      return { end: j, statics };
+    }
+    function patchModuleCode(src) {
+      let out = '', i = 0, wrapped = 0, substituted = 0;
+      let prev = { type: 'start', value: '' }; // 上一個有意義 token
+      const n = src.length;
+      const peekNext = (j) => { while (j < n && /\s/.test(src[j])) j++; return src.slice(j, j + 3); };
+      const skipContext = (end) => {
+        const next = peekNext(end);
+        if (prev.type === 'ident' && ['from', 'import', 'case', 'export'].includes(prev.value)) return true;
+        if (prev.value === '.' || prev.value === '?.') return true;
+        if (prev.value === '[' && next[0] === ']') return true;
+        if (next[0] === ':' && (prev.value === '{' || prev.value === ',')) return true; // 物件 key
+        if (/^(===|!==|==|!=)/.test(next)) return true;
+        if (['===', '!==', '==', '!='].includes(prev.value)) return true;
+        return false;
+      };
+      while (i < n) {
+        const c = src[i], c2 = src[i + 1] || '';
+        if (c === '/' && c2 === '/') { const j = src.indexOf('\n', i); const e = j < 0 ? n : j; out += src.slice(i, e); i = e; continue; }
+        if (c === '/' && c2 === '*') { const j = src.indexOf('*/', i + 2); const e = j < 0 ? n : j + 2; out += src.slice(i, e); i = e; continue; }
+        const regexOk = !(prev.type === 'number' || prev.type === 'literal'
+          || (prev.type === 'ident' && !['return', 'typeof', 'case', 'delete', 'void', 'in', 'of', 'new', 'throw', 'else', 'do', 'yield', 'await'].includes(prev.value))
+          || [')', ']', '}', '++', '--'].includes(prev.value));
+        if (c === '/' && regexOk) {
+          // regex 字面量
+          let j = i + 1, inClass = false;
+          while (j < n) {
+            if (src[j] === '\\') { j += 2; continue; }
+            if (src[j] === '[') inClass = true;
+            else if (src[j] === ']') inClass = false;
+            else if (src[j] === '/' && !inClass) break;
+            else if (src[j] === '\n') break;
+            j++;
+          }
+          j++; while (j < n && /[a-z]/i.test(src[j])) j++;
+          out += src.slice(i, j); prev = { type: 'literal', value: 'regex' }; i = j; continue;
+        }
+        if (c === '"' || c === "'") {
+          let j = i + 1;
+          while (j < n) { if (src[j] === '\\') { j += 2; continue; } if (src[j] === c || src[j] === '\n') break; j++; }
+          const raw = src.slice(i, j + 1), val = unescapeLit(raw), end = j + 1;
+          if (!skipContext(end) && isHumanText(val)) {
+            const zhv = syncDict[val] || syncDict[val.trim()];
+            if (typeof zhv === 'string' && zhv && zhv !== val) { out += JSON.stringify(zhv); substituted++; }
+            else { out += 'window.__zh.t(' + raw + ')'; wrapped++; }
+          } else out += raw;
+          prev = { type: 'literal', value: 'string' }; i = end; continue;
+        }
+        if (c === '`') {
+          const tpl = scanTemplate(src, i);
+          const raw = src.slice(i, tpl.end), end = tpl.end;
+          if (!skipContext(end) && isHumanText(tpl.statics)) { out += 'window.__zh.t(' + raw + ')'; wrapped++; }
+          else out += raw;
+          prev = { type: 'literal', value: 'template' }; i = end; continue;
+        }
+        if (/[A-Za-z_$]/.test(c)) {
+          let j = i + 1; while (j < n && /[\w$]/.test(src[j])) j++;
+          const word = src.slice(i, j); out += word; prev = { type: 'ident', value: word }; i = j; continue;
+        }
+        if (/[0-9]/.test(c)) {
+          let j = i + 1; while (j < n && /[\w.]/.test(src[j])) j++;
+          out += src.slice(i, j); prev = { type: 'number', value: 'num' }; i = j; continue;
+        }
+        if (/\s/.test(c)) { out += c; i++; continue; }
+        const tri = src.slice(i, i + 3), duo = src.slice(i, i + 2);
+        const punct = ['===', '!==', '...'].includes(tri) ? tri
+          : ['==', '!=', '=>', '?.', '++', '--', '&&', '||', '??', '+=', '-=', '*=', '/=', '<=', '>='].includes(duo) ? duo : c;
+        out += punct; prev = { type: 'punct', value: punct }; i += punct.length;
+      }
+      return { code: out, wrapped, substituted };
+    }
+    const BODY_PREFIXES = ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
+    const patched = [];
+    try {
+      const indexMatch = home.match(/\/assets\/index-[\w-]+\.js/);
+      let discovery = home;
+      if (indexMatch) { try { discovery += read(indexMatch[0]); } catch (e) { /* 找不到就只用首頁 */ } }
+      const findFile = (prefix, text) => {
+        const m = text.match(new RegExp('(?:/)?assets/(' + prefix + '-[\\w-]+\\.js)'));
+        return m ? '/assets/' + m[1] : null;
+      };
+      // atlaswin 只出現在 atlas 的 mapDeps，先抓 atlas 補探索文字
+      const atlasPath = findFile('atlas', discovery);
+      let atlasCode = null;
+      if (atlasPath) { try { atlasCode = read(atlasPath); discovery += atlasCode; } catch (e) { atlasCode = null; } }
+      for (const prefix of BODY_PREFIXES) {
+        const filePath = findFile(prefix, discovery);
+        if (!filePath) continue;
+        try {
+          let body = (prefix === 'atlas' && atlasCode) ? atlasCode : read(filePath);
+          body = body.replaceAll('"./', '"' + location.origin + '/assets/');
+          const r = patchModuleCode(body);
+          imports[location.origin + filePath] = URL.createObjectURL(new Blob([r.code], { type: 'text/javascript' }));
+          patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
+        } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
+      }
+    } catch (e) { console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message); }
+    window.__bodyHook = patched.length ? patched.join(',') : 'fallback';
+    if (!Object.keys(imports).length) throw new Error('i18n 與本體攔截皆失敗');
     if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
     const map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({ imports });
     (document.head || document.documentElement).appendChild(map);
-    window.__i18nHook = 'ok';
+    window.__i18nHook = i18nOk ? 'ok' : 'fallback';
   }
   try { installImportMapHook(); }
   catch (e) {

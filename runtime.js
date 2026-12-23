@@ -338,6 +338,61 @@
     return null;
   }
 
+
+  // 玩家獲得公告（聊天室/全域公告，伺服器組裝葡文）：卡片/裝備/道具/寵物蛋
+  // 葡文名全對到 twRO（字典整名優先，稀有度/精煉拆開再組回），玩家名不動。
+  function announceItemZh(raw) {
+    let t = String(raw).trim();
+    let prefix = '', suffix = '';
+    const refine = t.match(/^(\+\d+)\s+(.+)$/);
+    if (refine) { prefix = refine[1] + ' '; t = refine[2]; }
+    const rar = t.match(/^(.+?)\s*\[(Lendário|Lendaria|Rara|Raro|Épico|Epico|Comum|Legendary|Rare|Epic|Common|Mítico|Mitico)\]$/i);
+    if (rar) {
+      const R = { 'lendário': '傳說', 'lendaria': '傳說', 'rara': '稀有', 'raro': '稀有', 'épico': '史詩', 'epico': '史詩', 'comum': '普通', 'legendary': '傳說', 'rare': '稀有', 'epic': '史詩', 'common': '普通', 'mítico': '神話', 'mitico': '神話' };
+      suffix = ' [' + (R[rar[2].toLowerCase()] || rar[2]) + ']'; t = rar[1].trim();
+    }
+    let out = DICT[t];
+    if (!out) {
+      const carta = t.match(/^Carta (.+)$/);
+      const chapeu = t.match(/^Chapéu d[aeo] (.+)$/);
+      const ovo = t.match(/^Ovo d[aeo] (.+)$/);
+      if (carta) out = DICT['Carta ' + carta[1]] || (DICT[carta[1]] ? DICT[carta[1]] + '卡片' : null);
+      else if (chapeu) out = DICT[t] || (DICT[chapeu[1]] ? DICT[chapeu[1]] + '帽子' : null);
+      else if (ovo) out = DICT[t] || (DICT[ovo[1]] ? DICT[ovo[1]] + '寵物蛋' : null);
+    }
+    if (!out) {
+      // 裝備名 + 屬性/後綴（Espada de Fogo 類）：最長字典前綴 + 後段字典
+      const words = t.split(' ');
+      for (let n = words.length - 1; n >= 1 && !out; n--) {
+        const head = words.slice(0, n).join(' '), tail = words.slice(n).join(' ');
+        if (DICT[head] && DICT[tail]) out = DICT[head] + DICT[tail];
+        else if (DICT[head] && /^(de|da|do|das|dos) /.test(tail) && DICT[tail.replace(/^(de|da|do|das|dos) /, '')]) {
+          out = DICT[tail.replace(/^(de|da|do|das|dos) /, '')] + DICT[head];
+        }
+      }
+    }
+    if (!out) out = nameZh(t);
+    return prefix + out + suffix;
+  }
+  function announcePlaceZh(raw) {
+    const t = String(raw).trim().replace(/[!。.]$/, '');
+    return DICT[t] || nameZh(t
+      .replace(/Vulcão Corrompido de Thor/g, '腐化托爾火山')
+      .replace(/Campos Corrompidos de Niflheim/g, '腐化尼芙菲姆原野')
+      .replace(/Campos de Niflheim/g, '尼芙菲姆原野')
+      .replace(/Campos de Prontera/g, '普隆德拉原野')
+      .replace(/Floresta de Payon/g, '斐揚森林')
+      .replace(/Floresta do Pé Grande/g, '大腳熊森林')
+      .replace(/Caverna de Payon/g, '斐揚洞窟')
+      .replace(/Cavaleiros de Glast Heim/g, '克雷斯特漢姆騎士')
+      .replace(/Vulcão de Thor/g, '托爾火山')
+      .replace(/Templo de Odin/g, '奧丁神殿')
+      .replace(/Abismo Corrompido/g, '腐化深淵')
+      .replace(/Núcleo de Juperos/g, '朱佩羅斯核心')
+      .replace(/Torre sem Fim/g, '無限塔')
+      .replace(/Atlas do Cristal/g, '水晶地圖集'));
+  }
+
   // 含動態數字的句型
   const PATTERNS = [
 
@@ -416,7 +471,8 @@
     [/^(?:Parado demais|靜止 demais|站著不動太久) (\d+)\/(\d+): -([\d.,]+)% EXP (?:e|與) (?:drop|掉落)[.。] (?:Ande!|快移動！)$/, '站著不動太久 $1/$2：EXP 與掉落 -$3%。快移動！'],
     [/^(?:Esta carta vai em|This card goes in|Card slot): (.+)$/i, (m, s2) => '可裝備部位：' + slotListZh(s2)],
     [/^(?:Completes|Breaks) the set with (.+)$/, (m, a) => (m.startsWith('Completes') ? '與' + nameZh(a) + '組成套裝' : '與' + nameZh(a) + '的套裝被拆散')],
-    [/^(.+?) (?:obtained|ganhou|conseguiu) (.+)!$/, (m, who, item) => who + ' 獲得了' + nameZh(item) + '！'],
+    // 玩家獲得公告（無地點版；有 em/in 地點的由下方公告句型處理，避免先被這條吞掉）
+    [/^(.+?) (?:obtained|ganhou|conseguiu|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou|got|looted|received) ((?:(?! (?:em|in) ).)+)[!。]?$/, (m, who, item) => who + ' 獲得了' + announceItemZh(item) + '！'],
     [/^(?:weapon|armor|shield|garment|shoes|headgear) refine (\d+) or more$/i, (m, n) => '該裝備精煉值 +' + n + ' 以上'],
     [/^(.+?) refine (\d+) or more$/i, (m, a, n) => nameZh(a) + '精煉值 +' + n + ' 以上'],
     [/^(?:refino da arma|refino da armadura) (\d+) ou mais$/i, '該裝備精煉值 +$1 以上'],
@@ -609,6 +665,18 @@
     [/^🎟 Grande Rifa: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da Sorte em Prontera\.$/,
       '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
     // 玩家獲得道具公告：名字保留，道具/地點做已知詞彙替換
+    [/^(?:\[[^\]]+\]\s*)?(?:[^\w\sÀ-ÿ]+\s*)?(.+?) (?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/, (m, who, item, place) =>
+      who + ' 在' + announcePlaceZh(place) + '獲得了' + announceItemZh(item) + '！'],
+    [/^(?:\[[^\]]+\]\s*)?(?:[^\w\sÀ-ÿ]+\s*)?(.+?) (?:obtained|got|looted|received) (.+?) in (.+?)[!。]?$/, (m, who, item, place) =>
+      who + ' 在' + announcePlaceZh(place) + '獲得了' + announceItemZh(item) + '！'],
+    // 公告節點只剩後半（玩家名在另一個元素）：前導空格/無主詞版
+    [/^\s*(?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/, (m, item, place) =>
+      ' 在' + announcePlaceZh(place) + '獲得了' + announceItemZh(item) + '！'],
+    // 公告片段只剩「道具 em 地點」（如 Carta Mímico em Esfinge）：道具與地點都查得到才翻
+    [/^((?:Carta|Chapéu|Ovo|Espada|Faca|Adaga|Arco|Cajado|Machado|Lança|Armadura|Elmo|Escudo|Botas|Anel|Colar|Brinco|Manto|Túnica|Luva|Sapato|Vestido)\b.+?) em ([A-ZÀ-Þ].+?)[!。]?$/, (m, item, place) => {
+      const iz = announceItemZh(item), pz = announcePlaceZh(place);
+      return (!/[A-Za-zÀ-ÿ]{3,}/.test(iz) && !/[A-Za-zÀ-ÿ]{3,}/.test(pz)) ? '在' + pz + '獲得' + iz : m;
+    }],
     [/^(.+?) conseguiu (.+) em (.+)!$/, (m, who, item, place) => {
       // 先查字典整名（多詞卡名/道具名，如 Carta Senhor dos Orcs=獸人酋長卡片，
       // bRO 葡文名對 twRO 同編號卡名，見 translation/round16），查不到才逐詞替換
