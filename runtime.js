@@ -396,6 +396,141 @@
   // 含動態數字的句型
   const PATTERNS = [
 
+    // ===== round77：未翻譯清單 __18 新字串（293 條）源頭組裝句 =====
+    // 來源對照 round72 JS 快照：atlas（遺物/儀式/流浪首領/詞綴/貢品/詩人章節）、
+    // main（羈絆/精煉警告/市場分頁/葉子/DPS 爆擊率/地圖警告/場次 EXP）、
+    // charsheet（增益 da vida/獎品進倉庫）、chars（歌曲欄位/副歌說明）。
+    // 特定句放最前，避免被下方通用公告句型（conseguiu/ganhou）誤吞；
+    // 葡文原文與半翻譯版（框架已中文、零件仍葡文）同條覆蓋。
+    // 羈絆（main.js Vínculo com ${pet}: a/b (+g)；截圖半翻譯「釋放 com 瘋兔」同類）
+    [/^(?:Vínculo|羈絆|釋放) com (.+?)(?:[:：] | )(\d+)\/(\d+)(?: \(\+(\d+)\))?[.。]?$/,
+      (m, pet, a, b, g) => '與 ' + nameZh(pet) + ' 的羈絆：' + a + '/' + b + (g ? '（+' + g + '）' : '') + '。'],
+    [/^(?:Vínculo|羈絆|釋放) com (.+?)[:：] (\d+)\/(\d+)[.。] (?:As partidas de hoje já deram o máximo; o cantinho do Quarto ainda ajuda|今天的場次已給滿；房間角落還能幫忙)[.。]$/,
+      (m, pet, a, b) => '與 ' + nameZh(pet) + ' 的羈絆：' + a + '/' + b + '。今天的場次已達上限；房間的小角落還能幫上忙。'],
+    [/^(?:✦ )?(?:Vínculo completo com|與) (.+?)(?: 羈絆全滿)?[!！] (?:A aura do mascote agora brilha no seu personagem|寵物光環現在在你的角色身上發光)[.。]$/,
+      (m, pet) => '✦ 與 ' + nameZh(pet) + ' 羈絆全滿！寵物光環現在在你的角色身上發光。'],
+    // 場次 EXP（main.js Partida com menos de…；不可被公告句型 ganhou 誤吞）
+    [/^(?:Partida|對局|場次) com menos (?:de|共) 1 (?:minuto|分鐘)[:：] (?:você ganhou só|你 獲得了 só|你只獲得) ([\d.,]+)% (?:da EXP|的 EXP)[.。] (?:Jogue pelo menos 1 minuto para ganhar a EXP inteira|Jogue pelo menos 1 分鐘 來獲得 a EXP inteira|至少玩滿 1 分鐘才能獲得全部 EXP)[.。]$/,
+      '場次少於 1 分鐘：你只獲得 $1% 的 EXP。至少玩滿 1 分鐘才能獲得全部 EXP。'],
+    [/^Partida com menos de (\d+) segundos: você não ganhou EXP\. Jogue pelo menos (\d+) s para ganhar EXP \(e 1 minuto para ganhar a EXP inteira\)\.$/,
+      '場次少於 $1 秒：你沒有獲得 EXP。至少玩滿 $2 秒才能獲得 EXP（滿 1 分鐘獲得全部 EXP）。'],
+    // 地圖等級警告（main.js Os monstros daqui batem forte…，原文/半翻譯）
+    [/^(?:Os monstros daqui batem forte para o seu nível|Os 怪物 daqui batem forte 到 seu nível)[.。] (?:Se você cair logo no começo, quase não ganha EXP|Se 你 cair logo no começo, quase não ganha EXP)[:：] (?:partida com menos de|場次 com menos de) (\d+) (?:segundos não dá EXP e com menos de 1 minuto dá metade|秒不給 EXP，少於 1 分鐘給一半)[.。]$/,
+      '這裡的怪物對你的等級來說打得很痛。如果一開始就倒下，幾乎拿不到 EXP：少於 $1 秒的局不給 EXP，少於 1 分鐘只給一半。'],
+    // 貢品果實（atlas.js ${Selar|Pagar} põe N de Tributo no fruto…，原文/半翻譯）
+    [/^(Selar|Pagar|Seal|封存|支付) põe (\d+) de (?:Tributo|貢品) no fruto: ele volta travado em todo (?:Ritual|儀式) seu por (\d+), até (?:você|你) levar[.。]$/,
+      (m, verb, a, b) => ({ Selar: '封存', Seal: '封存', Pagar: '支付' }[verb] || verb)
+        + '會把 ' + a + ' 貢品放進果實：它會在你的每次儀式中以鎖定狀態回來，價格 ' + b + '，直到你拿走它。'],
+    // 精煉材料警告片段（main.js HTML 切碎：: o refino só usa X / deste personagem…）
+    [/^[:：] (?:o (?:refino|精煉)|精煉) só usa (.+)$/, (m, mat) => '：精煉只使用' + nameZh(mat)],
+    [/^deste (?:personagem|角色)[.。] (?:Os seus|你的) (\d+) (?:são vinculados|是綁定的)\s*[(（](?:vieram de purificar ou desmanchar|來自淨化或拆解)[)）][.。] (?:Consiga|取得) (.+?) (?:negociável|可交易) (?:nas expedições|nas 遠征|在遠征中?), (?:no Mercado|no 市場|在市場) ou (?:purificando|淨化) (?:minério bruto|粗礦石) (?:negociável|可交易) (?:aqui embaixo|就在下方)[.。]$/,
+      (m, n, mat) => '（此角色的）。你的 ' + n + ' 個是綁定的（來自淨化或拆解）。可透過遠征、市場取得可交易的'
+        + nameZh(mat) + '，或在下方淨化可交易的粗礦石取得。'],
+    // 持有量片段（main.js (tem N · M negociáveis)）
+    [/^\(tem (\d+)(?: · (\d+) (?:negociáve(?:l|is)|可交易))?\)?$/,
+      (m, n, t) => '（持有 ' + n + (t ? ' · ' + t + ' 可交易' : '') + '）'],
+    // 詞綴隨機（atlas.js ${min} a ${max} mods sorteados quando o item sai da fase）
+    [/^(\d+) a (\d+) (?:mods|個詞綴) sorteados quando o (?:item|道具) sai da fase$/,
+      '道具離開關卡時隨機出 $1 到 $2 個詞綴'],
+    [/^(\d+) (?:mods|個詞綴) sorteados quando o (?:item|道具) sai da fase$/,
+      '道具離開關卡時隨機出的 $1 個詞綴'],
+    // DPS 爆擊率（main.js ${zn(crits,hits)} crít）
+    [/^([\d.,]+)% crít$/, '$1% 爆擊'],
+    // 市場分頁（main.js ${a} anúncio(s) · página X de Y）
+    [/^(?:(\d+) (?:anúncios?|則刊登) · )?página (\d+) de (\d+)$/,
+      (m, n, a, b) => (n ? n + ' 則刊登 · ' : '') + '第 ' + a + ' / ' + b + ' 頁'],
+    // 二轉職業 chip（charsheet.js 2ª classe: ${name} 🔒 ${Job/Base 條件}）
+    [/^(?:2ª (?:classe|職業)|二轉職業)[:：] (.+?) (?:ou|或) (.+?) 🔒 Job (\d+) (?:e|與|和) Base (\d+)$/,
+      (m, a, b, j, base) => '二轉職業：' + nameZh(a) + ' 或 ' + nameZh(b) + ' 🔒 Job ' + j + ' 與 Base ' + base],
+    [/^(?:2ª (?:classe|職業)|二轉職業)[:：] (.+?) 🔒 Job (\d+) (?:e|與|和) Base (\d+)$/,
+      (m, a, j, base) => '二轉職業：' + nameZh(a) + ' 🔒 Job ' + j + ' 與 Base ' + base],
+    [/^(?:2ª (?:classe|職業)|二轉職業)[:：] (.+?) ✨$/,
+      (m, a) => '二轉職業：' + nameZh(a) + ' ✨'],
+    // 公告半翻譯版（玩家名保留原樣，含中文名；道具/地點查字典，卡片名跟怪物名）
+    [/^(.+?) 獲得了(.+?) em (.+?)[!！。]?$/,
+      (m, who, item, place) => who + ' 在' + announcePlaceZh(place) + '獲得了' + announceItemZh(item) + '！'],
+    // 詩人提示（atlas.js Com o Bardo Ícaro junto, em mapas a partir do Nv…）
+    [/^(?:Com o Bardo Ícaro junto|與該 詩人伊卡洛斯 junto|詩人伊卡洛斯隨行時)[,，]? (?:em mapas a partir do Nv|em 地圖 a partir do Nv|在 Lv) (\d+)(?: [(（](?:como |如同 |如 )(.+?)[)）])?[.。]\s*(?:As notas entram no fim da expedição|音符會在遠征結束時入帳|音符在遠征結束時計算)[.。]$/,
+      (m, n, place) => '詩人伊卡洛斯隨行時，在 Lv ' + n + ' 以上的地圖'
+        + (place ? '（如 ' + nameZh(place) + '）' : '') + '。音符在遠征結束時計算。'],
+    // MVP 逃跑倒數列（atlas.js MVP ${name}: foge em N s；偉士柏/維斯帕正規化 twRO 貝思波）
+    [/^MVP (.+?)[:：] foge em (\d+) s$/,
+      (m, name, n) => 'MVP ' + nameZh(name) + '：' + n + ' 秒後逃跑'],
+    [/^MVP (?:偉士柏|維斯帕)[:：] (\d+) 秒後逃跑$/, 'MVP 貝思波：$1 秒後逃跑'],
+    [/^MVPs (.+?) e (.+?)[:：] fogem em (\d+) s$/,
+      (m, a, b, n) => 'MVP ' + nameZh(a) + ' 與 ' + nameZh(b) + '：' + n + ' 秒後逃跑'],
+    [/^Horda (\d+) de (\d+)[:：] MVP (.+?)[:：] foge em (\d+) s$/,
+      (m, a, b, name, n) => '第 ' + a + ' / ' + b + ' 波：MVP ' + nameZh(name) + '：' + n + ' 秒後逃跑'],
+    // 等級加成列（atlas.js levelBonusText: Nv ${level}: +3% dano · +0,5% HP）
+    [/^(?:Nv|Lv) (\d+)[:：] \+([\d.,]+)% (?:dano|傷害)(?: · \+([\d.,、]+)% HP)?$/,
+      (m, n, d, hp) => 'Lv ' + n + '：+' + d.replace(',', '.') + '% 傷害'
+        + (hp ? ' · +' + hp.replace(/[,、]/, '.') + '% HP' : '')],
+    [/^([+-]\d+)[,、](\d+)% (HP|SP)$/, '$1.$2% $3'],
+    [/^(?:生命的|生命值?) (\d+)% → (\d+)% (?:HP|生命)$/, '$1% HP → $2% HP'],
+    // 歌曲欄位/副歌（chars.js Primeira Canção: vai no slot… / Refrão (Nv… da skill): …）
+    [/^(?:Primeira Canção|第一首歌)[:：] (?:vai no slot de Canção de uma arma de|vai 在欄位裡 de 歌曲 de uma arma de|放進) (.+?) (?:e toca em qualquer nível|e toca em qualquer nível|武器的歌曲欄位，在任何等級都能演奏)[.。]$/,
+      (m, cls) => '第一首歌：放進 ' + (SONG_JOB_ZH[cls.trim()] || CLASS_ZH[cls.trim()] || nameZh(cls))
+        + ' 武器的歌曲欄位，在任何等級都能演奏。'],
+    [/^Vai no slot de Canção de uma arma de (.+?)[.。] Toca para (.+?) com Base (\d+) ou renascido[.。]$/,
+      (m, cls, who, n) => '放進 ' + (SONG_JOB_ZH[cls.trim()] || CLASS_ZH[cls.trim()] || nameZh(cls))
+        + ' 武器的歌曲欄位。為 Base ' + n + ' 或轉生後的 '
+        + (SONG_JOB_ZH[who.trim()] || CLASS_ZH[who.trim()] || nameZh(who)) + ' 演奏。'],
+    [/^(?:Refrão|副歌) [(（](?:Nv (\d+) da skill|Nv (\d+) 的技能|技能 Lv (\d+)|Nv (\d+))[)）][:：]\s*(.+)$/,
+      (m, a, b, c, d, rest) => '副歌（技能 Lv ' + (a || b || c || d) + '）：'
+        + (DICT[rest.replace(/[.。]$/, '')] || nameZh(rest.replace(/[.。]$/, ''))) + '。'],
+    // 遺物出現/疊層（atlas.js Uma relíquia ${rar} apareceu: ${name}! / Relíquia Rara! …）
+    [/^Uma relíquia (comum|rara|épica|lendária) (?:apareceu|出現了)[:：] (.+?)[!！]$/,
+      (m, rar, item) => '出現了' + ({ comum: '普通', rara: '稀有', 'épica': '史詩', 'lendária': '傳說' }[rar])
+        + '遺物：' + nameZh(item) + '！'],
+    [/^(?:Relíquia|遺物) (Comum|Rara|Épica|Lendária|普通|稀有|史詩|傳說)[!！] (.+?) (\d+)\/(\d+)[:：] (.+?) \((\d+) s\)[.。]$/,
+      (m, rar, item, a, b, desc, sec) => ({ Comum: '普通', Rara: '稀有', 'Épica': '史詩', 'Lendária': '傳說' }[rar] || rar)
+        + '遺物！' + nameZh(item) + ' ' + a + '/' + b + '：'
+        + (DICT[desc] || desc) + '（' + sec + ' 秒）。'],
+    // 葉子恢復（main.js VIP ganha +N folha por dia. Voltam em H h M min…）
+    [/^VIP (?:ganha )?\+(\d+) (?:folha por dia|片葉子／天)[.。]\s*(?:Voltam em|將於以下時間恢復：)\s*(\d+) h (\d+) min\s*[(（]?(?:meia-noite de Brasília|巴西利亞時間午夜)[)）]?[.。]$/,
+      'VIP 每天多得 +$1 片葉子。將於 $2 小時 $3 分鐘後恢復（巴西利亞時間午夜）。'],
+    [/^VIP: \+(\d+) folha por dia[.。] ?$/, 'VIP：每天多得 +$1 片葉子。'],
+    // 擊敗流浪首領（atlas.js Você/A dupla derrotou o chefe errante ${name}!）
+    [/^(?:Você|你) derrotou o (?:chefe|首領) errante (.+?)[!！]$/,
+      (m, name) => '你擊敗了流浪首領 ' + nameZh(name) + '！'],
+    [/^A dupla derrotou o chefe errante (.+?)[!！]$/,
+      (m, name) => '雙人組擊敗了流浪首領 ' + nameZh(name) + '！'],
+    // 效果生效中標籤（main.js ${raridade} · efeito ativo）
+    [/^(?:(.+?) · )?(?:efeito ativo|efeito 啟用中)$/,
+      (m, rar) => (rar ? nameZh(rar) + ' · ' : '') + '效果生效中'],
+    // 儀式商店狀態值 kept（atlas.js offer.state；顯示標籤，已保留）
+    [/^kept$/, '已保留'],
+    // 關閉倒數（atlas.js · fecha em ${Hb(...)}；半翻譯 · H h M min 後關閉）
+    [/^· (?:fecha em|closes in) (.+)$/, (m, dur) => '· ' + durZh(dur) + '後關閉'],
+    [/^· (\d+) h (\d+) min 後關閉$/, '· $1 小時 $2 分鐘後關閉'],
+    [/^· Nv (\d+)$/, '· Lv $1'],
+    [/^(Base|Job) (\d+)$/, '$1 $2'],
+    // 章節接受（atlas.js ♪ Capítulo aceito: ${title}. O Bardo Ícaro…）
+    [/^♪ (?:Capítulo aceito|第 aceito 章)[:：]\s*(.+?)[.。] (?:O Bardo Ícaro vai com você nas Expedições|O 詩人伊卡洛斯 vai com 你 nas 遠征)[!！]$/,
+      (m, title) => '♪ 已接受章節：' + nameZh(title) + '。詩人伊卡洛斯會陪你遠征！'],
+    // 警告列（atlas.js onWarning: Chefe errante/MVP apareceu/Ritual/horda/Última horda）
+    [/^⚠ (?:Chefe errante|流浪首領)[:：] (.+?)[!！] (?:Ele foge em|牠將於) (\d+) s ?⚠$/,
+      (m, name, n) => '⚠ 流浪首領：' + nameZh(name) + '！牠將於 ' + n + ' 秒後逃跑 ⚠'],
+    [/^⚠ (?:Herói Corrompido|腐化英雄)[:：] (.+?)[!！] (?:Ele foge em|牠將於) (\d+) s ?⚠$/,
+      (m, name, n) => '⚠ 腐化英雄：' + nameZh(name) + '！牠將於 ' + n + ' 秒後逃跑 ⚠'],
+    [/^⚠ MVP (.+?) (?:apareceu|出現了)[!！] ⚠$/,
+      (m, name) => '⚠ MVP ' + nameZh(name) + ' 出現了！ ⚠'],
+    [/^⚠ MVPs (.+?) e (.+?) apareceram[!！] ⚠$/,
+      (m, a, b) => '⚠ MVP ' + nameZh(a) + ' 與 ' + nameZh(b) + ' 出現了！ ⚠'],
+    [/^⚠ (?:O Ritual da Árvore (Rubra|Irmã)|O (緋紅之樹的儀式|姊妹之樹的儀式)) (?:começou|已開始)[!！] (?:Abata os monstros dentro do círculo|Abata os 怪物 dentro do círculo|擊倒圈內的怪物)[.。] ⚠$/,
+      (m, tree, zh) => '⚠ ' + (zh || (tree === 'Irmã' ? '姊妹之樹的儀式' : '緋紅之樹的儀式'))
+        + '開始了！擊倒圈內的怪物。 ⚠'],
+    [/^⚠ (?:Ritual|儀式)[:：] horda (\d+) (?:de|共) (\d+)[!！] ⚠$/,
+      '⚠ 儀式：第 $1 / $2 波！ ⚠'],
+    [/^⚠ Última horda: o MVP (.+?) (?:veio ao Ritual|來到了儀式)[!！]\s*(?:Ele foge em|牠將於) (\d+) s[.。]? ⚠$/,
+      (m, name, n) => '⚠ 最後一波：MVP ' + nameZh(name) + ' 來到儀式了！牠將於 ' + n + ' 秒後逃跑。 ⚠'],
+    [/^⚠ Última horda: os MVPs (.+?) vieram ao Ritual[!！] Eles fogem em (\d+) s[.。]? ⚠$/,
+      (m, names, n) => '⚠ 最後一波：MVP ' + names.split(' e ').map((x) => nameZh(x)).join(' 與 ')
+        + ' 來到儀式了！牠們將於 ' + n + ' 秒後逃跑。 ⚠'],
+    // 獎品進倉庫（charsheet.js ${prize} foi para o Armazém.，原文/半翻譯）
+    [/^([^.。]{1,40}?) (?:foi para o Armazém|foi 到 倉庫)[.。]$/,
+      (m, item) => nameZh(item) + ' 已送進倉庫。'],
+
     // ===== round51：道具/卡片組裝句（截圖漏翻類）=====
     // ===== round52：組裝句源頭覆蓋（巢狀/條件/標籤/公告）=====
     [/^Nv (\d+) · (.+)$/, (m, n, rest) => 'Lv ' + n + ' · ' + rest.split(' · ').map((x) => ELE_ZH[x.trim()] || RACE_ZH[x.trim()] || nameZh(x.trim())).join(' · ')],
@@ -693,10 +828,10 @@
       '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
     [/^🎟 Grande Rifa: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da Sorte em Prontera\.$/,
       '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
-    // 玩家獲得道具公告：名字保留，道具/地點做已知詞彙替換
-    [/^(?:\[[^\]]+\]\s*)?(?:[^\w\sÀ-ÿ]+\s*)?(.+?) (?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/, (m, who, item, place) =>
+    // 玩家獲得道具公告：名字保留（含中文名，前綴符號類別排除 CJK 避免吃掉名字），道具/地點做已知詞彙替換
+    [/^(?:\[[^\]]+\]\s*)?(?:[^\w\sÀ-ÿ\u4e00-\u9fff]+\s*)?(.+?) (?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/, (m, who, item, place) =>
       who + ' 在' + announcePlaceZh(place) + '獲得了' + announceItemZh(item) + '！'],
-    [/^(?:\[[^\]]+\]\s*)?(?:[^\w\sÀ-ÿ]+\s*)?(.+?) (?:obtained|got|looted|received) (.+?) in (.+?)[!。]?$/, (m, who, item, place) =>
+    [/^(?:\[[^\]]+\]\s*)?(?:[^\w\sÀ-ÿ\u4e00-\u9fff]+\s*)?(.+?) (?:obtained|got|looted|received) (.+?) in (.+?)[!。]?$/, (m, who, item, place) =>
       who + ' 在' + announcePlaceZh(place) + '獲得了' + announceItemZh(item) + '！'],
     // 公告節點只剩後半（玩家名在另一個元素）：前導空格/無主詞版
     [/^\s*(?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/, (m, item, place) =>
@@ -1139,7 +1274,7 @@
       (m, icon, when, extra) => icon + ' 這個角色今天已經進去過了。下次入場在 ' + durZh(when) + ' 開放。你的其他角色有各自的入場次數。' + extra],
     [/^(.+?) This character already fought today\. Their next entry opens at (.+?)\. Your other characters have their own entries\.(.*)$/,
       (m, icon, when, extra) => icon + ' 這個角色今天已經打過了，下次入場在 ' + durZh(when) + ' 開啟。你的其他角色有各自的入場次數。' + extra],
-    [/^· closes in ([^.\n?]{1,40})$/, (m, dur) => '· ' + durZh(dur) + ' 後關閉'],
+    [/^· closes in ([^.\n?]{1,40})$/, (m, dur) => '· ' + durZh(dur) + '後關閉'],
     [/^closes in ([^.\n?]{1,40})$/, (m, dur) => durZh(dur) + ' 後結束'],
     [/^· Next: (.+?) in ([^.\n?]{1,40})$/,
       (m, what, dur) => '· 下一個：' + nameZh(what) + '，' + durZh(dur) + ' 後'],
@@ -1182,9 +1317,28 @@
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
     if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
+    // round77：已是中文譯文、只剩慣用縮寫（AGI/DEX/HP/Base/Job/Lv/MVP…）的
+    // 字串不收集——源頭攔截/子字串翻好的數值列被重掃時曾整批誤收進清單。
+    // 仍有葡/英文詞殘留者照收（半翻譯不放行）。
+    if (/[\u4e00-\u9fff]/.test(s)) {
+      const KEPT = new Set(['Base', 'Job', 'EXP', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss',
+        'Ragna', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF',
+        'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Esc', 'z']);
+      const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
+      if (!foreign.length) return;
+      if (foreign.every((w) => isIdLikeToken(w))) return; // 只剩玩家 ID 樣式詞
+    }
+    if (/^[0-9a-f]{32,}$/i.test(s)) return; // hash/ID 雜湊，非文字
+    if (s === 'kept') return;
+    if (/^(?:Base|Job|Lv) \d+$/.test(s)) return; // 等級標籤，已是慣用寫法 // 儀式商店 offer.state 列舉值，顯示由句型翻「已保留」
     // 玩家 ID/名字不收集（單一 ID 樣式詞、雙詞人名、ID 聊天前綴）；
     // 含葡文常用詞/標籤詞者是 UI 文字（Primeira Canção、Dano: alto），照收
     if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_£$.-]*$/.test(s) && idLikeTokens(s).length) return;
+    // 單一詞、非葡文常用詞、字典也沒有：玩家名字樣式（Hatori/Keito…），不收集不翻譯
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_£$.-]*$/.test(s) && !hasPtWord(s) && !DICT[s]) return;
+    // ID 樣式詞 + 單字母尾綴（Th3l1c14 x 類玩家名）不收集
+    const toks = s.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_]*/g) || [];
+    if (toks.length && toks.every((w) => w.length === 1 || isIdLikeToken(w))) return;
     if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s) && !hasStrongPtResidue(s)) return;
     if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*:\s/.test(s) && idLikeTokens(s.split(':')[0]).length
       && !PT_LABELS.has(s.split(':')[0].toLowerCase())) return;
@@ -1583,6 +1737,7 @@
   function isNonText(s) {
     const t = s.trim();
     if (/^#[0-9a-fA-F]{3,8}$/.test(t)) return true;
+    if (/^[0-9a-f]{32,}$/i.test(t)) return true; // hash/ID 雜湊
     if (/\.(bmp|png|jpg|jpeg|gif|webp|mp3|ogg|wav|json|js|css|woff2?|ttf|tga)\b/i.test(t) && !/[\u4e00-\u9fff]/.test(t)) return true;
     if (/^\/[A-Za-z0-9]+$/.test(t)) return true; // 表情指令本身
     if (/^(https?:\/\/|www\.)\S+$/.test(t) || /^\S+@\S+\.\S+$/.test(t)) return true;

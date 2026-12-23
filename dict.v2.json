@@ -111773,7 +111773,7 @@
    "zh": "MVP 瓦爾基里巴基力蘭特克力斯"
   },
   "MVP Vesper": {
-   "zh": "MVP 偉士柏"
+   "zh": "MVP 貝思波"
   },
   "MVP and mini-boss cards": {
    "zh": "MVP 與迷你 Boss 卡片"
@@ -157773,6 +157773,132 @@
   },
   "Poção · {0} s": {
    "zh": "藥水 · {0} 秒"
+  },
+  "{0}% crít": {
+   "zh": "{0}% 爆擊"
+  },
+  "{0} crít": {
+   "zh": "{0} 爆擊"
+  },
+  "efeito ativo": {
+   "zh": "效果生效中"
+  },
+  "{0} · efeito ativo": {
+   "zh": "{0} · 效果生效中"
+  },
+  "Refrão": {
+   "zh": "副歌"
+  },
+  "dois anéis seguidos": {
+   "zh": "連續兩個圓環"
+  },
+  "cada abate devolve vida": {
+   "zh": "每次擊殺恢復 HP"
+  },
+  "Vínculo com {0}: {1}/{2} (+{3}).": {
+   "zh": "與 {0} 的羈絆：{1}/{2}（+{3}）。"
+  },
+  "Vínculo com {0}: {1}/{2}. As partidas de hoje já deram o máximo; o cantinho do Quarto ainda ajuda.": {
+   "zh": "與 {0} 的羈絆：{1}/{2}。今天的場次已達上限；房間的小角落還能幫上忙。"
+  },
+  "✦ Vínculo completo com {0}! A aura do mascote agora brilha no seu personagem.": {
+   "zh": "✦ 與 {0} 羈絆全滿！寵物光環現在在你的角色身上發光。"
+  },
+  "Partida com menos de 1 minuto: você ganhou só {0}% da EXP. Jogue pelo menos 1 minuto para ganhar a EXP inteira.": {
+   "zh": "場次少於 1 分鐘：你只獲得 {0}% 的 EXP。至少玩滿 1 分鐘才能獲得全部 EXP。"
+  },
+  "Os monstros daqui batem forte para o seu nível. Se você cair logo no começo, quase não ganha EXP: partida com menos de {0} segundos não dá EXP e com menos de 1 minuto dá metade.": {
+   "zh": "這裡的怪物對你的等級來說打得很痛。如果一開始就倒下，幾乎拿不到 EXP：少於 {0} 秒的局不給 EXP，少於 1 分鐘只給一半。"
+  },
+  "{0} põe {1} de Tributo no fruto: ele volta travado em todo Ritual seu por {2}, até você levar.": {
+   "zh": "{0} 會把 {1} 貢品放進果實：它會在你的每次儀式中以鎖定狀態回來，價格 {2}，直到你拿走它。"
+  },
+  ": o refino só usa {0}": {
+   "zh": "：精煉只使用{0}"
+  },
+  "deste personagem. Os seus {0} são vinculados (vieram de purificar ou desmanchar). Consiga {1} negociável nas expedições, no Mercado ou purificando minério bruto negociável aqui embaixo.": {
+   "zh": "（此角色的）。你的 {0} 個是綁定的（來自淨化或拆解）。可透過遠征、市場取得可交易的{1}，或在下方淨化可交易的粗礦石取得。"
+  },
+  "(tem {0} · {1} negociável)": {
+   "zh": "（持有 {0} · {1} 可交易）"
+  },
+  "(tem {0} · {1} negociáveis)": {
+   "zh": "（持有 {0} · {1} 可交易）"
+  },
+  "{0} mods sorteados quando o item sai da fase": {
+   "zh": "道具離開關卡時隨機出的 {0} 個詞綴"
+  },
+  "{0} a {1} mods sorteados quando o item sai da fase": {
+   "zh": "道具離開關卡時隨機出 {0} 到 {1} 個詞綴"
+  },
+  "página {0} de {1}": {
+   "zh": "第 {0} / {1} 頁"
+  },
+  "{0} anúncios · página {1} de {2}": {
+   "zh": "{0} 則刊登 · 第 {1} / {2} 頁"
+  },
+  "{0} anúncio · página {1} de {2}": {
+   "zh": "{0} 則刊登 · 第 {1} / {2} 頁"
+  },
+  "2ª classe: {0} 🔒 {1}": {
+   "zh": "二轉職業：{0} 🔒 {1}"
+  },
+  "· fecha em {0}": {
+   "zh": "· {0} 後關閉"
+  },
+  "♪ Capítulo aceito: {0}. O Bardo Ícaro vai com você nas Expedições!": {
+   "zh": "♪ 已接受章節：{0}。詩人伊卡洛斯會陪你遠征！"
+  },
+  "Com o Bardo Ícaro junto, em mapas a partir do Nv {0} (como {1}). As notas entram no fim da expedição.": {
+   "zh": "詩人伊卡洛斯隨行時，在 Lv {0} 以上的地圖（如 {1}）。音符在遠征結束時計算。"
+  },
+  "Com o Bardo Ícaro junto, em mapas a partir do Nv {0}. As notas entram no fim da expedição.": {
+   "zh": "詩人伊卡洛斯隨行時，在 Lv {0} 以上的地圖。音符在遠征結束時計算。"
+  },
+  "Primeira Canção: vai no slot de Canção de uma arma de {0} e toca em qualquer nível.": {
+   "zh": "第一首歌：放進 {0} 武器的歌曲欄位，在任何等級都能演奏。"
+  },
+  "Refrão (Nv {0} da skill): {1}": {
+   "zh": "副歌（技能 Lv {0}）：{1}"
+  },
+  "Uma relíquia {0} apareceu: {1}!": {
+   "zh": "出現了{0}遺物：{1}！"
+  },
+  "MVP {0} apareceu!": {
+   "zh": "MVP {0} 出現了！"
+  },
+  "Chefe errante: {0}! Ele foge em {1} s": {
+   "zh": "流浪首領：{0}！牠將於 {1} 秒後逃跑"
+  },
+  "Herói Corrompido: {0}! Ele foge em {1} s": {
+   "zh": "腐化英雄：{0}！牠將於 {1} 秒後逃跑"
+  },
+  "Você derrotou o chefe errante {0}!": {
+   "zh": "你擊敗了流浪首領 {0}！"
+  },
+  "A dupla derrotou o chefe errante {0}!": {
+   "zh": "雙人組擊敗了流浪首領 {0}！"
+  },
+  "Ritual: horda {0} de {1}!": {
+   "zh": "儀式：第 {0} / {1} 波！"
+  },
+  "Última horda: o MVP {0} veio ao Ritual! Ele foge em {1} s.": {
+   "zh": "最後一波：MVP {0} 來到儀式了！牠將於 {1} 秒後逃跑。"
+  },
+  "Última horda: os MVPs {0} vieram ao Ritual! Eles fogem em {1} s.": {
+   "zh": "最後一波：MVP {0} 來到儀式了！牠們將於 {1} 秒後逃跑。"
+  },
+  "MVP {0}: foge em {1} s": {
+   "zh": "MVP {0}：{1} 秒後逃跑"
+  },
+  "VIP ganha +{0} folha por dia.": {
+   "zh": "VIP 每天多得 +{0} 片葉子。"
+  },
+  "Nv {0}: +3% dano": {
+   "zh": "Lv {0}：+3% 傷害"
+  },
+  "Nv {0}: +3% dano · +0,5% HP": {
+   "zh": "Lv {0}：+3% 傷害 · +0.5% HP"
   }
  }
 }
