@@ -7,12 +7,12 @@
       "bytes": 199358
     },
     "dict.json": {
-      "sha256": "fc5a8de3a0b3ff58b01f7ed6f5785b33ef74ec48af2fba879a09b45c47bdb849",
-      "bytes": 4384869
+      "sha256": "21ee1a6ab1392cc8b4061a3ef975f489b7c236ebd9e3abe80ecfc86b9c2a52cf",
+      "bytes": 4340179
     },
     "dict.v2.json": {
-      "sha256": "c618dfdc72ede2c82edf43c6e4c0ccd9b6b86145343abc5a88564e784095e3a3",
-      "bytes": 5756818
+      "sha256": "9b49acfb3efaefc3d3f193596146453e30bf5d8a80886552b482e2b9aa903074",
+      "bytes": 5235193
     }
   }
 }
