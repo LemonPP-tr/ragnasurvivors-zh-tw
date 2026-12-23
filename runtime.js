@@ -963,10 +963,23 @@
     'Seal', 'Drops', 'Cap', 'Staff', 'Guard', 'Wave', 'Shell', 'Root', 'Paper',
     'Horn', 'Explosion', 'Dagger', 'Katar', 'Mace', 'Shield', 'Shoes', 'Whip',
     'Fury', 'Sprint', 'Tracking']);
+  // 已是譯文的整串文字不再重翻（冪等）：源頭攔截先換好的中文、或我們寫進
+  // DOM 的譯文被 MutationObserver/機翻重掃送回來時，若再跑子字串/句型，
+  // 殘留的專名/縮寫會被二次改寫（EXP→經驗值、Safari→狩獵之旅），雙語
+  // 搜尋關鍵字條目（譯文=原文+中文關鍵字，如 troca trade…→原文+交易 協商）
+  // 更會把原文子字串再展開一次、中文越接越長無限迴圈。譯文若同時是字典
+  // key 且另有譯法（AGI→AGI 敏捷），不列入，原文照常翻譯。
+  const ALREADY_TRANSLATED = new Set();
+  for (const v of Object.values(DICT)) {
+    if (typeof v === 'string' && v && !(v in DICT && DICT[v] !== v)) ALREADY_TRANSLATED.add(v);
+  }
   for (const k of Object.keys(DICT)) {
     if (k.length < 4 || k.length > 60) continue;
     if (SUBSTRING_BLOCK.has(k)) continue; // 通用短詞不做子字串替換，避免 +10% Good. 變 +10% 好。
     if (/\{\d+\}/.test(k)) continue; // 數字範本條目不做子字串替換
+    // 譯文包含原文的條目（雙語搜尋關鍵字）只整串命中，不做子字串展開，
+    // 否則譯文裡的原文片段會被再換成整條譯文、每翻一次多接一段中文。
+    if (DICT[k] !== k && typeof DICT[k] === 'string' && DICT[k].includes(k)) continue;
     const first = (k.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/) || [])[0];
     if (!first) continue;
     if (!SUBSTRING_INDEX.has(first)) SUBSTRING_INDEX.set(first, []);
@@ -1301,6 +1314,10 @@
   function translateUncached(text) {
     const trimmed = text.trim();
     if (DICT[trimmed]) return text.replace(trimmed, () => DICT[trimmed]);
+    if (ALREADY_TRANSLATED.has(trimmed)) return text; // 已是譯文，不重翻（防迴圈/漂移）
+    // 範本譯文填入數字後的形態（畫面實際顯示）同理：數字正規化後若正是
+    // 某條譯文範本，代表已翻好，不再二次改寫殘留的 EXP/Safari 等詞。
+    if (/\d/.test(trimmed) && ALREADY_TRANSLATED.has(normalizeNumbers(trimmed).template)) return text;
     const tmpl = templateLookup(trimmed);
     if (tmpl) return text.replace(trimmed, () => tmpl);
     const named = namedTemplateLookup(trimmed);
@@ -1538,12 +1555,31 @@
   // value，也不翻它們與 contenteditable 內部的文字；只翻 placeholder/title/
   // aria-label/alt 這類畫面標籤屬性（創角畫面 Name 欄位的 placeholder 照翻）。
   const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  // 迴圈防護：記住每個節點/屬性上次由我們寫入的譯文。MutationObserver
+  // 回音或機翻完成後的全頁重掃把同一節點再送進來時，現值就是我們寫的
+  // 譯文，不再寫入——否則譯文包含原文（雙語關鍵字）或殘留外文詞的條目
+  // 會被反覆重翻、越接越長或來回跳。例外：機翻結果回來要把半翻譯升級
+  // 成完整譯文時放行。遊戲把節點更新成新原文（現值≠上次譯文）照常翻譯，
+  // 動態數字/內容更新不受影響。
+  const WRITTEN_TEXT = new WeakMap();
+  const WRITTEN_ATTR = new WeakMap();
+  function isOwnEcho(current, lastWritten) {
+    return lastWritten !== undefined && current.trim() === lastWritten.trim();
+  }
+  function isMtUpgrade(current, t) {
+    const cached = mtCache[current.trim()];
+    return !!cached && t.trim() === cached;
+  }
   function translateNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
       const p = node.parentNode;
       if (p && p.closest && p.closest('[data-zh-tw-ui]')) return;
-      const t = translate(node.nodeValue);
-      if (t !== node.nodeValue) node.nodeValue = t;
+      const cur = node.nodeValue;
+      const t = translate(cur);
+      if (t === cur) return;
+      if (isOwnEcho(cur, WRITTEN_TEXT.get(node)) && !isMtUpgrade(cur, t)) return;
+      node.nodeValue = t;
+      WRITTEN_TEXT.set(node, t);
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -1552,7 +1588,12 @@
       const v = node.getAttribute && node.getAttribute(attr);
       if (v) {
         const t = translate(v);
-        if (t !== v) node.setAttribute(attr, t);
+        if (t === v) continue;
+        const written = WRITTEN_ATTR.get(node) || {};
+        if (isOwnEcho(v, written[attr]) && !isMtUpgrade(v, t)) continue;
+        node.setAttribute(attr, t);
+        written[attr] = t;
+        WRITTEN_ATTR.set(node, written);
       }
     }
     const tag = (node.tagName || '').toUpperCase();
