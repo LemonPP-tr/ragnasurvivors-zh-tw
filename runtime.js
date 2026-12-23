@@ -280,6 +280,19 @@
       (m, job, skill, mech) => (SONG_JOB_ZH[job.trim()] || CLASS_ZH[job.trim()] || nameZh(job.trim())) + ' · '
         + (SONG_SKILL_ZH[skill.trim()] || nameZh(skill.trim())) + ' · ' + SONG_MECH_ZH[mech]
         + (/Primeira Canção|First Song|第一首歌/.test(m) ? ' · 第一首歌' : '')],
+    // round69：屬性說明組裝句（標籤+葡文說明，ponto 被子字串翻成「點」後整串對不到；正規化回葡文再查字典）
+    [/^(Força|力量|Agilidade|敏捷|Vitalidade|體力|Inteligência|智力|Destreza|靈巧|Sorte|運氣|幸運)[:：] (?=.*\b(?:por|de)\b)(.+)$/,
+      (m, label, desc) => {
+        const pt = { '力量': 'Força', '敏捷': 'Agilidade', '體力': 'Vitalidade', '智力': 'Inteligência', '靈巧': 'Destreza', '運氣': 'Sorte', '幸運': 'Sorte' }[label] || label;
+        const norm = desc.replace(/ por 點$/, ' por ponto').replace(/傷害 crítico/g, 'de dano crítico')
+          .replace(/de 攻擊速度/g, 'de velocidade de ataque').replace(/de 移動/g, 'de movimento')
+          .replace(/HP 上限/g, 'de HP máximo').replace(/de 魔法攻擊/g, 'de ATQM')
+          .replace(/傷害 mágico/g, 'dano mágico').replace(/SP 上限/g, 'SP máximo');
+        return DICT[pt + ': ' + norm] || DICT[m] || m;
+      }],
+    // 帳號句型：email 原樣保留，不進字典
+    [/^Conectado como (\S+@\S+)$/, '以 $1 登入中'],
+    [/^Minha conta \((\S+@\S+)\)$/, '我的帳號 ($1)'],
     // round66：蛋掉落/稀有度/帶寵/站著不動組裝句（原文與半翻譯版）
     [/^The egg \((.+?)\) (?:drops from|從以下掉落): (.+)$/, (m, egg, mon) => '蛋（' + nameZh(egg) + '）掉落來源：' + nameZh(mon)],
     [/^(.+?) · (?:not found yet|找不到 yet)$/, (m, r) => nameZh(r) + ' · 尚未發現'],

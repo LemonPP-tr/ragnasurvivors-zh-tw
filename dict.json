@@ -44741,5 +44741,21 @@
  "deviling": "惡魔波利",
  "vocal": "蝗蟲之王",
  "quit": "離開",
- "+1 no Nv 30": "+1（Lv 30）"
+ "+1 no Nv 30": "+1（Lv 30）",
+ "Agilidade: +1% de velocidade de ataque e +0,5% de movimento por 點": "敏捷：每點 +1% 攻擊速度、+0,5% 移動速度",
+ "Destreza: +2% de ATQ à distância, +1% de ATQ físico e de ATQM e +1% de velocidade de ataque por 點": "靈巧：每點 +2% 遠距離 ATK、+1% 物理 ATK 和 MATK、+1% 攻擊速度",
+ "Força: +2% de ATQ físico (corpo a corpo) e +1% de ATQ à distância por 點": "力量：每點 +2% 物理 ATK（近戰）、+1% 遠距離 ATK",
+ "Sorte: +0,5% de crítico, +0,5% 傷害 crítico e +1% de zeny por 點": "幸運：每點 +0.5% 爆擊機率、+0.5% 爆擊傷害與 +1% Zeny",
+ "Vitalidade: +2% de HP máximo e +0,05 HP/s por 點": "體力：每點 +2% HP 上限與 +0,05 HP/s",
+ "力量: +2% de ATQ físico (corpo a corpo) e +1% de ATQ à distância por 點": "力量：每點 +2% 物理 ATK（近戰）、+1% 遠距離 ATK",
+ "力量：每點 +2% 物理 ATQ（近戰）和 +1% 遠程 ATQ": "力量：每點 +2% 物理 ATK（近戰）、+1% 遠距離 ATK",
+ "敏捷: +1% de 攻擊速度 e +0,5% 移動 por 點": "敏捷：每點 +1% 攻擊速度、+0,5% 移動速度",
+ "運氣: +0,5% de crítico, +0,5% 傷害 crítico e +1% de Zeny por 點": "幸運：每點 +0.5% 爆擊機率、+0.5% 爆擊傷害與 +1% Zeny",
+ "靈巧: +2% de ATQ à distância, +1% de ATQ físico e de 魔法攻擊 e +1% de 攻擊速度 por 點": "靈巧：每點 +2% 遠距離 ATK、+1% 物理 ATK 和 MATK、+1% 攻擊速度",
+ "體力: +2% HP 上限 e +0,05 HP/s por 點": "體力：每點 +2% HP 上限與 +0,05 HP/s",
+ "Agilidade: +{0}% de velocidade de ataque e +{1},{2}% de movimento por 點": "敏捷：每點 +{0}% 攻擊速度、+{1},{2}% 移動速度",
+ "Destreza: +{0}% de ATQ à distância, +{1}% de ATQ físico e de ATQM e +{2}% de velocidade de ataque por 點": "靈巧：每點 +{0}% 遠距離 ATK、+{1}% 物理 ATK 和 MATK、+{2}% 攻擊速度",
+ "Força: +{0}% de ATQ físico (corpo a corpo) e +{1}% de ATQ à distância por 點": "力量：每點 +{0}% 物理 ATK（近戰）、+{1}% 遠距離 ATK",
+ "Sorte: +{0},{1}% de crítico, +{2},{3}% 傷害 crítico e +{4}% de zeny por 點": "幸運：每點 +{0},{1}% 爆擊機率、+{2},{3}% 爆擊傷害與 +{4}% Zeny",
+ "Vitalidade: +{0}% de HP máximo e +{1},{2} HP/s por 點": "體力：每點 +{0}% HP 上限與 +{1},{2} HP/s"
 }
