@@ -70,7 +70,11 @@
       '🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
     // 玩家獲得道具公告：名字保留，道具/地點做已知詞彙替換
     [/^(.+?) conseguiu (.+) em (.+)!$/, (m, who, item, place) => {
-      const fix = (s) => s
+      // 先查字典整名（多詞卡名/道具名，如 Carta Senhor dos Orcs=獸人酋長卡片，
+      // bRO 葡文名對 twRO 同編號卡名，見 translation/round16），查不到才逐詞替換
+      const fix = (s) => (DICT[s.trim()] || s)
+        .replace(/^Carta (.+)$/, (mm, name) => DICT['Carta ' + name] || (DICT[name] ? DICT[name] + '卡片' : mm))
+        .replace(/^Chapéu d[aeo] (.+)$/, (mm, name) => DICT['Chapéu de ' + name] || DICT['Chapéu da ' + name] || (DICT[name] ? DICT[name] + '帽子' : mm))
         .replace(/Vulcão Corrompido de Thor/g, '腐化托爾火山')
         .replace(/Campos Corrompidos de Niflheim/g, '腐化尼芙菲姆原野')
         .replace(/Campos de Niflheim/g, '尼芙菲姆原野')
@@ -95,12 +99,12 @@
         .replace(/Ombreira/g, '護肩甲')
         .replace(/Rosário/g, '幸運珠鏈')
         .replace(/Chapéu de (\S+)/g, '$1 帽子')
-        .replace(/Carta Serial Killer/g, '連環殺手卡片')
-        .replace(/Serial 卡片 Killer/g, '連環殺手卡片')
+        .replace(/Carta Serial Killer/g, '嗜血怪人卡片')
+        .replace(/Serial 卡片 Killer/g, '嗜血怪人卡片')
         .replace(/Guitarra Frenética/g, '狂熱吉他')
-        .replace(/Chapéu da Flor do Luar/g, '月夜花帽子')
+        .replace(/Chapéu da Flor do Luar/g, '月夜貓帽子')
         .replace(/Cavaleiros de Glast Heim/g, '克雷斯特漢姆騎士')
-        .replace(/Carta Rabo-de-Verme/g, '蟲尾卡片')
+        .replace(/Carta Rabo-de-Verme/g, '森靈卡片')
         .replace(/Carta Ferus Verde/g, '綠貝勒斯卡片')
         .replace(/綠色 Ferus 卡片/g, '綠貝勒斯卡片')
         .replace(/Luvas de Orleans/g, '奧爾良手套')
@@ -109,8 +113,8 @@
         .replace(/Carta Poporing/g, '波波利卡片')
         .replace(/Broquel de Pedra/g, '石製圓盾')
         .replace(/Alma do Minotauro/g, '米洛斯之魂')
-        .replace(/Carta (\S+) Verde/g, '綠色 $1 卡片')
-        .replace(/Carta (\S+)/g, '$1 卡片')
+        .replace(/Carta (\S+) Verde/g, (mm, n) => DICT['Carta ' + n + ' Verde'] || ('綠色 ' + n + ' 卡片'))
+        .replace(/Carta (\S+)/g, (mm, n) => DICT['Carta ' + n] || (DICT[n] ? DICT[n] + '卡片' : n + ' 卡片'))
         .replace(/\[Rara\]/g, '[稀有]')
         .replace(/\[Lendário\]/g, '[傳說級]');
       return who + ' 在' + fix(place) + '獲得了' + fix(item) + '！';
