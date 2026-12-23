@@ -280,6 +280,13 @@
       (m, job, skill, mech) => (SONG_JOB_ZH[job.trim()] || CLASS_ZH[job.trim()] || nameZh(job.trim())) + ' · '
         + (SONG_SKILL_ZH[skill.trim()] || nameZh(skill.trim())) + ' · ' + SONG_MECH_ZH[mech]
         + (/Primeira Canção|First Song|第一首歌/.test(m) ? ' · 第一首歌' : '')],
+    // round66：蛋掉落/稀有度/帶寵/站著不動組裝句（原文與半翻譯版）
+    [/^The egg \((.+?)\) (?:drops from|從以下掉落): (.+)$/, (m, egg, mon) => '蛋（' + nameZh(egg) + '）掉落來源：' + nameZh(mon)],
+    [/^(.+?) · (?:not found yet|找不到 yet)$/, (m, r) => nameZh(r) + ' · 尚未發現'],
+    [/^Taking: (.+?)(?: · Lv (\d+))?$/, (m, a, n) => '帶上：' + nameZh(a) + (n ? ' · Lv ' + n : '')],
+    [/^Lv (\d+): power damage: ([\d.,]+)%$/, 'Lv $1：力量傷害：$2%'],
+    [/^Lv (\d+): −([\d.,]+)% (?:cooldown|冷卻)$/, 'Lv $1：冷卻時間 -$2%'],
+    [/^(?:Parado demais|靜止 demais|站著不動太久) (\d+)\/(\d+): -([\d.,]+)% EXP (?:e|與) (?:drop|掉落)[.。] (?:Ande!|快移動！)$/, '站著不動太久 $1/$2：EXP 與掉落 -$3%。快移動！'],
     [/^(?:Esta carta vai em|This card goes in|Card slot): (.+)$/i, (m, s2) => '可裝備部位：' + slotListZh(s2)],
     [/^(?:Completes|Breaks) the set with (.+)$/, (m, a) => (m.startsWith('Completes') ? '與' + nameZh(a) + '組成套裝' : '與' + nameZh(a) + '的套裝被拆散')],
     [/^(.+?) (?:obtained|ganhou|conseguiu) (.+)!$/, (m, who, item) => who + ' 獲得了' + nameZh(item) + '！'],
