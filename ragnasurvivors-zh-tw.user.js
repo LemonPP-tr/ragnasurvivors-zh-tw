@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.31
+// @version      1.3.7.32
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -505,52 +505,11 @@
       parts.push(src.slice(segStart));
       return { code: parts.join(''), wrapped, substituted };
     }
-    // round127 使用者決定:atlas 最小 patch 局內開啟、局外關閉。
-    // 只做兩處定點插入,不翻任何字串(商人/抽獎/販售/C鍵卡住是舊
-    // 本體翻譯 patch 翻壞內部字串,此版完全不碰文字):
-    // 1) 遊戲類欄位 enemies=[] 後掛 window.__zhGame=this,局內
-    //    runtime 才讀 enemies 精確座標避怪2格;主城不讀(見 runtime
-    //    amInRun/amCloseTown 閘門),商人/抽獎流程不受影響。
-    // 2) destroy() 清除參照,回主城/結束局後不殘留。
-    // 其餘8個本體檔維持 round107 不 patch。錨點未命中/抓檔失敗/
-    // 載入太慢一律跳過,退回像素重心估算,不擋遊戲載入。
-    // watchdog 降級 i18n/none 時不做 atlas patch。
-    const patched = [];
-    try {
-      if (hookLevel === 'i18n') throw new Error('watchdog 降級,跳過 atlas 最小 patch');
-      if (Date.now() - hookStarted > 2500) throw new Error('同步抓檔逾時,跳過 atlas 最小 patch 不卡載入');
-      let atlasPath = null;
-      try { atlasPath = localStorage.getItem('zhTwAtlasPath') || null; } catch (e) { atlasPath = null; }
-      if (atlasPath && !/^\/assets\/atlas-[\w-]+\.js$/.test(atlasPath)) atlasPath = null;
-      let atlasCode = null;
-      if (atlasPath) { try { atlasCode = read(atlasPath); } catch (e) { atlasCode = null; atlasPath = null; } }
-      if (!atlasCode) {
-        let discovery = home;
-        if (!discovery) discovery = read('/');
-        const indexMatch = discovery.match(/\/assets\/index-[\w-]+\.js/);
-        if (indexMatch) { try { discovery += read(indexMatch[0]); } catch (e) { /* 只用首頁 */ } }
-        const m = discovery.match(/(?:\/|")assets\/(atlas-[\w-]+\.js)/);
-        if (!m) throw new Error('找不到 atlas 檔名');
-        atlasPath = '/assets/' + m[1];
-        atlasCode = read(atlasPath);
-        try { localStorage.setItem('zhTwAtlasPath', atlasPath); } catch (e) { /* 忽略 */ }
-      }
-      const anchor = 'enemies=[];projectiles=[];pickups=[];chests=[];';
-      if (atlasCode.split(anchor).length !== 2) throw new Error('atlas enemies 錨點未命中(改版),跳過');
-      let body = atlasCode.replace(anchor, anchor + '__zhExpose=(window.__zhGame=this,0);');
-      const destroyAnchor = 'destroy(){this.invocOff?.()';
-      if (body.split(destroyAnchor).length === 2) {
-        body = body.replace(destroyAnchor,
-          'destroy(){if(window.__zhGame===this)window.__zhGame=null;this.invocOff?.()');
-      }
-      body = body.replaceAll('"./', '"' + location.origin + '/assets/');
-      imports[location.origin + atlasPath] =
-        URL.createObjectURL(new Blob([body], { type: 'text/javascript' }));
-      patched.push('atlas-expose');
-    } catch (e) {
-      console.warn('[Ragna 繁中] atlas 最小 patch 跳過,避怪退回像素估算:', e && e.message);
-    }
-    window.__bodyHook = patched.length ? patched.join(',') : 'off';
+    // round133 使用者決定:移除 atlas patch 與怪座標精確讀,退回
+    // 像素估算。本體 JS 全部不 patch,只攔 i18n/道具檔;舊版
+    // atlas 路徑快取一併清除,不再同步抓約1.8MB atlas。
+    try { localStorage.removeItem('zhTwAtlasPath'); } catch (e) { /* 忽略 */ }
+    window.__bodyHook = 'off';
     if (!Object.keys(imports).length) throw new Error('i18n 與本體攔截皆失敗');
     if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
     const map = document.createElement('script');
