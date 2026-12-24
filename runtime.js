@@ -4419,20 +4419,8 @@
       setTimeout(done, 3000); // 保險:校正卡住也要關回去還原
     }, 50);
   }
-  let brBtnEl = null;
-  function brLabelBtn() {
-    if (!brBtnEl || !brBtnEl.isConnected) brBtnEl = document.getElementById('bag-btn');
-    if (!brBtnEl || brBtnEl.querySelector('[data-zh-tw-bag-label]')) return;
-    const lab = document.createElement('span');
-    lab.setAttribute('data-zh-tw-ui', '1');
-    lab.setAttribute('data-zh-tw-bag-label', '1');
-    lab.textContent = '有物品篩選';
-    lab.style.cssText = 'display:block;font-size:11px;line-height:1.2;pointer-events:none';
-    brBtnEl.appendChild(lab);
-  }
   function brScan() {
     if (!document.body) return;
-    brLabelBtn();
     if (!brBagEl || !brBagEl.isConnected) brBagEl = document.getElementById('bag');
     const now = Date.now();
     if (brBagEl && !brBagEl.classList.contains('hidden')) {
