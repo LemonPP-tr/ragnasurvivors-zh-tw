@@ -1421,6 +1421,22 @@
   "antibot.late": {
    "en": "Time ran out. Here is a new one: pick the requested monster.",
    "zh": "時間到了。這是新的：選出要求的怪物。"
+  },
+  "item.b.crDmg": {
+   "en": "{v}% Relic damage",
+   "zh": "{v}% 遺物傷害"
+  },
+  "item.b.crBoss": {
+   "en": "{v}% Relic damage vs bosses",
+   "zh": "{v}% 對首領的遺物傷害"
+  },
+  "item.b.crCd": {
+   "en": "{v}% Relic cooldown",
+   "zh": "{v}% 遺物冷卻時間"
+  },
+  "item.b.crArea": {
+   "en": "{v}% Relic area",
+   "zh": "{v}% 遺物範圍"
   }
  },
  "ui_en": {
@@ -32839,6 +32855,1678 @@
   "{0} Meias": {
    "en": "{0} Socks",
    "zh": "{0} 隻襪子"
+  },
+  "Abrir tudo": {
+   "en": "Open all",
+   "zh": "全部開啟"
+  },
+  "Abrir tudo ({0})": {
+   "en": "Open all ({0})",
+   "zh": "全部開啟（{0}）"
+  },
+  "Abrindo {0} de {1}...": {
+   "en": "Opening {0} of {1}...",
+   "zh": "正在開啟 {0} / {1}..."
+  },
+  "Você abriu {0}× {1}.": {
+   "en": "You opened {0}× {1}.",
+   "zh": "你開啟了 {0}× {1}。"
+  },
+  "o inventário está cheio demais. Guarde no Armazém ou venda o que não usa e abra o resto.": {
+   "en": "the inventory is too full. Put what you don't use in Storage or sell it, then open the rest.",
+   "zh": "物品欄太滿了。把不用的東西放進倉庫或賣掉，再開啟剩下的。"
+  },
+  "{0}: o inventário está cheio demais. Guarde no Armazém ou venda o que não usa e abra o resto.": {
+   "en": "{0}: the inventory is too full. Put what you don't use in Storage or sell it, then open the rest.",
+   "zh": "{0}：物品欄太滿了。把不用的東西放進倉庫或賣掉，再開啟剩下的。"
+  },
+  "Abrir {0}× {1} de uma vez?": {
+   "en": "Open {0}× {1} at once?",
+   "zh": "一次開啟 {0}× {1}？"
+  },
+  "Evento de Refino": {
+   "en": "Refine Event",
+   "zh": "精煉活動"
+  },
+  "EVENTO DE REFINO": {
+   "en": "REFINE EVENT",
+   "zh": "精煉活動"
+  },
+  "Evento de Refino!": {
+   "en": "Refine Event!",
+   "zh": "精煉活動！"
+  },
+  "Refinar no Ferreiro está mais fácil:": {
+   "en": "Refining at the Blacksmith is easier:",
+   "zh": "在鐵匠處精煉變得更容易："
+  },
+  "de chance até o +{0}": {
+   "en": "chance up to +{0}",
+   "zh": "機率（+{0} 以前）"
+  },
+  "de chance do +{0} ao +10": {
+   "en": "chance from +{0} to +10",
+   "zh": "機率（+{0} 至 +10）"
+  },
+  "Vale também com minério Enriquecido e no refino automático.": {
+   "en": "It also applies to Enriched ore and to auto-refine.",
+   "zh": "濃縮礦石與自動精煉也適用。"
+  },
+  "Termina {0}": {
+   "en": "Ends {0}",
+   "zh": "結束於 {0}"
+  },
+  "falta {0}": {
+   "en": "{0} left",
+   "zh": "還剩 {0}"
+  },
+  "Ver a Caixa de Refino": {
+   "en": "See the Refine Box",
+   "zh": "查看精煉禮盒"
+  },
+  "Evento de Refino: mais chance no Ferreiro. Toque para ver.": {
+   "en": "Refine Event: better odds at the Blacksmith. Tap to see.",
+   "zh": "精煉活動：鐵匠處機率提升。點擊查看。"
+  },
+  "🔨 {0} tirou o Pergaminho de Arma +{1} na Caixa de Refino!": {
+   "en": "🔨 {0} got the Safe to {1} Weapon Certificate from the Refine Box!",
+   "zh": "🔨 {0} 從精煉禮盒開出了 +{1} 武器精煉證書！"
+  },
+  "🔨 {0} tirou o Pergaminho de Armadura +{1} na Caixa de Refino!": {
+   "en": "🔨 {0} got the Safe to {1} Armor Certificate from the Refine Box!",
+   "zh": "🔨 {0} 從精煉禮盒開出了 +{1} 防具精煉證書！"
+  },
+  "+{0}% de chance até o +{1}": {
+   "en": "+{0}% chance up to +{1}",
+   "zh": "+{0}% 機率（+{1} 以前）"
+  },
+  "+{0}% do +{1} ao +10": {
+   "en": "+{0}% from +{1} to +10",
+   "zh": "+{0}%（+{1} 至 +10）"
+  },
+  "sem o evento: {0}": {
+   "en": "without the event: {0}",
+   "zh": "無活動時：{0}"
+  },
+  "Pergaminho de Refino": {
+   "en": "Refine Certificate",
+   "zh": "精煉證書"
+  },
+  "· não falha e não quebra": {
+   "en": "· never fails and never breaks",
+   "zh": "· 不會失敗，也不會損壞"
+  },
+  "Direto para +{0}": {
+   "en": "Straight to +{0}",
+   "zh": "直接升至 +{0}"
+  },
+  "tem {0}": {
+   "en": "you have {0}",
+   "zh": "你有 {0}"
+  },
+  "Usar {0} em {1}? O item vai de +{2} para +{3} e o pergaminho some.": {
+   "en": "Use {0} on {1}? The item goes from +{2} to +{3} and the certificate is used up.",
+   "zh": "要對 {1} 使用 {0} 嗎？道具將從 +{2} 升至 +{3}，證書會被消耗。"
+  },
+  "Usar e ir para +{0}": {
+   "en": "Use and go to +{0}",
+   "zh": "使用並升至 +{0}"
+  },
+  "Evento de Refino · até {0}": {
+   "en": "Refine Event · until {0}",
+   "zh": "精煉活動 · 至 {0}"
+  },
+  "Chance rara de Pergaminho de Arma ou de Armadura +7, +8 e +9.": {
+   "en": "Rare chance of a Safe to 7, 8 or 9 Weapon or Armor Certificate.",
+   "zh": "有稀有機率開出 +7、+8 或 +9 武器／防具精煉證書。"
+  },
+  "Só até {0}": {
+   "en": "Only until {0}",
+   "zh": "僅至 {0}"
+  },
+  "Os prêmios vão para o seu Armazém. O Pergaminho se usa no Ferreiro, na tela do item. Quem tira +7, +8 ou +9 aparece no chat All.": {
+   "en": "Prizes go to your Storage. Use the Certificate at the Blacksmith, on the item's screen. Whoever gets a +7, +8 or +9 shows up in the All chat.",
+   "zh": "獎勵會送入你的倉庫。證書在鐵匠處的道具畫面使用。抽到 +7、+8 或 +9 的人會出現在 All 聊天頻道。"
+  },
+  "Foi para o seu Armazém. Pegue na Kafra e use no Ferreiro, na tela do item: ele vai direto para esse refino.": {
+   "en": "It went to your Storage. Get it from the Kafra and use it at the Blacksmith, on the item's screen: the item goes straight to that refine.",
+   "zh": "已送入你的倉庫。請向卡普拉領取，並在鐵匠處的道具畫面使用：道具會直接升到該精煉等級。"
+  },
+  "Foi para o seu Armazém. Pegue na Kafra e use no Ferreiro para refinar.": {
+   "en": "It went to your Storage. Get it from the Kafra and use it at the Blacksmith to refine.",
+   "zh": "已送入你的倉庫。請向卡普拉領取，並在鐵匠處使用精煉。"
+  },
+  "este pergaminho é só para arma": {
+   "en": "this certificate only works on weapons",
+   "zh": "此證書僅適用於武器"
+  },
+  "este pergaminho é só para armadura, escudo, capa, calçado e chapéu do topo": {
+   "en": "this certificate only works on armor, shields, garments, footgear and upper headgear",
+   "zh": "此證書僅適用於鎧甲、盾牌、披肩、鞋子與上段頭飾"
+  },
+  "o item já está +{0}": {
+   "en": "the item is already +{0}",
+   "zh": "道具已經是 +{0}"
+  },
+  "falta {0} neste personagem": {
+   "en": "this character is missing {0}",
+   "zh": "此角色還缺 {0}"
+  },
+  "isso não é um Pergaminho de Refino": {
+   "en": "that is not a Refine Certificate",
+   "zh": "這不是精煉證書"
+  },
+  "A Caixa de Refino só é vendida durante o Evento de Refino.": {
+   "en": "The Refine Box is only sold during the Refine Event.",
+   "zh": "精煉禮盒僅在精煉活動期間販售。"
+  },
+  "Pergaminho de Arma +7": {
+   "en": "Safe to 7 Weapon Certificate",
+   "zh": "+7 武器精煉證書"
+  },
+  "No Ferreiro de Prontera, leva uma arma abaixo de +7 direto para +7, sem falhar e sem quebrar. Vai para o Armazém (negociável).": {
+   "en": "At the Blacksmith in Prontera, takes a weapon below +7 straight to +7, with no failure and no breaking. Goes to Storage (tradable).",
+   "zh": "在普隆德拉鐵匠處，將 +7 以下的武器直接升至 +7，不會失敗，也不會損壞。會送入倉庫（可交易）。"
+  },
+  "Pergaminho de Arma +8": {
+   "en": "Safe to 8 Weapon Certificate",
+   "zh": "+8 武器精煉證書"
+  },
+  "No Ferreiro de Prontera, leva uma arma abaixo de +8 direto para +8, sem falhar e sem quebrar. Vai para o Armazém (negociável).": {
+   "en": "At the Blacksmith in Prontera, takes a weapon below +8 straight to +8, with no failure and no breaking. Goes to Storage (tradable).",
+   "zh": "在普隆德拉鐵匠處，將 +8 以下的武器直接升至 +8，不會失敗，也不會損壞。會送入倉庫（可交易）。"
+  },
+  "Pergaminho de Arma +9": {
+   "en": "Safe to 9 Weapon Certificate",
+   "zh": "+9 武器精煉證書"
+  },
+  "No Ferreiro de Prontera, leva uma arma abaixo de +9 direto para +9, sem falhar e sem quebrar. Vai para o Armazém (negociável).": {
+   "en": "At the Blacksmith in Prontera, takes a weapon below +9 straight to +9, with no failure and no breaking. Goes to Storage (tradable).",
+   "zh": "在普隆德拉鐵匠處，將 +9 以下的武器直接升至 +9，不會失敗，也不會損壞。會送入倉庫（可交易）。"
+  },
+  "Pergaminho de Armadura +7": {
+   "en": "Safe to 7 Armor Certificate",
+   "zh": "+7 防具精煉證書"
+  },
+  "No Ferreiro de Prontera, leva uma armadura, escudo, capa, calçado ou chapéu do topo abaixo de +7 direto para +7, sem falhar e sem quebrar. Vai para o Armazém (negociável).": {
+   "en": "At the Blacksmith in Prontera, takes armor, a shield, garment, footgear or upper headgear below +7 straight to +7, with no failure and no breaking. Goes to Storage (tradable).",
+   "zh": "在普隆德拉鐵匠處，將 +7 以下的鎧甲、盾牌、披肩、鞋子或上段頭飾直接升至 +7，不會失敗，也不會損壞。會送入倉庫（可交易）。"
+  },
+  "Pergaminho de Armadura +8": {
+   "en": "Safe to 8 Armor Certificate",
+   "zh": "+8 防具精煉證書"
+  },
+  "No Ferreiro de Prontera, leva uma armadura, escudo, capa, calçado ou chapéu do topo abaixo de +8 direto para +8, sem falhar e sem quebrar. Vai para o Armazém (negociável).": {
+   "en": "At the Blacksmith in Prontera, takes armor, a shield, garment, footgear or upper headgear below +8 straight to +8, with no failure and no breaking. Goes to Storage (tradable).",
+   "zh": "在普隆德拉鐵匠處，將 +8 以下的鎧甲、盾牌、披肩、鞋子或上段頭飾直接升至 +8，不會失敗，也不會損壞。會送入倉庫（可交易）。"
+  },
+  "Pergaminho de Armadura +9": {
+   "en": "Safe to 9 Armor Certificate",
+   "zh": "+9 防具精煉證書"
+  },
+  "No Ferreiro de Prontera, leva uma armadura, escudo, capa, calçado ou chapéu do topo abaixo de +9 direto para +9, sem falhar e sem quebrar. Vai para o Armazém (negociável).": {
+   "en": "At the Blacksmith in Prontera, takes armor, a shield, garment, footgear or upper headgear below +9 straight to +9, with no failure and no breaking. Goes to Storage (tradable).",
+   "zh": "在普隆德拉鐵匠處，將 +9 以下的鎧甲、盾牌、披肩、鞋子或上段頭飾直接升至 +9，不會失敗，也不會損壞。會送入倉庫（可交易）。"
+  },
+  "Caixa de Refino": {
+   "en": "Refine Box",
+   "zh": "精煉禮盒"
+  },
+  "Vem Oridecon ou Elunium para refinar, com chance pequena de Bênção do Ferreiro e de minério Enriquecido, e chance rara de um Pergaminho de Arma ou de Armadura +7, +8 ou +9: o item vai direto para esse refino, sem falhar. Os prêmios vão para o Armazém e são negociáveis (Mercado e troca).": {
+   "en": "Contains Oridecon or Elunium for refining, with a small chance of a Blacksmith Blessing or an Enriched ore, and a rare chance of a Safe to 7, 8 or 9 Weapon or Armor Certificate: the item goes straight to that refine, with no failure. Prizes go to Storage and are tradable (Market and trade).",
+   "zh": "內含精煉用的神之金屬或鋁，有小機率開出鐵匠的祝福或濃縮礦石，並有稀有機率開出 +7、+8 或 +9 武器／防具精煉證書：道具會直接升到該精煉等級，不會失敗。獎勵會送入倉庫，且可交易（市場與交易）。"
+  },
+  "Estrela Caída do Norte": {
+   "en": "Fallen North Star",
+   "zh": "北方墜星"
+  },
+  "Estrela Caída do Norte I": {
+   "en": "Fallen North Star I",
+   "zh": "北方墜星 I"
+  },
+  "Estrela Caída do Norte II": {
+   "en": "Fallen North Star II",
+   "zh": "北方墜星 II"
+  },
+  "Estrela Caída do Norte III": {
+   "en": "Fallen North Star III",
+   "zh": "北方墜星 III"
+  },
+  "Estrela Caída do Norte IV": {
+   "en": "Fallen North Star IV",
+   "zh": "北方墜星 IV"
+  },
+  "Estrela Caída do Norte V": {
+   "en": "Fallen North Star V",
+   "zh": "北方墜星 V"
+  },
+  "Norte (Estelar)": {
+   "en": "North (Starfall)",
+   "zh": "北方（星墜）"
+  },
+  "Lâminas Polares": {
+   "en": "Polar Blades",
+   "zh": "極地之刃"
+  },
+  "Lâminas de estrela giram em volta de você cortando a horda": {
+   "en": "Star blades spin around you, slicing the horde",
+   "zh": "星刃在你周圍旋轉，切割魔物大軍"
+  },
+  "Corpo a corpo: Lâminas Polares. Lâminas de estrela giram em volta de você cortando a horda.": {
+   "en": "Melee: Polar Blades. Star blades spin around you, slicing the horde.",
+   "zh": "近戰：極地之刃。星刃在你周圍旋轉，切割魔物大軍。"
+  },
+  "Chuva de Estrelas": {
+   "en": "Star Rain",
+   "zh": "星雨"
+  },
+  "Estrelas caem nos maiores grupos e atordoam": {
+   "en": "Stars fall on the biggest groups and stun",
+   "zh": "星星落在最大的魔物群上並造成暈眩"
+  },
+  "Distância: Chuva de Estrelas. Estrelas caem nos maiores grupos e atordoam.": {
+   "en": "Ranged: Star Rain. Stars fall on the biggest groups and stun.",
+   "zh": "遠距離：星雨。星星落在最大的魔物群上並造成暈眩。"
+  },
+  "Nova Glacial": {
+   "en": "Frozen Nova",
+   "zh": "冰霜新星"
+  },
+  "Anéis de gelo estelar explodem a partir de você e congelam": {
+   "en": "Rings of star frost burst from you and freeze",
+   "zh": "星霜之環從你身上爆發並凍結敵人"
+  },
+  "Magia: Nova Glacial. Anéis de gelo estelar explodem a partir de você e congelam.": {
+   "en": "Magic: Frozen Nova. Rings of star frost burst from you and freeze.",
+   "zh": "魔法：冰霜新星。星霜之環從你身上爆發並凍結敵人。"
+  },
+  "Serpente do Abismo": {
+   "en": "Abyss Serpent",
+   "zh": "深淵之蛇"
+  },
+  "Serpente do Abismo I": {
+   "en": "Abyss Serpent I",
+   "zh": "深淵之蛇 I"
+  },
+  "Serpente do Abismo II": {
+   "en": "Abyss Serpent II",
+   "zh": "深淵之蛇 II"
+  },
+  "Serpente do Abismo III": {
+   "en": "Abyss Serpent III",
+   "zh": "深淵之蛇 III"
+  },
+  "Serpente do Abismo IV": {
+   "en": "Abyss Serpent IV",
+   "zh": "深淵之蛇 IV"
+  },
+  "Serpente do Abismo V": {
+   "en": "Abyss Serpent V",
+   "zh": "深淵之蛇 V"
+  },
+  "Leste (Abismo)": {
+   "en": "East (Abyss)",
+   "zh": "東方（深淵）"
+  },
+  "Maré do Abismo": {
+   "en": "Abyss Tide",
+   "zh": "深淵潮汐"
+  },
+  "Uma maré verde puxa os monstros para perto e golpeia todos": {
+   "en": "A green tide drags monsters in and strikes them all",
+   "zh": "綠色潮汐把怪物拉近並打擊全部"
+  },
+  "Corpo a corpo: Maré do Abismo. Uma maré verde puxa os monstros para perto e golpeia todos.": {
+   "en": "Melee: Abyss Tide. A green tide drags monsters in and strikes them all.",
+   "zh": "近戰：深淵潮汐。綠色潮汐把怪物拉近並打擊全部。"
+  },
+  "Ninhada Abissal": {
+   "en": "Abyssal Brood",
+   "zh": "深淵蛇群"
+  },
+  "Serpentes nadam pela horda mordendo e envenenando": {
+   "en": "Serpents swim through the horde, biting and poisoning",
+   "zh": "蛇群在魔物大軍中游動，撕咬並下毒"
+  },
+  "Distância: Ninhada Abissal. Serpentes nadam pela horda mordendo e envenenando.": {
+   "en": "Ranged: Abyssal Brood. Serpents swim through the horde, biting and poisoning.",
+   "zh": "遠距離：深淵蛇群。蛇群在魔物大軍中游動，撕咬並下毒。"
+  },
+  "Poços Abissais": {
+   "en": "Abyssal Pools",
+   "zh": "深淵之池"
+  },
+  "Poças do Abismo caem nos grupos e corroem quem pisa": {
+   "en": "Abyss pools fall on groups and corrode whoever stands in them",
+   "zh": "深淵水窪落在魔物群上，腐蝕踩到的人"
+  },
+  "Magia: Poços Abissais. Poças do Abismo caem nos grupos e corroem quem pisa.": {
+   "en": "Magic: Abyssal Pools. Abyss pools fall on groups and corrode whoever stands in them.",
+   "zh": "魔法：深淵之池。深淵水窪落在魔物群上，腐蝕踩到的人。"
+  },
+  "Sol Rubro": {
+   "en": "Crimson Sun",
+   "zh": "緋紅太陽"
+  },
+  "Sol Rubro I": {
+   "en": "Crimson Sun I",
+   "zh": "緋紅太陽 I"
+  },
+  "Sol Rubro II": {
+   "en": "Crimson Sun II",
+   "zh": "緋紅太陽 II"
+  },
+  "Sol Rubro III": {
+   "en": "Crimson Sun III",
+   "zh": "緋紅太陽 III"
+  },
+  "Sol Rubro IV": {
+   "en": "Crimson Sun IV",
+   "zh": "緋紅太陽 IV"
+  },
+  "Sol Rubro V": {
+   "en": "Crimson Sun V",
+   "zh": "緋紅太陽 V"
+  },
+  "Sul (Árvore Rubra)": {
+   "en": "South (Crimson Tree)",
+   "zh": "南方（緋紅之樹）"
+  },
+  "Coroa Solar": {
+   "en": "Solar Crown",
+   "zh": "日冕"
+  },
+  "Sóis giram abrindo o círculo e terminam em supernova": {
+   "en": "Suns circle you in a widening ring and end in a supernova",
+   "zh": "太陽環繞旋轉、逐漸擴大圓圈，最後以超新星結束"
+  },
+  "Corpo a corpo: Coroa Solar. Sóis giram abrindo o círculo e terminam em supernova.": {
+   "en": "Melee: Solar Crown. Suns circle you in a widening ring and end in a supernova.",
+   "zh": "近戰：日冕。太陽環繞旋轉、逐漸擴大圓圈，最後以超新星結束。"
+  },
+  "Rajada Solar": {
+   "en": "Solar Volley",
+   "zh": "太陽齊射"
+  },
+  "Lanças de sol saem para todos os lados e atravessam os monstros": {
+   "en": "Sun lances fire in every direction and pierce monsters",
+   "zh": "太陽長槍朝四面八方射出並貫穿怪物"
+  },
+  "Distância: Rajada Solar. Lanças de sol saem para todos os lados e atravessam os monstros.": {
+   "en": "Ranged: Solar Volley. Sun lances fire in every direction and pierce monsters.",
+   "zh": "遠距離：太陽齊射。太陽長槍朝四面八方射出並貫穿怪物。"
+  },
+  "Meteoros Rubros": {
+   "en": "Crimson Meteors",
+   "zh": "緋紅隕石"
+  },
+  "Meteoros caem nos grupos e deixam o chão em chamas": {
+   "en": "Meteors fall on the groups and leave the ground burning",
+   "zh": "隕石落在魔物群上，讓地面燃燒"
+  },
+  "Magia: Meteoros Rubros. Meteoros caem nos grupos e deixam o chão em chamas.": {
+   "en": "Magic: Crimson Meteors. Meteors fall on the groups and leave the ground burning.",
+   "zh": "魔法：緋紅隕石。隕石落在魔物群上，讓地面燃燒。"
+  },
+  "Fragmento Corrompido": {
+   "en": "Corrupted Shard",
+   "zh": "腐化碎片"
+  },
+  "Fragmento Corrompido I": {
+   "en": "Corrupted Shard I",
+   "zh": "腐化碎片 I"
+  },
+  "Fragmento Corrompido II": {
+   "en": "Corrupted Shard II",
+   "zh": "腐化碎片 II"
+  },
+  "Fragmento Corrompido III": {
+   "en": "Corrupted Shard III",
+   "zh": "腐化碎片 III"
+  },
+  "Fragmento Corrompido IV": {
+   "en": "Corrupted Shard IV",
+   "zh": "腐化碎片 IV"
+  },
+  "Fragmento Corrompido V": {
+   "en": "Corrupted Shard V",
+   "zh": "腐化碎片 V"
+  },
+  "Oeste (Corrupção)": {
+   "en": "West (Corruption)",
+   "zh": "西方（腐化）"
+  },
+  "Praga Corrompida": {
+   "en": "Corrupted Plague",
+   "zh": "腐化瘟疫"
+  },
+  "Monstro morto explode em corrupção, em cadeia": {
+   "en": "Slain monsters burst with corruption, in chains",
+   "zh": "死去的怪物以腐化爆炸，連鎖發生"
+  },
+  "Corpo a corpo: Praga Corrompida. Monstro morto explode em corrupção, em cadeia.": {
+   "en": "Melee: Corrupted Plague. Slain monsters burst with corruption, in chains.",
+   "zh": "近戰：腐化瘟疫。死去的怪物以腐化爆炸，連鎖發生。"
+  },
+  "Estilhaços Profanos": {
+   "en": "Profane Shards",
+   "zh": "褻瀆碎片"
+  },
+  "Monstro morto dispara estilhaços que atravessam a horda": {
+   "en": "Slain monsters fire shards that pierce the horde",
+   "zh": "死去的怪物射出貫穿魔物大軍的碎片"
+  },
+  "Distância: Estilhaços Profanos. Monstro morto dispara estilhaços que atravessam a horda.": {
+   "en": "Ranged: Profane Shards. Slain monsters fire shards that pierce the horde.",
+   "zh": "遠距離：褻瀆碎片。死去的怪物射出貫穿魔物大軍的碎片。"
+  },
+  "Almas Profanas": {
+   "en": "Profane Souls",
+   "zh": "褻瀆靈魂"
+  },
+  "Monstro morto solta uma alma que caça outro": {
+   "en": "Slain monsters release a soul that hunts another",
+   "zh": "死去的怪物釋放一個靈魂去獵殺另一隻"
+  },
+  "Magia: Almas Profanas. Monstro morto solta uma alma que caça outro.": {
+   "en": "Magic: Profane Souls. Slain monsters release a soul that hunts another.",
+   "zh": "魔法：褻瀆靈魂。死去的怪物釋放一個靈魂去獵殺另一隻。"
+  },
+  "Grau V é o máximo: o poder já está evoluído.": {
+   "en": "Grade V is the maximum: the power is already evolved.",
+   "zh": "V 級是最高級：力量已經進化。"
+  },
+  "iguais para virar": {
+   "en": "identical ones to get",
+   "zh": "個相同的才能變成"
+  },
+  ": poder mais forte e 2 bônus sorteados de novo.": {
+   "en": ": a stronger power and 2 bonuses rolled again.",
+   "zh": "：更強的力量，以及重新隨機的 2 個加成。"
+  },
+  "Você tem {0} de {1}. Custa {2} zeny do Banco. As outras não podem estar equipadas.": {
+   "en": "You have {0} of {1}. Costs {2} zeny from the Bank. The others must not be equipped.",
+   "zh": "你有 {0} / {1}。花費銀行 {2} zeny。其他的不能處於裝備狀態。"
+  },
+  "Conecte-se para fundir": {
+   "en": "Connect to fuse",
+   "zh": "登入後才能融合"
+  },
+  "Precisa de {0} iguais": {
+   "en": "Needs {0} identical",
+   "zh": "需要 {0} 個相同的"
+  },
+  "Fundir {0}× {1} por {2} zeny? As {3} somem e os bônus são sorteados de novo.": {
+   "en": "Fuse {0}× {1} for {2} zeny? All {3} are consumed and the bonuses are rolled again.",
+   "zh": "花 {2} zeny 融合 {0}× {1}？{3} 個都會消失，加成會重新隨機。"
+  },
+  "Fundido! A relíquia subiu de Grau.": {
+   "en": "Fused! The relic went up a Grade.",
+   "zh": "融合成功！遺物提升了等級。"
+  },
+  "Conecte-se para fundir.": {
+   "en": "Connect to fuse.",
+   "zh": "登入後才能融合。"
+  },
+  "poder do Cristal (muda com a classe)": {
+   "en": "Crystal power (changes with your class)",
+   "zh": "水晶的力量（隨職業改變）"
+  },
+  "Corpo a corpo: {0}. Distância: {1}. Magia: {2}. Grau V evolui o poder. Só cai no {3} do Atlas.": {
+   "en": "Melee: {0}. Ranged: {1}. Magic: {2}. Grade V evolves the power. Only drops in the {3} of the Atlas.",
+   "zh": "近戰：{0}。遠距離：{1}。魔法：{2}。V 級會進化力量。只在地圖集的{3}掉落。"
+  },
+  "Grau {0}": {
+   "en": "Grade {0}",
+   "zh": "{0} 級"
+  },
+  "Grau {0} de {1}: só cai no {2} do Atlas. Negocia no Mercado.": {
+   "en": "Grade {0} of {1}: only drops in the {2} of the Atlas. Tradable on the Market.",
+   "zh": "{0} 級 / {1}：只在地圖集的{2}掉落。可在市場交易。"
+  },
+  "Grau V: o poder está evoluído.": {
+   "en": "Grade V: the power is evolved.",
+   "zh": "V 級：力量已經進化。"
+  },
+  "Vai no Slot do Cristal. Funda 3 iguais no Ferreiro para virar Grau {0}.": {
+   "en": "Goes in the Crystal Slot. Fuse 3 identical at the Blacksmith to reach Grade {0}.",
+   "zh": "裝在水晶欄位。在鐵匠處融合 3 個相同的，變成 {0} 級。"
+  },
+  "Corpo a corpo": {
+   "en": "Melee",
+   "zh": "近戰"
+  },
+  "Relíquia do Atlas: vai no Slot do Cristal e vale em todas as partidas.": {
+   "en": "Atlas relic: goes in the Crystal Slot and counts in every run.",
+   "zh": "地圖集遺物：裝在水晶欄位，在每一局都有效。"
+  },
+  "Uma relíquia do Atlas caiu!": {
+   "en": "An Atlas relic dropped!",
+   "zh": "掉落了一件地圖集遺物！"
+  },
+  "precisa de {0} relíquias diferentes": {
+   "en": "needs {0} different relics",
+   "zh": "需要 {0} 件不同的遺物"
+  },
+  "relíquia negociável não encontrada neste personagem": {
+   "en": "tradable relic not found on this character",
+   "zh": "此角色身上找不到可交易的遺物"
+  },
+  "precisam ser da mesma região e do mesmo Grau": {
+   "en": "they must be from the same region and the same Grade",
+   "zh": "必須來自同一地區且同等級"
+  },
+  "essa relíquia já está no Grau máximo": {
+   "en": "this relic is already at the maximum Grade",
+   "zh": "這件遺物已經是最高等級"
+  },
+  "Quantidade de monstros": {
+   "en": "Number of monsters",
+   "zh": "怪物數量"
+  },
+  "×{0} (sobe com o nível do Mapa)": {
+   "en": "×{0} (rises with the Map level)",
+   "zh": "×{0}（隨地圖等級提升）"
+  },
+  "Dos monstros": {
+   "en": "From monsters",
+   "zh": "來自怪物"
+  },
+  "Chave da Torre e Vela da Memória, meio raras": {
+   "en": "Tower Key and Memory Candle, somewhat rare",
+   "zh": "塔之鑰匙與記憶蠟燭，算是稀有"
+  },
+  "EXP em dobro para todos, sem precisar do Discord": {
+   "en": "Double EXP for everyone, no Discord needed",
+   "zh": "所有人 EXP 雙倍，不需要 Discord"
+  },
+  "Ativo para todos! EXP em dobro por mais": {
+   "en": "Active for everyone! Double EXP for another",
+   "zh": "對所有人啟用中！EXP 雙倍還剩"
+  },
+  ", sem precisar do Discord.": {
+   "en": ", no Discord needed.",
+   "zh": "，不需要 Discord。"
+  },
+  "⚡ Double XP o sábado inteiro, até 23:59! Sem precisar do Discord. / Double XP all Saturday, no Discord needed!": {
+   "en": "⚡ Double XP all Saturday, until 23:59 (Brasília time)! No Discord needed.",
+   "zh": "⚡ Double XP 整個星期六，到台灣時間星期日 10:59（巴西星期六 23:59）！不需要 Discord。"
+  },
+  "Cantiga do Caderno de Lições": {
+   "en": "Ditty of the Lesson Notebook",
+   "zh": "功課筆記本小調"
+  },
+  "Eco do Primeiro Golpe": {
+   "en": "Echo of the First Strike",
+   "zh": "第一擊的回聲"
+  },
+  "Crescendo de Tudo Um Pouco": {
+   "en": "Crescendo of a Bit of Everything",
+   "zh": "什麼都來一點的漸強"
+  },
+  "Cântico do Anjo da Guarda": {
+   "en": "Canticle of the Guardian Angel",
+   "zh": "守護天使之歌"
+  },
+  "Dizem que todo Super Aprendiz tem um anjo da guarda. Eu só escrevi a música que ele canta.": {
+   "en": "They say every Super Novice has a guardian angel. I only wrote the song it sings.",
+   "zh": "聽說每個超級初心者都有一個守護天使。我只是寫下了他唱的歌。"
+  },
+  "Hino da Lição Aprendida": {
+   "en": "Hymn of the Lesson Learned",
+   "zh": "學到教訓之歌"
+  },
+  "Coro dos Mil Mestres": {
+   "en": "Choir of a Thousand Masters",
+   "zh": "千位師父合唱團"
+  },
+  "Canção da Shuriken Partida": {
+   "en": "Song of the Broken Shuriken",
+   "zh": "斷裂飛鏢之歌"
+  },
+  "Haicai da Chuva de Agulhas": {
+   "en": "Haiku of the Needle Rain",
+   "zh": "針雨俳句"
+  },
+  "Valsa do Clone de Sombra": {
+   "en": "Waltz of the Shadow Clone",
+   "zh": "影分身圓舞曲"
+  },
+  "O ninja some e deixa a sombra dançando no lugar. O monstro nunca sabe com quem está dançando.": {
+   "en": "The ninja vanishes and leaves the shadow dancing in place. The monster never knows who it is dancing with.",
+   "zh": "忍者消失，留下影子在原地跳舞。怪物永遠不知道自己在跟誰跳舞。"
+  },
+  "Ciranda das Kunais": {
+   "en": "Ring Dance of the Kunai",
+   "zh": "苦無輪舞"
+  },
+  "Nota na Mira": {
+   "en": "Note in the Crosshair",
+   "zh": "準星上的音符"
+  },
+  "Tango da Pólvora": {
+   "en": "Gunpowder Tango",
+   "zh": "火藥探戈"
+  },
+  "Pólvora derramada no chão é só esperar a faísca. O tango começa com o estalo.": {
+   "en": "Gunpowder spilled on the ground only waits for the spark. The tango starts with the crackle.",
+   "zh": "灑在地上的火藥只等火花。探戈從爆裂聲開始。"
+  },
+  "Moeda Jogada ao Ar": {
+   "en": "Coin Tossed in the Air",
+   "zh": "拋向空中的硬幣"
+  },
+  "Sentença do Xerife": {
+   "en": "Sheriff's Sentence",
+   "zh": "警長的判決"
+  },
+  "Valsa do Chute Tornado": {
+   "en": "Waltz of the Tornado Kick",
+   "zh": "龍捲踢圓舞曲"
+  },
+  "Canção do Fôlego Longo": {
+   "en": "Song of the Long Breath",
+   "zh": "悠長氣息之歌"
+  },
+  "Estouro do Calcanhar": {
+   "en": "Heel Burst",
+   "zh": "腳跟爆裂"
+  },
+  "Staccato dos Pés Ligeiros": {
+   "en": "Staccato of the Light Feet",
+   "zh": "輕快雙腳的斷奏"
+  },
+  "Sonata das Almas Errantes": {
+   "en": "Sonata of the Wandering Souls",
+   "zh": "徘徊靈魂奏鳴曲"
+  },
+  "As almas que vagam por Niflheim gostam de música triste. Esta sonata dá um caminho para elas.": {
+   "en": "The souls that wander Niflheim like sad music. This sonata gives them a way to go.",
+   "zh": "在尼芙菲姆徘徊的靈魂喜歡悲傷的音樂。這首奏鳴曲為它們指引方向。"
+  },
+  "Corrente das Almas": {
+   "en": "Chain of Souls",
+   "zh": "靈魂之鏈"
+  },
+  "Valsa do Abismo": {
+   "en": "Waltz of the Abyss",
+   "zh": "深淵圓舞曲"
+  },
+  "Coral dos Mortos": {
+   "en": "Choir of the Dead",
+   "zh": "死者合唱團"
+  },
+  "O Necromante não manda os mortos calarem. Ele dá a eles uma partitura.": {
+   "en": "The Necromancer does not tell the dead to be quiet. They get sheet music instead.",
+   "zh": "死靈法師不會叫死者安靜。他給它們一份樂譜。"
+  },
+  "Réquiem da Peste": {
+   "en": "Plague Requiem",
+   "zh": "瘟疫安魂曲"
+  },
+  "Um réquiem para quem morreu e para quem está perto. A peste não escolhe ouvinte.": {
+   "en": "A requiem for the one who died and for those standing close. The plague does not choose its listeners.",
+   "zh": "一首為死者與身旁之人而奏的安魂曲。瘟疫不挑聽眾。"
+  },
+  "Sentença da Ceifadora": {
+   "en": "Reaper's Sentence",
+   "zh": "收割者的判決"
+  },
+  "A ceifadora passa com a foice e a partitura. Quem está no fim da música não chega ao refrão.": {
+   "en": "The reaper passes by with a scythe and the sheet music. Whoever is at the end of the song does not make it to the chorus.",
+   "zh": "收割者帶著鐮刀與樂譜經過。站在歌曲尾端的人，唱不到副歌。"
+  },
+  "Esta Canção só vai em sapato": {
+   "en": "This Song only goes in shoes",
+   "zh": "這首歌曲只能裝在鞋子上"
+  },
+  "Este sapato não é de {0}": {
+   "en": "These shoes aren't for {0}",
+   "zh": "這雙鞋不是{0}的"
+  },
+  "Nenhum sapato de {0} no inventário.": {
+   "en": "No {0} shoes in the inventory.",
+   "zh": "物品欄裡沒有{0}的鞋子。"
+  },
+  "Vai no slot de Canção de um sapato de {0}. Toca para {1} com Base {2} ou renascido.": {
+   "en": "Goes in the Song slot of {0} shoes. Plays for {1} at Base {2} or reborn.",
+   "zh": "裝在{0}鞋子的歌曲欄位。{1}在 Base {2} 或轉生後可以演奏。"
+  },
+  "Sapato de {0}. A Canção vai junto com o sapato no Mercado e na troca, e sai pelo botão Tirar Canção.": {
+   "en": "{0} shoes. The Song goes with the shoes on the Market and in trades, and comes out with the Remove Song button.",
+   "zh": "{0}的鞋子。歌曲會隨鞋子一起上市場與交易，並可透過「移除歌曲」按鈕取出。"
+  },
+  "♪ Encaixar num sapato": {
+   "en": "♪ Slot into shoes",
+   "zh": "♪ 裝到鞋子上"
+  },
+  "Primeira Canção: vai no slot de Canção de um sapato de {0} e toca em qualquer nível.": {
+   "en": "First Song: goes in the Song slot of {0} shoes and plays at any level.",
+   "zh": "第一首歌：裝在{0}鞋子的歌曲欄位，任何等級都能演奏。"
+  },
+  "Um presente do Bardo Ícaro: encaixe num sapato e a skill inicial vira outra. Toca em qualquer nível.": {
+   "en": "A gift from Bard Icarus: slot it into shoes and your starting skill becomes another. Plays at any level.",
+   "zh": "詩人伊卡洛斯的禮物：裝到鞋子上，初始技能就會變成另一個。任何等級都能演奏。"
+  },
+  "{0}: encaixa num sapato de {1}": {
+   "en": "{0}: slots into {1} shoes",
+   "zh": "{0}：裝在{1}的鞋子上"
+  },
+  "Encaixe num sapato (Inventário) e a {0} vira outra skill. Toca em qualquer nível!": {
+   "en": "Slot it into shoes (Inventory) and {0} becomes another skill. Plays at any level!",
+   "zh": "裝到鞋子上（物品欄），{0}就會變成另一個技能。任何等級都能演奏！"
+  },
+  "1 nível": {
+   "en": "1 level",
+   "zh": "1 級"
+  },
+  "1 nível custa": {
+   "en": "1 level costs",
+   "zh": "1 級需要"
+  },
+  "Ative o passe antes de comprar níveis.": {
+   "en": "Activate the pass before buying levels.",
+   "zh": "請先啟用通行證再購買等級。"
+  },
+  "Comprar níveis": {
+   "en": "Buy levels",
+   "zh": "購買等級"
+  },
+  "Comprar {0} do passe por {1} {2}? Você vai do nível {3} para o {4} e recebe os prêmios na hora.": {
+   "en": "Buy {0} of the pass for {1} {2}? You go from level {3} to {4} and get the rewards right away.",
+   "zh": "要用 {1} {2} 購買通行證 {0} 嗎？你將從等級 {3} 升至 {4}，並立即獲得獎勵。"
+  },
+  "Esse pacote passaria do último nível do passe.": {
+   "en": "This pack would go past the pass's last level.",
+   "zh": "此組合包會超過通行證的最高等級。"
+  },
+  "Não deu para comprar agora. Tente de novo.": {
+   "en": "Couldn't buy right now. Try again.",
+   "zh": "現在無法購買。請再試一次。"
+  },
+  "Passe de Batalha: nível {0}!": {
+   "en": "Battle Pass: level {0}!",
+   "zh": "戰鬥通行證：等級 {0}！"
+  },
+  "Saldo insuficiente: {0} {1} {2}.": {
+   "en": "Not enough balance: {0} {1} {2}.",
+   "zh": "餘額不足：{0} {1} {2}。"
+  },
+  "ative o passe antes de comprar níveis": {
+   "en": "activate the pass before buying levels",
+   "zh": "請先啟用通行證再購買等級"
+  },
+  "faltam só {0} níveis": {
+   "en": "only {0} levels left",
+   "zh": "只剩 {0} 級"
+  },
+  "o passe já está completo": {
+   "en": "the pass is already complete",
+   "zh": "通行證已經完成"
+  },
+  "pacote não encontrado": {
+   "en": "pack not found",
+   "zh": "找不到禮包"
+  },
+  "{0} níveis": {
+   "en": "{0} levels",
+   "zh": "{0} 級"
+  },
+  "{0} níveis custam": {
+   "en": "{0} levels cost",
+   "zh": "{0} 級需要"
+  },
+  "+1 nível · {0} RP": {
+   "en": "+1 level · {0} RP",
+   "zh": "+1 級 · {0} RP"
+  },
+  "+{0} níveis · {1} RP": {
+   "en": "+{0} levels · {1} RP",
+   "zh": "+{0} 級 · {1} RP"
+  },
+  "Uma vez por dia em cada personagem, a partir do nível {0}. No fundo do Ninho espera o Detardeurus Esquelético, que pode soltar uma das 10 armas únicas.": {
+   "en": "Once a day per character, from level {0}. At the bottom of the Nest waits the Skeletal Detardeurus, which can drop one of the 10 unique weapons.",
+   "zh": "每個角色每天一次，從等級 {0} 起。巢穴深處等著骸骨迪塔勒泰晤勒斯，牠可能掉落 10 把獨特武器之一。"
+  },
+  "Super Aprendiz": {
+   "en": "Super Novice",
+   "zh": "超級初心者"
+  },
+  "Adaga da Medula Primordial": {
+   "en": "Primordial Marrow Dagger",
+   "zh": "原初骨髓匕首"
+  },
+  "Cada pilar cai duas vezes.": {
+   "en": "Each pillar falls twice.",
+   "zh": "每根光柱落下兩次。"
+  },
+  "Fuuma das Presas do Dragão": {
+   "en": "Dragon Fang Fuuma",
+   "zh": "龍牙風魔手裏劍"
+  },
+  "Solta um 2º anel logo depois do 1º.": {
+   "en": "Releases a 2nd ring right after the 1st.",
+   "zh": "在第 1 個之後立刻釋放第 2 個環。"
+  },
+  "Revólver da Mandíbula Partida": {
+   "en": "Broken Jaw Revolver",
+   "zh": "碎顎左輪手槍"
+  },
+  "A rajada sai com 6 balas a mais.": {
+   "en": "The burst fires 6 extra bullets.",
+   "zh": "連射多出 6 發子彈。"
+  },
+  "Cajado das Almas do Ninho": {
+   "en": "Nest Souls Staff",
+   "zh": "巢穴靈魂之杖"
+  },
+  "No fim o redemoinho explode com o triplo do dano.": {
+   "en": "At the end the whirl explodes for triple damage.",
+   "zh": "最後漩渦以三倍傷害爆炸。"
+  },
+  "Lâmina feita da medula do Detardeurus. Muda de peso na mão de quem ainda não escolheu um caminho.": {
+   "en": "A blade made from the Detardeurus's marrow. It changes weight in the hand of one who has not yet chosen a path.",
+   "zh": "以迪塔勒泰晤勒斯的骨髓製成的刀刃。在尚未選擇道路之人的手中，重量會改變。"
+  },
+  "Quatro presas do dragão presas num eixo de osso. Gira sozinha quando sente sangue.": {
+   "en": "Four dragon fangs on a bone hub. It spins by itself when it smells blood.",
+   "zh": "四顆龍牙固定在骨軸上。聞到血腥味時會自行旋轉。"
+  },
+  "Tambor entalhado na mandíbula do Detardeurus. Cada bala leva uma lasca de dente.": {
+   "en": "A cylinder carved from the Detardeurus's jaw. Each bullet carries a tooth splinter.",
+   "zh": "在迪塔勒泰晤勒斯的下顎上雕刻出的彈巢。每發子彈都帶著一片牙齒碎片。"
+  },
+  "Guarda as almas que o Ninho engoliu. Elas pedem para sair, e obedecem a quem segura o cajado.": {
+   "en": "It holds the souls the Nest swallowed. They beg to get out, and obey whoever holds the staff.",
+   "zh": "收藏著巢穴吞噬的靈魂。它們請求出來，並服從握著法杖的人。"
+  },
+  "Tipo: Adaga": {
+   "en": "Type: Dagger",
+   "zh": "類型：匕首"
+  },
+  "Tipo: Shuriken Fuuma": {
+   "en": "Type: Fuuma Shuriken",
+   "zh": "類型：風魔手裏劍"
+  },
+  "Tipo: Revólver": {
+   "en": "Type: Revolver",
+   "zh": "類型：左輪手槍"
+  },
+  "Tipo: Cajado": {
+   "en": "Type: Staff",
+   "zh": "類型：法杖"
+  },
+  "A cada 3 s, o Disparo risca um rastro de pólvora até o maior grupo. O fogo corre pelo rastro (20% do dano) e estoura um barril no fim (60%, em área).": {
+   "en": "Every 3 s, Shot draws a trail of gunpowder to the largest group. The fire runs along the trail (20% of the damage) and blows up a barrel at the end (60%, in an area).",
+   "zh": "每 3 秒，射擊劃出一道火藥痕跡通往最大的魔物群。火焰沿著痕跡蔓延（20% 傷害），並在末端引爆一個木桶（60%，範圍傷害）。"
+  },
+  "As shurikens não vão mais retas: saem girando em volta de você e a roda abre até longe, cortando tudo no caminho (35% do dano, ou o triplo num monstro sozinho).": {
+   "en": "The shurikens no longer fly straight: they spin around you and the ring opens far out, cutting everything on the way (35% of the damage, or triple on a lone monster).",
+   "zh": "飛鏢不再直線飛行：它們在你周圍旋轉，圓環向遠處展開，切割沿途的一切（35% 傷害，對單一怪物則為三倍）。"
+  },
+  "A cada Raio Sombrio, seus lacaios de pé atiram junto com você: cada um solta uma caveirinha (12% do dano, até 8 lacaios). Dois espectros do coral acompanham (20%).": {
+   "en": "On each Shadow Bolt, your standing minions fire along with you: each one shoots a little skull (12% of the damage, up to 8 minions). Two specters of the choir join in (20%).",
+   "zh": "每次黑暗箭，你站著的僕從都會與你一同射擊：每個射出一顆小骷髏（12% 傷害，最多 8 個僕從）。合唱團的兩個幽靈也會跟上（20%）。"
+  },
+  "a foice fica maior e colhe abaixo de 20% da vida.": {
+   "en": "the scythe gets bigger and reaps below 20% HP.",
+   "zh": "鐮刀變得更大，並收割生命低於 20% 的敵人。"
+  },
+  "Assobio da Espiral": {
+   "en": "Whistle of the Spiral",
+   "zh": "螺旋口哨"
+  },
+  "A cada 2 s, o Raio Sombrio acorrenta o alvo a 3 vizinhos por 3 s: a caveira que acerta um fere os outros (20% do dano). Sozinho, o preso leva 20% a mais.": {
+   "en": "Every 2 s, Shadow Bolt chains the target to 3 neighbors for 3 s: a skull that hits one hurts the others (20% of the damage). Alone, the chained one takes 20% more.",
+   "zh": "每 2 秒，黑暗箭把目標與 3 個鄰近敵人鎖鏈在一起，持續 3 秒：打中一個的骷髏會傷害其他人（20% 傷害）。落單時，被鎖住的敵人多承受 20% 傷害。"
+  },
+  "A cada 10 s, o Golpe de Aprendiz chama um mestre para lutar do seu lado por 5 s com a técnica dele: Cavaleiro, Bruxo, Caçador, Sacerdote, Ferreiro ou Mercenário, um de cada vez (42% do dano).": {
+   "en": "Every 10 s, Novice Strike calls a master to fight at your side for 5 s with their own technique: Knight, Wizard, Hunter, Priest, Blacksmith or Assassin, one at a time (42% of the damage).",
+   "zh": "每 10 秒，初心者打擊召喚一位師父在你身旁戰鬥 5 秒，使用他的技巧：騎士、巫師、獵人、祭司、鐵匠或刺客，一次一位（42% 傷害）。"
+  },
+  "Quem aprendeu com todos os mestres nunca luta sozinho. Basta assobiar a música certa e um deles aparece.": {
+   "en": "Whoever learned from every master never fights alone. Just whistle the right tune and one of them shows up.",
+   "zh": "向所有師父學過的人永遠不會獨自戰鬥。只要吹對口哨曲子，其中一位就會出現。"
+  },
+  "três fendas em leque (45% do dano cada).": {
+   "en": "three cracks in a fan (45% of the damage each).",
+   "zh": "三道扇形裂縫（每道 45% 傷害）。"
+  },
+  "cura até 8% e você recebe 15% menos dano por 4 s.": {
+   "en": "heals up to 8% and you take 15% less damage for 4 s.",
+   "zh": "回復最多 8%，並在 4 秒內少承受 15% 傷害。"
+  },
+  "A cada 14 s, o Golpe de Aprendiz chama o seu Anjo da Guarda por 6 s: você recebe 20% menos dano e ele solta Luz Divina no monstro mais perto (50% do dano a cada 0,8 s).": {
+   "en": "Every 14 s, Novice Strike calls your Guardian Angel for 6 s: you take 20% less damage and it casts Holy Light on the nearest monster (50% of the damage every 0.8 s).",
+   "zh": "每 14 秒，初心者打擊召喚你的守護天使 6 秒：你少承受 20% 傷害，他對最近的怪物施放神聖之光（每 0.8 秒 50% 傷害）。"
+  },
+  "A cada 4 s, seu calcanhar abre uma fenda no chão que corre até o maior grupo, solta pedra no caminho e atordoa (80% do dano).": {
+   "en": "Every 4 s, your heel opens a crack in the ground that runs to the largest group, throws up stones on the way and stuns (80% of the damage).",
+   "zh": "每 4 秒，你的腳跟在地面打開一道裂縫，延伸到最大的魔物群，沿途噴出石塊並造成暈眩（80% 傷害）。"
+  },
+  "seguram 10 monstros por 2 s.": {
+   "en": "they hold 10 monsters for 2 s.",
+   "zh": "抓住 10 隻怪物，持續 2 秒。"
+  },
+  "ricocheteia em 6 monstros.": {
+   "en": "ricochets into 6 monsters.",
+   "zh": "在 6 隻怪物之間彈跳。"
+  },
+  "Cantiga do Vai e Volta": {
+   "en": "Ditty of the Round Trip",
+   "zh": "來回小調"
+  },
+  "Páginas": {
+   "en": "Pages",
+   "zh": "書頁"
+  },
+  "Cada arremesso põe uma kunai na roda em volta de você. Com 6, todas saem voando de uma vez (60% do dano cada), com o elemento do último Ninjutsu que você usou.": {
+   "en": "Each throw adds a kunai to the ring around you. At 6, they all fly out at once (60% of the damage each), with the element of the last Ninjutsu you used.",
+   "zh": "每次投擲都在你周圍的圓環上加一把苦無。集滿 6 把時，全部一次飛出（每把 60% 傷害），帶有你最後使用的忍術屬性。"
+  },
+  "Monstro que morre com o Golpe de Aprendiz deixa uma página (chefe deixa uma a cada 3 golpes). Com 14 páginas, o próximo golpe vira o Golpe de Mestre: uma área enorme com 200% do dano, que atordoa.": {
+   "en": "A monster killed by Novice Strike drops a page (bosses drop one every 3 strikes). With 14 pages, your next strike becomes the Master Strike: a huge area with 200% of the damage that stuns.",
+   "zh": "被初心者打擊殺死的怪物會留下一頁（首領每 3 擊留下一頁）。集滿 14 頁時，下一擊變成大師打擊：巨大的範圍、200% 傷害，並造成暈眩。"
+  },
+  "Suíte dos Três Ninjutsu": {
+   "en": "Suite of the Three Ninjutsu",
+   "zh": "三忍術組曲"
+  },
+  "O chute de calcanhar desce como um tambor. O chão responde rachando.": {
+   "en": "The heel kick comes down like a drum. The ground answers by cracking.",
+   "zh": "腳跟踢如鼓聲落下。地面以龜裂回應。"
+  },
+  "Fogo maior, congela mais e o Vento salta para 3.": {
+   "en": "bigger Fire, more freezing, and Wind jumps to 3.",
+   "zh": "火更大、凍結更強，風跳躍到 3 個目標。"
+  },
+  "Faixa preta": {
+   "en": "Black belt",
+   "zh": "黑帶"
+  },
+  "O Golpe de Aprendiz fica guardado no monstro. 1,5 s depois, tudo o que você bateu nele volta de uma vez (40%) e respinga nos vizinhos.": {
+   "en": "Novice Strike stays stored in the monster. 1.5 s later, everything you dealt to it comes back at once (40%) and splashes on the neighbors.",
+   "zh": "初心者打擊會儲存在怪物身上。1.5 秒後，你對牠造成的一切一次爆發（40%），並濺射到鄰近敵人。"
+  },
+  "A cada 5 s, mãos de sombra saem do chão onde a caveira acerta e seguram até 6 monstros por 1,5 s enquanto ferem (20% do dano a cada 0,5 s). Chefe leva o dano, mas não fica preso.": {
+   "en": "Every 5 s, shadow hands come out of the ground where the skull hits and hold up to 6 monsters for 1.5 s while hurting them (20% of the damage every 0.5 s). Bosses take the damage but are not held.",
+   "zh": "每 5 秒，影子之手從骷髏命中的地面伸出，抓住最多 6 隻怪物 1.5 秒並造成傷害（每 0.5 秒 20% 傷害）。首領會承受傷害，但不會被抓住。"
+  },
+  "o segundo revólver dispara o mesmo número de balas que a sua arma.": {
+   "en": "the second revolver fires as many bullets as your weapon.",
+   "zh": "第二把左輪手槍射出的子彈數與你的武器相同。"
+  },
+  "dois clones.": {
+   "en": "two clones.",
+   "zh": "兩個分身。"
+  },
+  "A shuriken fica cravada no monstro. Na 3ª, todas se soltam de uma vez (50% do dano) e 3 voam para os vizinhos (30%).": {
+   "en": "The shuriken stays stuck in the monster. On the 3rd, they all rip out at once (50% of the damage) and 3 fly to the neighbors (30%).",
+   "zh": "飛鏢插在怪物身上。第 3 把時，全部一次拔出（50% 傷害），並有 3 把飛向鄰近敵人（30%）。"
+  },
+  "duas kunais por arremesso.": {
+   "en": "two kunai per throw.",
+   "zh": "每次投擲兩把苦無。"
+  },
+  "Alma puxa alma. Quando a primeira é tocada, as outras sentem junto.": {
+   "en": "Soul pulls soul. When the first one is touched, the others feel it too.",
+   "zh": "靈魂牽引靈魂。第一個被觸碰時，其他的也會一同感受到。"
+  },
+  "contamina 3 vizinhos e dura 6 s.": {
+   "en": "infects 3 neighbors and lasts 6 s.",
+   "zh": "感染 3 個鄰近敵人，持續 6 秒。"
+  },
+  "A cada 3 Golpes de Aprendiz sai junto a lição de uma 1ª classe, uma de cada vez: Golpe Fulminante, Lanças de Fogo, Flecha, Luz Divina, Mammonita e Envenenar (70% do dano, com o efeito de cada uma).": {
+   "en": "Every 3 Novice Strikes, the lesson of a 1st class comes out with it, one at a time: Bash, Fire Bolt, Arrow, Holy Light, Mammonite and Envenom (70% of the damage, each with its own effect).",
+   "zh": "每 3 次初心者打擊，會一同施放一門一轉職業的課程，一次一門：狂擊、火箭術、箭矢、神聖之光、金錢攻擊與施毒（70% 傷害，帶有各自的效果）。"
+  },
+  "Pot-pourri": {
+   "en": "Medley",
+   "zh": "組曲集錦"
+  },
+  "voam 4 shurikens.": {
+   "en": "4 shurikens fly out.",
+   "zh": "飛出 4 把飛鏢。"
+  },
+  "A cada 10 s, o monstro mais forte perto de você vira PROCURADO por 8 s e leva +20% de dano seu. Quando ele cai (ou o cartaz de um chefe vence), a recompensa estoura em volta (80%) e você ganha +10% de dano por 6 s.": {
+   "en": "Every 10 s, the strongest monster near you becomes WANTED for 8 s and takes +20% damage from you. When it falls (or when the poster of a boss expires), the bounty bursts around it (80%) and you get +10% damage for 6 s.",
+   "zh": "每 10 秒，你身邊最強的怪物變成通緝目標，持續 8 秒，並多承受你 20% 的傷害。當牠倒下（或首領的海報到期）時，賞金在周圍爆發（80%），你獲得 +10% 傷害，持續 6 秒。"
+  },
+  "a linha passa por 8 monstros.": {
+   "en": "the line goes through 8 monsters.",
+   "zh": "直線穿過 8 隻怪物。"
+  },
+  "No bambuzal de Amatsu, o vento não anda reto. A shuriken que aprende com ele também não.": {
+   "en": "In the bamboo grove of Amatsu, the wind does not travel straight. Neither does the shuriken that learns from it.",
+   "zh": "在天津町的竹林裡，風不走直線。向它學習的飛鏢也不走直線。"
+  },
+  "Golpe de Mestre": {
+   "en": "Master Strike",
+   "zh": "大師一擊"
+  },
+  "o machado bate 90% numa área maior.": {
+   "en": "the axe kick hits for 90% in a bigger area.",
+   "zh": "斧踢以 90% 傷害打擊更大的範圍。"
+  },
+  "O xerife não corre atrás de ninguém. Ele prega o cartaz, afina o violão e espera.": {
+   "en": "The sheriff does not chase anyone. They put up the poster, tune the guitar and wait.",
+   "zh": "警長不追任何人。他貼上海報、調好吉他，然後等待。"
+  },
+  "Faixa amarela": {
+   "en": "Yellow belt",
+   "zh": "黃帶"
+  },
+  "Cada arremesso leva um elemento, sempre em roda: Fogo explode em volta (15%), Água fere mais o alvo, deixa lento e pode congelar (30%), Vento salta para 2 monstros (25%).": {
+   "en": "Each throw carries an element, always in turn: Fire explodes around (15%), Water hurts the target more, slows it and may freeze it (30%), Wind jumps to 2 monsters (25%).",
+   "zh": "每次投擲帶有一種屬性，依序輪替：火在周圍爆炸（15%），水對目標造成更多傷害、使其緩速並可能凍結（30%），風跳躍到 2 隻怪物（25%）。"
+  },
+  "Moeda ao ar": {
+   "en": "Coin toss",
+   "zh": "拋硬幣"
+  },
+  "Conte os Disparos: no 6º, o tambor inteiro descarrega, com 6 balas nos monstros em volta (40% do dano cada).": {
+   "en": "Count your Shots: on the 6th, the whole cylinder unloads, with 6 bullets at the monsters around you (40% of the damage each).",
+   "zh": "數著射擊次數：第 6 次時，整個彈巢傾瀉而出，6 發子彈射向周圍的怪物（每發 40% 傷害）。"
+  },
+  "Eu vi o caderno de um Super Aprendiz: seis letras diferentes, seis mestres diferentes. Virando as páginas rápido, dá uma música.": {
+   "en": "I have seen a Super Novice's notebook: six different handwritings, six different masters. Flip the pages fast enough and it makes a song.",
+   "zh": "我看過一個超級初心者的筆記本：六種不同的字跡，六位不同的師父。快速翻頁，就成了一首歌。"
+  },
+  "dura 2,5 s.": {
+   "en": "lasts 2.5 s.",
+   "zh": "持續 2.5 秒。"
+  },
+  "A cada 4 chutes sai uma rajada de 6 chutes rápidos nos monstros perto de você (30% do dano cada).": {
+   "en": "Every 4 kicks, a flurry of 6 quick kicks hits the monsters near you (30% of the damage each).",
+   "zh": "每 4 次踢擊，對你身邊的怪物使出 6 次快速連踢（每踢 30% 傷害）。"
+  },
+  "guarda até 12 almas.": {
+   "en": "stores up to 12 souls.",
+   "zh": "最多儲存 12 個靈魂。"
+  },
+  "O ferreiro de Amatsu ensina: não puxe a shuriken do alvo. Espere a terceira, e ela sai cantando.": {
+   "en": "The smith of Amatsu teaches: do not pull the shuriken out of the target. Wait for the third, and it comes out singing.",
+   "zh": "天津町的鐵匠教導：不要把飛鏢從目標身上拔出來。等第三把，它會唱著歌出來。"
+  },
+  "rajada de 8 chutes.": {
+   "en": "a flurry of 8 kicks.",
+   "zh": "8 次連踢。"
+  },
+  "Lembrança": {
+   "en": "Memory",
+   "zh": "回憶"
+  },
+  "Fogo, água e vento não combinam em nada. É por isso que a suíte tem três partes.": {
+   "en": "Fire, water and wind do not go together at all. That is why the suite has three movements.",
+   "zh": "火、水與風完全不合。這就是組曲有三個樂章的原因。"
+  },
+  "Cinco agulhas caem. Sete cortam o silêncio. Cinco, e acabou.": {
+   "en": "Five needles fall down. Seven cut through the silence. Five more, and it ends.",
+   "zh": "五根針落下。七根切開寂靜。再五根，結束。"
+  },
+  "Três elementos": {
+   "en": "Three elements",
+   "zh": "三種屬性"
+  },
+  "O chute tornado gira tão rápido que o vento continua sem ele. A valsa também.": {
+   "en": "The tornado kick spins so fast that the wind keeps going without it. So does the waltz.",
+   "zh": "龍捲踢轉得太快，風在他停下後還繼續。圓舞曲也是。"
+  },
+  "Cantiga da Caveira Faminta": {
+   "en": "Ditty of the Hungry Skull",
+   "zh": "飢餓骷髏小調"
+  },
+  "A cada 8 s, uma foice enorme dá a volta em torno de você (80% do dano) e colhe na hora o monstro comum que ficar com menos de 15% da vida.": {
+   "en": "Every 8 s, a huge scythe swings all the way around you (80% of the damage) and instantly reaps any common monster left below 15% HP.",
+   "zh": "每 8 秒，一把巨大的鐮刀繞你一圈（80% 傷害），並立即收割生命低於 15% 的普通怪物。"
+  },
+  "até 12 lacaios e 3 espectros.": {
+   "en": "up to 12 minions and 3 specters.",
+   "zh": "最多 12 個僕從與 3 個幽靈。"
+  },
+  "Cinco batidas secas e uma que derruba a porta. Todo tambor de revólver sabe esse ritmo.": {
+   "en": "Five dry beats and one that knocks the door down. Every revolver cylinder knows that rhythm.",
+   "zh": "五聲乾脆的敲擊，和一聲能震倒門的。每個左輪彈巢都懂這個節奏。"
+  },
+  "encara 8 monstros, e o chefe leva 3 tiros.": {
+   "en": "stares down 8 monsters, and the boss takes 3 shots.",
+   "zh": "盯住 8 隻怪物，首領承受 3 發子彈。"
+  },
+  "Um pouco de espada, um pouco de magia, uma flecha perdida. Separado é bagunça. Junto, e no tempo certo, é orquestra.": {
+   "en": "A bit of sword, a bit of magic, a stray arrow. Apart, it is a mess. Together, and on the beat, it is an orchestra.",
+   "zh": "一點劍、一點魔法、一支迷路的箭。分開是混亂。合在一起、在正確的節拍上，就是管弦樂團。"
+  },
+  "Meio-dia, rua vazia, duas sombras. Ninguém respira até o último tiro.": {
+   "en": "High noon, empty street, two shadows. Nobody breathes until the last shot.",
+   "zh": "正午、空無一人的街道、兩道影子。最後一槍之前，沒人呼吸。"
+  },
+  "Faixa azul": {
+   "en": "Blue belt",
+   "zh": "藍帶"
+  },
+  "Lições": {
+   "en": "Lessons",
+   "zh": "課程"
+  },
+  "A cada 6 s, sua sombra risca uma linha por 5 monstros. Um instante depois, todos são cortados ao mesmo tempo (120% do dano).": {
+   "en": "Every 6 s, your shadow draws a line through 5 monsters. An instant later, all of them are cut at the same time (120% of the damage).",
+   "zh": "每 6 秒，你的影子劃出一道穿過 5 隻怪物的直線。片刻之後，全部同時被切割（120% 傷害）。"
+  },
+  "dois rastros, um para cada lado.": {
+   "en": "two trails, one to each side.",
+   "zh": "兩道痕跡，左右各一道。"
+  },
+  "basta juntar 12 páginas, e o Golpe de Mestre cura 3% da sua vida.": {
+   "en": "12 pages are enough, and the Master Strike heals 3% of your HP.",
+   "zh": "集滿 12 頁就夠了，大師打擊會回復你 3% 的生命。"
+  },
+  "Todo mestre de Taekwon tem uma forma que treina de olhos fechados. Se você escutar com atenção, ela tem compasso.": {
+   "en": "Every Taekwon master has a form they practice with their eyes closed. Listen closely and you will hear the beat.",
+   "zh": "每位跆拳道師父都有一套閉著眼睛練習的套路。如果你仔細聆聽，它有節拍。"
+  },
+  "dois procurados de uma vez.": {
+   "en": "two wanted at once.",
+   "zh": "一次兩個通緝目標。"
+  },
+  "no fim da espiral, cada shuriken crava no chão como estrepe.": {
+   "en": "at the end of the spiral, each shuriken sticks in the ground as a caltrop.",
+   "zh": "在螺旋的末端，每把飛鏢都像鐵蒺藜一樣插進地面。"
+  },
+  "de faixa preta, cada chute solta uma lâmina de vento.": {
+   "en": "at black belt, each kick sends out a blade of wind.",
+   "zh": "黑帶時，每次踢擊都釋放一道風刃。"
+  },
+  "Quem morre perto de você entrega a alma (até 8 guardadas; chefe solta uma a cada 4 acertos). No próximo Raio Sombrio, todas saem voando atrás dos monstros (50% do dano cada).": {
+   "en": "Whoever dies near you hands over their soul (up to 8 stored; a boss gives one every 4 hits). On the next Shadow Bolt, they all fly out after the monsters (50% of the damage each).",
+   "zh": "在你身邊死去的人會交出靈魂（最多儲存 8 個；首領每受 4 次攻擊掉落一個）。下一次黑暗箭時，全部飛出追擊怪物（每個 50% 傷害）。"
+  },
+  "O mestre ninja gira as kunais em volta do corpo e espera. A roda só canta quando está cheia.": {
+   "en": "The ninja master spins the kunai around the body and waits. The ring only sings when it is full.",
+   "zh": "忍者師父讓苦無在身體周圍旋轉並等待。圓環滿了才會歌唱。"
+  },
+  "Dueto de Pistolas": {
+   "en": "Pistol Duet",
+   "zh": "雙槍二重奏"
+  },
+  "A faixa preta é só uma branca que não parou. Marque o passo e siga chutando.": {
+   "en": "A black belt is just a white one that did not stop. Keep the beat and keep kicking.",
+   "zh": "黑帶只是一條沒有停下來的白帶。踩穩步伐，繼續踢下去。"
+  },
+  "O bom atirador prende a respiração antes de puxar o gatilho. É nesse silêncio que mora a nota.": {
+   "en": "A good marksman holds their breath before pulling the trigger. That silence is where the note lives.",
+   "zh": "好的射手在扣下扳機前屏住呼吸。音符就住在那片寂靜裡。"
+  },
+  "Corte das sombras": {
+   "en": "Shadow cut",
+   "zh": "影子切割"
+  },
+  "Vai e volta": {
+   "en": "Round trip",
+   "zh": "來回"
+  },
+  "vêm dois mestres juntos.": {
+   "en": "two masters come together.",
+   "zh": "兩位師父一同前來。"
+  },
+  "KIHAP!": {
+   "en": "KIHAP!",
+   "zh": "KIHAP！"
+  },
+  "atravessa 5 monstros.": {
+   "en": "goes through 5 monsters.",
+   "zh": "貫穿 5 隻怪物。"
+  },
+  "Duelo do Último Tiro": {
+   "en": "Duel of the Last Shot",
+   "zh": "最後一槍的決鬥"
+  },
+  "A cada 7 s, a Arremessar Shuriken cria um clone seu por 4 s, que arremessa junto com você (20% do dano). Ao sumir, vira uma bomba de fumaça que fere e cega em volta (40%).": {
+   "en": "Every 7 s, Throw Shuriken creates a clone of you for 4 s that throws along with you (20% of the damage). When it vanishes, it becomes a smoke bomb that hurts and blinds around it (40%).",
+   "zh": "每 7 秒，投擲飛鏢創造一個你的分身，持續 4 秒，與你一同投擲（20% 傷害）。消失時，變成一顆煙霧彈，傷害並致盲周圍敵人（40%）。"
+  },
+  "Batucada do Tambor": {
+   "en": "Drumbeat of the Cylinder",
+   "zh": "彈巢鼓點"
+  },
+  "acorrenta 5 vizinhos e deixa todos lentos.": {
+   "en": "chains 5 neighbors and slows them all.",
+   "zh": "鎖鏈連住 5 個鄰近敵人並使全部緩速。"
+  },
+  "A cada 5 s, o chute levanta um tornado que anda sozinho por 3 s, arrasta os monstros e fere quem está dentro (18% do dano a cada 0,4 s).": {
+   "en": "Every 5 s, the kick raises a tornado that walks on its own for 3 s, drags the monsters along and hurts whoever is inside (18% of the damage every 0.4 s).",
+   "zh": "每 5 秒，踢擊掀起一個自行移動的龍捲風，持續 3 秒，拖拽怪物並傷害裡面的人（每 0.4 秒 18% 傷害）。"
+  },
+  "Compasso do Poomsae": {
+   "en": "Poomsae Rhythm",
+   "zh": "品勢節拍"
+  },
+  "A cada 4 Disparos você joga uma moeda para cima e atira nela: a bala ricocheteia em 4 monstros (80% do dano), e o primeiro acerto é sempre crítico. Metade das vezes a moeda volta e rende 1 Moeda.": {
+   "en": "Every 4 Shots, you toss a coin up and shoot it: the bullet ricochets into 4 monsters (80% of the damage), and the first hit is always critical. Half of the time the coin comes back and gives 1 Coin.",
+   "zh": "每 4 次射擊，你拋起一枚硬幣並射擊它：子彈在 4 隻怪物之間彈跳（80% 傷害），且第一次命中必定爆擊。有一半的機率硬幣會回來，給你 1 枚貨幣。"
+  },
+  "duas miras de uma vez.": {
+   "en": "two crosshairs at once.",
+   "zh": "一次兩個準星。"
+  },
+  "Lição aprendida não se esquece, se anota. Quando o caderno enche, o aprendiz vira mestre por um golpe.": {
+   "en": "A lesson learned is not remembered, it is written down. When the notebook is full, the novice becomes a master for one strike.",
+   "zh": "學到的課程不會被忘記，而是被記下來。當筆記本寫滿時，初心者在一擊之間成為大師。"
+  },
+  "Faixa vermelha": {
+   "en": "Red belt",
+   "zh": "紅帶"
+  },
+  "Noturno do Corte Invisível": {
+   "en": "Nocturne of the Unseen Cut",
+   "zh": "無形切割夜曲"
+  },
+  "O Raio Sombrio passa a peste: 7% do dano a cada 0,5 s por 4 s. Quem morre doente contamina 2 vizinhos e deixa um cadáver para as suas skills.": {
+   "en": "Shadow Bolt passes on the plague: 7% of the damage every 0.5 s for 4 s. Whoever dies sick infects 2 neighbors and leaves a corpse for your skills.",
+   "zh": "黑暗箭傳播瘟疫：每 0.5 秒 7% 傷害，持續 4 秒。病死的人感染 2 個鄰近敵人，並為你的技能留下一具屍體。"
+  },
+  "Quem olha muito para o abismo começa a ouvir a valsa dele. E aí alguém puxa você para dançar.": {
+   "en": "Whoever stares into the abyss too long starts to hear its waltz. Then someone pulls you in to dance.",
+   "zh": "凝視深淵太久的人，會開始聽見它的圓舞曲。然後有人拉你一起跳舞。"
+  },
+  "Todo mundo esquece o décimo golpe. O primeiro, não. O monstro também não esquece.": {
+   "en": "Everyone forgets the tenth strike. Nobody forgets the first. Neither does the monster.",
+   "zh": "大家都忘記第十擊。第一擊，不會。怪物也不會忘記。"
+  },
+  "O Golpe de Aprendiz não bate mais colado: você joga a arma longe, girando, e ela volta para a mão. Corta na ida e na volta (55% do dano cada).": {
+   "en": "Novice Strike no longer hits up close: you throw your weapon far, spinning, and it returns to your hand. It cuts on the way out and on the way back (55% of the damage each).",
+   "zh": "初心者打擊不再貼身攻擊：你把武器旋轉著扔遠，它會回到手中。去程與回程都造成切割（每次 55% 傷害）。"
+  },
+  "O golpe já aconteceu. O som é que ainda não chegou.": {
+   "en": "The strike has already happened. The sound just has not arrived yet.",
+   "zh": "打擊已經發生。只是聲音還沒到。"
+  },
+  "a lembrança passa para um vizinho, com metade da força.": {
+   "en": "the memory passes to a neighbor, at half strength.",
+   "zh": "回憶傳給一個鄰近敵人，力量減半。"
+  },
+  "Marcha das Faixas": {
+   "en": "March of the Belts",
+   "zh": "腰帶進行曲"
+  },
+  "Cada Golpe de Aprendiz soma +1% de dano em todas as suas skills, e mais +1% por skill diferente que você usou nos últimos 6 s (até +30%). Passou 4 s sem o Golpe, zera.": {
+   "en": "Each Novice Strike adds +1% damage to all your skills, plus +1% for each different skill you used in the last 6 s (up to +30%). After 4 s without the Strike, it resets.",
+   "zh": "每次初心者打擊使你所有技能傷害 +1%，你在過去 6 秒內使用的每個不同技能再 +1%（最多 +30%）。4 秒沒有使用打擊，就會歸零。"
+  },
+  "A cada 4 s, o Disparo põe a mira no monstro mais forte. Quando ela fecha, sai um tiro de longe, sempre crítico (180% do dano), que atravessa e segue em quem está atrás.": {
+   "en": "Every 4 s, Shot puts the crosshair on the strongest monster. When it closes, a long shot comes out, always critical (180% of the damage), that goes through and keeps going into whoever is behind.",
+   "zh": "每 4 秒，射擊把準星對準最強的怪物。當準星閉合時，射出一發遠距離子彈，必定爆擊（180% 傷害），貫穿並繼續打擊後面的人。"
+  },
+  "Cada chute também solta uma lâmina de vento que alcança longe e atravessa 3 monstros (25% do dano). Sem ninguém colado, o chute sai mesmo assim, só com o vento.": {
+   "en": "Each kick also sends out a blade of wind that reaches far and goes through 3 monsters (25% of the damage). With nobody up close, the kick comes out anyway, with just the wind.",
+   "zh": "每次踢擊也釋放一道射程遠的風刃，貫穿 3 隻怪物（25% 傷害）。身邊沒人時，踢擊照樣使出，只有風。"
+  },
+  "Faixa branca": {
+   "en": "White belt",
+   "zh": "白帶"
+  },
+  "A cada 2 arremessos, as shurikens recitam um verso no maior grupo de monstros: 5 agulhas, depois 7, depois 5 (25% do dano cada). O último verso deixa os monstros lentos.": {
+   "en": "Every 2 throws, the shurikens recite a verse on the largest group of monsters: 5 needles, then 7, then 5 (25% of the damage each). The last verse slows the monsters.",
+   "zh": "每 2 次投擲，飛鏢在最大的魔物群上吟誦一句詩：5 根針、然後 7 根、再 5 根（每根 25% 傷害）。最後一句使怪物緩速。"
+  },
+  "Sopro do Sabiá": {
+   "en": "Breath of the Thrush",
+   "zh": "畫眉之息"
+  },
+  "Todo ocultista cuida de uma caveira no começo. Esta aqui nunca foi alimentada.": {
+   "en": "Every occultist starts out looking after a skull. This one has never been fed.",
+   "zh": "每個秘術師一開始都照顧一顆骷髏。這一顆從來沒被餵過。"
+  },
+  "Roda de kunais": {
+   "en": "Kunai ring",
+   "zh": "苦無之輪"
+  },
+  "Faixa verde": {
+   "en": "Green belt",
+   "zh": "綠帶"
+  },
+  "dois tornados, um para cada lado.": {
+   "en": "two tornadoes, one to each side.",
+   "zh": "兩個龍捲風，左右各一個。"
+  },
+  "A cada 5 chutes você sobe uma faixa: branca, amarela, verde, azul, vermelha e preta. Cada faixa dá +5% de dano na Sequência de Chutes e +2% de velocidade de ataque. Passou 5 s sem chutar, volta para a branca.": {
+   "en": "Every 5 kicks you go up one belt: white, yellow, green, blue, red and black. Each belt gives +5% damage to Kick Sequence and +2% attack speed. After 5 s without kicking, you go back to white.",
+   "zh": "每 5 次踢擊你提升一條腰帶：白、黃、綠、藍、紅、黑。每條腰帶使連續踢擊傷害 +5%、攻擊速度 +2%。5 秒沒有踢擊，就回到白帶。"
+  },
+  "8 balas, e cada uma atravessa mais um monstro.": {
+   "en": "8 bullets, and each one goes through one more monster.",
+   "zh": "8 發子彈，每發多貫穿一隻怪物。"
+  },
+  "fica 8 s e cura 5% da sua vida ao subir.": {
+   "en": "stays 8 s and heals 5% of your HP when it leaves.",
+   "zh": "停留 8 秒，升起時回復你 5% 的生命。"
+  },
+  "O sabiá não chuta ninguém. Só bate a asa, e a folha lá do outro lado cai.": {
+   "en": "The thrush does not kick anyone. It just flaps a wing, and the leaf on the far side falls.",
+   "zh": "畫眉不踢任何人。只是拍一下翅膀，另一邊的葉子就落下。"
+  },
+  "O Disparo ganha um segundo revólver, que atira junto para o outro lado (35% do dano). Sem ninguém atrás, os dois atiram no mesmo monstro.": {
+   "en": "Shot gains a second revolver that fires along with it to the other side (35% of the damage). With nobody behind you, both shoot the same monster.",
+   "zh": "射擊獲得第二把左輪手槍，一同朝另一邊射擊（35% 傷害）。身後沒人時，兩把都射同一隻怪物。"
+  },
+  "O Raio Sombrio vira uma caveira grande só, que persegue os monstros e morde em volta por 2 s (22% do dano por mordida). Cada caveira a mais da skill deixa a mordida mais forte.": {
+   "en": "Shadow Bolt becomes a single big skull that chases the monsters and bites around it for 2 s (22% of the damage per bite). Each extra skull from the skill makes the bite stronger.",
+   "zh": "黑暗箭變成一顆巨大的骷髏，追逐怪物並在周圍撕咬 2 秒（每咬一口 22% 傷害）。技能的每顆額外骷髏都會讓撕咬更強。"
+  },
+  "Seus chutes seguem uma forma de 4 passos: frontal (em linha), lateral (meia-lua), giratório (em volta), cada um com 30% do dano a mais, e o chute machado (70%), que racha o chão e atordoa.": {
+   "en": "Your kicks follow a 4-step form: front (in a line), side (half-moon) and spinning (all around), each with 30% extra damage, and the axe kick (70%), which cracks the ground and stuns.",
+   "zh": "你的踢擊遵循 4 步套路：正面（直線）、側面（半月）、旋轉（環繞），每個多 30% 傷害，以及斧踢（70%），會震裂地面並造成暈眩。"
+  },
+  "Uma pistola canta, a outra responde. Quem fica no meio não costuma pedir bis.": {
+   "en": "One pistol sings, the other one answers. Whoever is in the middle rarely asks for an encore.",
+   "zh": "一把手槍歌唱，另一把回應。站在中間的人通常不會要求安可。"
+  },
+  "duas armas de uma vez (25% do dano por corte).": {
+   "en": "two weapons at once (25% of the damage per cut).",
+   "zh": "一次兩把武器（每次切割 25% 傷害）。"
+  },
+  "Staccato é nota curta e seca. Seis delas em meio segundo é o Taekwon com pressa.": {
+   "en": "Staccato is a short, dry note. Six of them in half a second is a Taekwon in a hurry.",
+   "zh": "斷奏是短而乾脆的音符。半秒內六個，就是趕時間的跆拳道。"
+  },
+  "A cada 8 s, você solta o kihap, o grito do Taekwon: fere (70% do dano), empurra e atordoa em volta, e cura 1% da sua vida por monstro que ouviu (até 5%).": {
+   "en": "Every 8 s, you let out the kihap, the Taekwon shout: it hurts (70% of the damage), pushes and stuns around you, and heals 1% of your HP per monster that heard it (up to 5%).",
+   "zh": "每 8 秒，你發出 kihap，跆拳道的吶喊：傷害（70% 傷害）、推開並暈眩周圍敵人，並依聽見的怪物數量回復你生命的 1%（最多 5%）。"
+  },
+  "o último verso também atordoa por 0,6 s.": {
+   "en": "the last verse also stuns for 0.6 s.",
+   "zh": "最後一句也會暈眩 0.6 秒。"
+  },
+  "No Campo de Treinamento, o aprendiz que deixa a espada cair tem que buscar. Um deles achou um jeito de ela voltar sozinha.": {
+   "en": "At the Training Grounds, a novice who drops the sword has to go fetch it. One of them found a way to make it come back on its own.",
+   "zh": "在訓練場，弄掉劍的初心者必須自己去撿。其中一個人找到了讓劍自己回來的方法。"
+  },
+  "Quem respira certo chuta o dia inteiro. O grito não é raiva, é o ar voltando.": {
+   "en": "Whoever breathes right can kick all day long. The shout is not anger, it is the air coming back.",
+   "zh": "呼吸正確的人可以踢一整天。吶喊不是憤怒，是空氣回來了。"
+  },
+  "Cara, eu ganho. Coroa, você perde. O Justiceiro não espera a moeda cair para saber.": {
+   "en": "Heads, I win. Tails, you lose. The Gunslinger does not wait for the coin to land to find out.",
+   "zh": "正面，我贏。反面，你輸。神槍手不用等硬幣落下就知道。"
+  },
+  "A cada 8 s, você encara até 6 monstros, um por um. Depois saca: um tiro em cada um (120% do dano). Contra um chefe sozinho, são 2 tiros.": {
+   "en": "Every 8 s, you stare down up to 6 monsters, one by one. Then you draw: one shot at each (120% of the damage). Against a lone boss, it is 2 shots.",
+   "zh": "每 8 秒，你逐一盯住最多 6 隻怪物。然後拔槍：每隻一槍（120% 傷害）。對付單獨的首領時，是 2 槍。"
+  },
+  "uma lição a cada 2 golpes.": {
+   "en": "one lesson every 2 strikes.",
+   "zh": "每 2 擊一門課程。"
+  },
+  "Pedra do Guerreiro": {
+   "en": "Warrior Stone",
+   "zh": "戰士之石"
+  },
+  "Pedra da Bênção": {
+   "en": "Blessing Stone",
+   "zh": "祝福之石"
+  },
+  "Pedra do Tesouro": {
+   "en": "Treasure Stone",
+   "zh": "寶藏石頭"
+  },
+  "Pedra da Fortuna": {
+   "en": "Fortune Stone",
+   "zh": "幸運之石"
+  },
+  "Pedra do Explorador": {
+   "en": "Explorer Stone",
+   "zh": "探索者之石"
+  },
+  "Pedra da Mochila": {
+   "en": "Backpack Stone",
+   "zh": "背包之石"
+  },
+  "Pedra do Companheiro": {
+   "en": "Companion Stone",
+   "zh": "夥伴石"
+  },
+  "Nível de base {0}": {
+   "en": "Base level {0}",
+   "zh": "Base 等級 {0}"
+  },
+  "Nível de classe {0}": {
+   "en": "Job level {0}",
+   "zh": "Job 等級 {0}"
+  },
+  "Você tem +{0}": {
+   "en": "You have +{0}",
+   "zh": "你有 +{0}"
+  },
+  "o que o autor usa": {
+   "en": "what the author uses",
+   "zh": "作者使用的"
+  },
+  "Tirar o guia da build": {
+   "en": "Remove the build guide",
+   "zh": "移除構築指南"
+  },
+  "Importar código": {
+   "en": "Import code",
+   "zh": "匯入代碼"
+  },
+  "Montador de builds na wiki ↗": {
+   "en": "Build planner on the wiki ↗",
+   "zh": "百科構築規劃器 ↗"
+  },
+  "Código da build: leva as cartas, as notas e o guia para outro aparelho ou para um amigo.": {
+   "en": "Build code: takes the cards, the notes and the guide to another device or to a friend.",
+   "zh": "構築代碼：把卡片、筆記與指南帶到另一台裝置或給朋友。"
+  },
+  "Copiar código da build": {
+   "en": "Copy build code",
+   "zh": "複製構築代碼"
+  },
+  "Ex.: feita para farmar um item no Atlas": {
+   "en": "E.g.: made to farm an item in the Atlas",
+   "zh": "例：為了在地圖集刷某個道具而做的"
+  },
+  "Cole o código da build (RSB1.…) ou o link do Montador.": {
+   "en": "Paste the build code (RSB1.…) or the Build planner link.",
+   "zh": "貼上構築代碼（RSB1.…）或構築規劃器的連結。"
+  },
+  "Importar build": {
+   "en": "Import build",
+   "zh": "匯入構築"
+  },
+  "Esse código não é de uma build.": {
+   "en": "That code isn't from a build.",
+   "zh": "這個代碼不是構築的。"
+  },
+  "Código da build copiado.": {
+   "en": "Build code copied.",
+   "zh": "構築代碼已複製。"
+  },
+  "Copie o código da build:": {
+   "en": "Copy the build code:",
+   "zh": "複製構築代碼："
+  },
+  "builds demais para guardar na conta: exclua algumas": {
+   "en": "too many builds to keep in the account: delete some",
+   "zh": "帳號裡的構築太多：刪除一些"
+  },
+  "as builds na conta ainda não estão disponíveis": {
+   "en": "builds in the account aren't available yet",
+   "zh": "帳號構築尚未開放"
+  },
+  "+{0} cél.": {
+   "en": "+{0} cells",
+   "zh": "+{0} 格"
+  },
+  "O jogo fechou no meio da subida. Você pode": {
+   "en": "The game closed in the middle of the climb. You can",
+   "zh": "遊戲在爬塔中途關閉了。你可以"
+  },
+  "continuar no andar em que parou": {
+   "en": "continue on the floor you stopped on",
+   "zh": "從停下的樓層繼續"
+  },
+  ", com nível, habilidades, relíquias e loot. O andar recomeça do zero.": {
+   "en": ", with level, skills, relics and loot. The floor starts over.",
+   "zh": "，帶著等級、技能、遺物與掉落物。該樓層從頭開始。"
+  },
+  ": mesmo tempo, nível, habilidades, relíquias e o loot que já tinha pegado. Os monstros em volta começam do zero.": {
+   "en": ": same time, level, skills, relics and the loot you had already picked up. The monsters around start from scratch.",
+   "zh": "：相同的時間、等級、技能、遺物與你已拾取的掉落物。周圍的怪物從頭開始。"
+  },
+  "Se descartar, a subida acaba: fica o que já saiu dos baús.": {
+   "en": "If you discard it, the climb ends: you keep what already came out of the chests.",
+   "zh": "如果捨棄，爬塔就結束：保留寶箱已經開出的東西。"
+  },
+  "Se descartar, a partida termina sem EXP, zeny nem loot.": {
+   "en": "If you discard it, the run ends with no EXP, zeny or loot.",
+   "zh": "如果丟棄，本局將結束，沒有 EXP、Zeny 或掉落物。"
+  },
+  "Essa subida é de outro personagem.": {
+   "en": "That climb belongs to another character.",
+   "zh": "這次爬塔屬於另一個角色。"
+  },
+  "Você tem uma subida da Torre parada no andar {0}. Começar outra partida com este personagem encerra a subida, e as Chaves e Velas não voltam.": {
+   "en": "You have a Tower climb stopped on floor {0}. Starting another run with this character ends the climb, and the Keys and Candles are not returned.",
+   "zh": "你有一次塔的爬塔停在第 {0} 層。用這個角色開始另一局會結束這次爬塔，鑰匙與蠟燭不會返還。"
+  },
+  "Começar outra": {
+   "en": "Start another",
+   "zh": "開始另一局"
+  },
+  "Almas": {
+   "en": "Souls",
+   "zh": "靈魂"
+  },
+  "Clone": {
+   "en": "Clone",
+   "zh": "分身"
+  },
+  "Cravada": {
+   "en": "Stuck",
+   "zh": "插住"
+  },
+  "Cristal": {
+   "en": "Crystal",
+   "zh": "水晶"
+  },
+  "Duelo": {
+   "en": "Duel",
+   "zh": "決鬥"
+  },
+  "Dueto": {
+   "en": "Duet",
+   "zh": "二重奏"
+  },
+  "Elo": {
+   "en": "Link",
+   "zh": "Elo 階級"
+  },
+  "Falta": {
+   "en": "Missing",
+   "zh": "缺少"
+  },
+  "Flecha": {
+   "en": "Arrow",
+   "zh": "箭矢"
+  },
+  "Foice": {
+   "en": "Scythe",
+   "zh": "死神之鐮"
+  },
+  "Fundir": {
+   "en": "Fuse",
+   "zh": "融合"
+  },
+  "Garras": {
+   "en": "Claws",
+   "zh": "利爪"
+  },
+  "Haicai": {
+   "en": "Haiku",
+   "zh": "俳句"
+  },
+  "Importar": {
+   "en": "Import",
+   "zh": "匯入"
+  },
+  "Junte": {
+   "en": "Combine",
+   "zh": "合併"
+  },
+  "Justiceiro": {
+   "en": "Gunslinger",
+   "zh": "神槍手"
+  },
+  "Kihap": {
+   "en": "Kihap",
+   "zh": "Kihap"
+  },
+  "Magic": {
+   "en": "Magic",
+   "zh": "魔法"
+  },
+  "Melee": {
+   "en": "Melee",
+   "zh": "近戰"
+  },
+  "Mestres": {
+   "en": "Masters",
+   "zh": "師父"
+  },
+  "Mira": {
+   "en": "Crosshair",
+   "zh": "瞄準"
+  },
+  "Mordida": {
+   "en": "Bite",
+   "zh": "撕咬"
+  },
+  "Ninja": {
+   "en": "Ninja",
+   "zh": "忍者"
+  },
+  "Ocultista": {
+   "en": "Occultist",
+   "zh": "秘術師"
+  },
+  "Peste": {
+   "en": "Plague",
+   "zh": "瘟疫"
+  },
+  "Pilares": {
+   "en": "Pillars",
+   "zh": "柱子"
+  },
+  "Poomsae": {
+   "en": "Poomsae",
+   "zh": "品勢"
+  },
+  "Procurado": {
+   "en": "Wanted",
+   "zh": "通緝"
+  },
+  "Ranged": {
+   "en": "Ranged",
+   "zh": "遠距離"
+  },
+  "Rastilho": {
+   "en": "Fuse",
+   "zh": "引線"
+  },
+  "Redemoinho": {
+   "en": "Whirl",
+   "zh": "漩渦"
+  },
+  "Sopro": {
+   "en": "Gust",
+   "zh": "氣息"
+  },
+  "Tambor": {
+   "en": "Cylinder",
+   "zh": "彈巢"
+  },
+  "Tornado": {
+   "en": "Tornado",
+   "zh": "龍捲風"
   }
  },
  "data": {
@@ -35853,6 +37541,46 @@
     "description": {
      "en": "Action: costs 2% of your current HP, leaps into the biggest group and explodes in blood (damage and Bleeding), heals 1% of your HP per monster hit and comes back. At Lv 5 it raises 1 servant at once. At Lv 8 the explosion is double.",
      "zh": "行動：消耗目前 HP 的 2%，躍入最大的怪群並以鮮血爆炸（傷害與出血），每命中一隻怪物回復 1% HP，然後返回。Lv 5 時會一次召起 1 名僕從。Lv 8 時爆炸變為雙倍。"
+    }
+   },
+   "uq_julgamento": {
+    "name": {
+     "en": "Apprentice's Judgment",
+     "zh": "初心者的審判"
+    },
+    "description": {
+     "en": "Pillars of light fall on the nearest monsters and hit everyone around each of them.",
+     "zh": "光柱落在最近的怪物身上，打擊其周圍的每個人。"
+    }
+   },
+   "uq_presas": {
+    "name": {
+     "en": "Fang Storm",
+     "zh": "獠牙風暴"
+    },
+    "description": {
+     "en": "Releases a ring of bone shurikens in every direction. Up to 3 from each ring hit the same monster.",
+     "zh": "朝四面八方釋放一圈骨製飛鏢。每一圈最多 3 把打中同一隻怪物。"
+    }
+   },
+   "uq_salva": {
+    "name": {
+     "en": "Marrow Volley",
+     "zh": "骨髓齊射"
+    },
+    "description": {
+     "en": "A burst of bone bullets, each at a nearby monster. On the same boss, the 1st bullet deals full damage and the others deal 30%.",
+     "zh": "一陣骨製子彈，每發射向附近的怪物。對同一個首領，第 1 發造成全額傷害，其他造成 30%。"
+    }
+   },
+   "uq_almas": {
+    "name": {
+     "en": "Soul Harvest",
+     "zh": "靈魂收割"
+    },
+    "description": {
+     "en": "A whirl of souls on the biggest group pulls and hurts monsters for 3 s, and heals 0.3% HP per hit (up to 6%).",
+     "zh": "一陣靈魂漩渦在最大的魔物群上拉扯並傷害怪物 3 秒，每次命中回復 0.3% HP（最多 6%）。"
     }
    }
   },
@@ -57094,6 +58822,474 @@
      "zh": "僅從 MVP 掉落，贏得遠征時獲得（每擊敗 1 個 MVP 有 5%）。"
     }
    ]
+  },
+  "1145": {
+   "n": {
+    "en": "Holy Avenger",
+    "zh": "神聖復仇者之劍"
+   },
+   "d": [
+    {
+     "en": "A sword that symbolizes the lord's holy retribution.",
+     "zh": "象徵主之神聖制裁的劍。"
+    }
+   ]
+  },
+  "1188": {
+   "n": {
+    "en": "Veteran Sword",
+    "zh": "老練之劍"
+   },
+   "d": [
+    {
+     "en": "A sword that can only be obtained by those who achieve sword mastery. The higher the degree of training, the more able they are to handle the sword.",
+     "zh": "只有精通劍術者才能取得的劍。修練程度越高，越能駕馭這把劍。"
+    }
+   ]
+  },
+  "1377": {
+   "n": {
+    "en": "Hurricane Fury",
+    "zh": "颶風之怒"
+   },
+   "d": [
+    {
+     "en": "A massive two-handed axe that is embedded with an orb imbued with the power of a hurricane.",
+     "zh": "一把巨大的雙手斧，嵌有蘊含颶風之力的寶珠。"
+    }
+   ]
+  },
+  "1384": {
+   "n": {
+    "en": "Veteran Axe",
+    "zh": "老練之斧"
+   },
+   "d": [
+    {
+     "en": "An axe made out of the metal which the Ancient God of Blacksmiths gave to humans. If someone handy with metals uses this axe, it will show their incredible power.",
+     "zh": "以古代鍛造之神賜予人類的金屬製成的斧頭。若由擅長金屬的人使用，將展現驚人的力量。"
+    }
+   ]
+  },
+  "1482": {
+   "n": {
+    "en": "Valorous Lance",
+    "zh": "勇者長槍"
+   },
+   "d": [
+    {
+     "en": "A two-handed spear made to rush at the enemy's position, especially designed for battles against humans.",
+     "zh": "為衝擊敵方陣地而製的雙手長槍，專為對人戰鬥設計。"
+    }
+   ]
+  },
+  "1530": {
+   "n": {
+    "en": "Mjolnir",
+    "zh": "雷神之錘"
+   },
+   "d": [
+    {
+     "en": "A facsimile of the mighty hammer wielded by Thor, god of thunder.",
+     "zh": "雷神索爾所持強大戰錘的仿製品。"
+    }
+   ]
+  },
+  "1263": {
+   "n": {
+    "en": "Unholy Touch",
+    "zh": "不潔之觸"
+   },
+   "d": [
+    {
+     "en": "A katar said to be purely forged out of the resentment of the dead.",
+     "zh": "據說純粹以亡者怨念鍛造而成的拳刃。"
+    }
+   ]
+  },
+  "13038": {
+   "n": {
+    "en": "Dagger of Hunter",
+    "zh": "獵人匕首"
+   },
+   "d": [
+    {
+     "en": "Specialized in back-stabbing. This dagger is customized for stalkers.",
+     "zh": "專精背刺。這把匕首是為追跡者量身打造的。"
+    }
+   ]
+  },
+  "2000": {
+   "n": {
+    "en": "Staff of Destruction",
+    "zh": "破壞之杖"
+   },
+   "d": [
+    {
+     "en": "A tremendously powerful Two-Handed Staff that can only be wielded by someone who is spiritually strong.",
+     "zh": "威力驚人的雙手杖，只有精神力量強大者才能使用。"
+    }
+   ]
+  },
+  "1643": {
+   "n": {
+    "en": "Dead Tree Cane Staff",
+    "zh": "枯木手杖"
+   },
+   "d": [
+    {
+     "en": "A staff made out of magical wood. It possesses huge magical power, but it will make you look like an elder.",
+     "zh": "以魔法木材製成的法杖。擁有強大的魔力，但會讓你看起來像個老人。"
+    }
+   ]
+  },
+  "1548": {
+   "n": {
+    "en": "Veteran Hammer",
+    "zh": "老練之錘"
+   },
+   "d": [
+    {
+     "en": "A hard hammer made out of the pieces of a meteorite from space. Ancient clerics said it to be blessed by the Gods.",
+     "zh": "以太空隕石碎片製成的堅硬戰錘。古代祭司說它受到了眾神的祝福。"
+    }
+   ]
+  },
+  "1565": {
+   "n": {
+    "en": "Ledger of Death",
+    "zh": "死神的名簿"
+   },
+   "d": [
+    {
+     "en": "These books are used by demons to kill the living by writing their names in the pages, and a few of these were lost and ended up in human hands. The last name, 'Hollg--' looks like it wasn't completed. Maybe the demon changed his mind?",
+     "zh": "這些書是惡魔用來將活人的名字寫在書頁上以奪其性命的，其中幾本遺失後落入人類手中。最後一個名字「Hollg--」似乎沒有寫完。也許惡魔改變主意了？"
+    }
+   ]
+  },
+  "1722": {
+   "n": {
+    "en": "Ballista",
+    "zh": "弩砲"
+   },
+   "d": [
+    {
+     "en": "A giant bow which was used in ancient battles.",
+     "zh": "古代戰爭中使用過的巨型弓弩。"
+    }
+   ]
+  },
+  "1919": {
+   "n": {
+    "en": "Base Guitar",
+    "zh": "低音吉他"
+   },
+   "d": [
+    {
+     "en": "An instrument that produces low pitched sound.",
+     "zh": "能發出低音的樂器。"
+    }
+   ]
+  },
+  "1970": {
+   "n": {
+    "en": "Queen's Whip",
+    "zh": "女王之鞭"
+   },
+   "d": [
+    {
+     "en": "This whip is the best of the best.",
+     "zh": "這條鞭子是極品中的極品。"
+    }
+   ]
+  },
+  "1385": {
+   "n": {
+    "en": "Bradium Stonehammer",
+    "zh": "鈽鐳石錘"
+   },
+   "d": [
+    {
+     "en": "A stone hammer made out of Bradium.",
+     "zh": "以鈽鐳製成的石錘。"
+    }
+   ]
+  },
+  "2376": {
+   "n": {
+    "en": "Assaulter Plate",
+    "zh": "突擊者鎧甲"
+   },
+   "d": [
+    {
+     "en": "Designed for brave warriors who face enemies at the forefront. It gives off multiple effects when compounded as a set.",
+     "zh": "為站在最前線面對敵人的勇敢戰士而設計。組成套裝時會發揮多種效果。"
+    }
+   ]
+  },
+  "2377": {
+   "n": {
+    "en": "Elite Engineer Armor",
+    "zh": "精英工程師鎧甲"
+   },
+   "d": [
+    {
+     "en": "Designed to be used by outstanding warriors who have remarkable attack skills. It gives off multiple effects when compounded as a set.",
+     "zh": "為攻擊技巧卓越的傑出戰士而設計。組成套裝時會發揮多種效果。"
+    }
+   ]
+  },
+  "2378": {
+   "n": {
+    "en": "Assassin Robe",
+    "zh": "刺客長袍"
+   },
+   "d": [
+    {
+     "en": "If you desire to move more quickly, this might help. It gives off multiple effects when compounded as a set.",
+     "zh": "如果你想移動得更快，這件或許能幫上忙。組成套裝時會發揮多種效果。"
+    }
+   ]
+  },
+  "2379": {
+   "n": {
+    "en": "Warlock's Battle Robe",
+    "zh": "咒術士戰袍"
+   },
+   "d": [
+    {
+     "en": "A reinforced robe for mages who fight on the front line.",
+     "zh": "為在前線戰鬥的法師強化的長袍。"
+    }
+   ]
+  },
+  "2380": {
+   "n": {
+    "en": "Medic's Robe",
+    "zh": "醫護長袍"
+   },
+   "d": [
+    {
+     "en": "Designed to be used by responsible warriors who take charge of the survival of the guild or party. It gives off multiple effects when compounded as a set.",
+     "zh": "為負責公會或隊伍生存的盡責戰士而設計。組成套裝時會發揮多種效果。"
+    }
+   ]
+  },
+  "2381": {
+   "n": {
+    "en": "Elite Archer Suit",
+    "zh": "精英弓箭手套裝"
+   },
+   "d": [
+    {
+     "en": "If you desire to become an accurate and efficient warrior in battle, this might help. It gives off multiple effects when compounded as a set.",
+     "zh": "如果你想成為戰鬥中精準而有效率的戰士，這套或許能幫上忙。組成套裝時會發揮多種效果。"
+    }
+   ]
+  },
+  "2382": {
+   "n": {
+    "en": "Elite Shooter Suit",
+    "zh": "精英射手套裝"
+   },
+   "d": [
+    {
+     "en": "If you are a true Gunslinger, you might want this suit! It gives off multiple effects when compounded as a set.",
+     "zh": "如果你是真正的神槍手，你會想要這套服裝！組成套裝時會發揮多種效果。"
+    }
+   ]
+  },
+  "2435": {
+   "n": {
+    "en": "Battle Greave",
+    "zh": "戰鬥護脛"
+   },
+   "d": [
+    {
+     "en": "Heavy greaves made for the battlefield.",
+     "zh": "為戰場而製的重型護脛。"
+    }
+   ]
+  },
+  "2436": {
+   "n": {
+    "en": "Combat Boots",
+    "zh": "戰鬥長靴"
+   },
+   "d": [
+    {
+     "en": "Light and sturdy boots for those who fight from afar.",
+     "zh": "為遠距離戰鬥者而製的輕便堅固長靴。"
+    }
+   ]
+  },
+  "2437": {
+   "n": {
+    "en": "Battle Boots",
+    "zh": "戰鬥靴"
+   },
+   "d": [
+    {
+     "en": "They don't look any different than other boots, but they are designed exclusively for Gunslingers.",
+     "zh": "看起來與其他靴子沒什麼不同，但專為神槍手設計。"
+    }
+   ]
+  },
+  "2538": {
+   "n": {
+    "en": "Captain's Manteau",
+    "zh": "隊長斗篷"
+   },
+   "d": [
+    {
+     "en": "A dignified, splendid Manteau that is provided to any warrior who brings great honor from the battlefield.",
+     "zh": "授予在戰場上立下赫赫戰功的戰士的莊嚴華麗斗篷。"
+    }
+   ]
+  },
+  "2539": {
+   "n": {
+    "en": "Commander's Manteau",
+    "zh": "指揮官斗篷"
+   },
+   "d": [
+    {
+     "en": "A Manteau that is provided to any superior commander who has the outstanding ability to support their base.",
+     "zh": "授予具備卓越能力支援其基地的高級指揮官的斗篷。"
+    }
+   ]
+  },
+  "2540": {
+   "n": {
+    "en": "Sheriff's Manteau",
+    "zh": "警長斗篷"
+   },
+   "d": [
+    {
+     "en": "A Manteau imbued with tension and the mysterious spirit of desolate wilderness.",
+     "zh": "蘊含緊張感與荒涼荒野神秘氣息的斗篷。"
+    }
+   ]
+  },
+  "2513": {
+   "n": {
+    "en": "Heavenly Maiden Robe",
+    "zh": "天女羽衣"
+   },
+   "d": [
+    {
+     "en": "A faint, transparent robe decorated with a beautiful pattern worn by celestial maidens when they fly through the heavens.",
+     "zh": "天界仙女飛翔於天際時所穿、飾有美麗圖案的輕薄透明長袍。"
+    }
+   ]
+  },
+  "13177": {
+   "n": {
+    "en": "Glorious Gatling Gun",
+    "zh": "勇士機關槍"
+   },
+   "d": [
+    {
+     "en": "A weapon that has been designed specifically for battles against humans.",
+     "zh": "一把專為與人類戰鬥而設計的武器。"
+    }
+   ]
+  },
+  "1741": {
+   "n": {
+    "en": "Cursed Lyre",
+    "zh": "詛咒琴弓"
+   },
+   "d": [
+    {
+     "en": "A cursed bow that once killed a hero of an ancient nation long ago. The curse of the bow takes luck away from its user.",
+     "zh": "一把曾在遠古殺死一位英雄的詛咒之弓。這把弓的詛咒會奪走使用者的運氣。"
+    }
+   ]
+  },
+  "13420": {
+   "n": {
+    "en": "Honglyun's Sword",
+    "zh": "紅蓮劍"
+   },
+   "d": [
+    {
+     "en": "A sword used in a ritual to worship the gods.",
+     "zh": "一把用於祭祀神明的儀式之劍。"
+    }
+   ]
+  },
+  "1420": {
+   "n": {
+    "en": "Long Horn",
+    "zh": "長角槍"
+   },
+   "d": [
+    {
+     "en": "A spear fashioned from a unicorn's horn, enabling it to neutralize poisons and inflict deep wounds.",
+     "zh": "一把以獨角獸之角製成的長槍，能中和毒素並造成深深的傷口。"
+    }
+   ]
+  },
+  "1546": {
+   "n": {
+    "en": "Glorious Morning Star",
+    "zh": "勇士日星錘"
+   },
+   "d": [
+    {
+     "en": "A weapon that has been designed specifically for battles against humans.",
+     "zh": "一把專為與人類戰鬥而設計的武器。"
+    }
+   ]
+  },
+  "13042": {
+   "n": {
+    "en": "Glorious Gladius",
+    "zh": "勇士長柄短劍"
+   },
+   "d": [
+    {
+     "en": "A weapon that has been designed specifically for battles against humans.",
+     "zh": "一把專為與人類戰鬥而設計的武器。"
+    }
+   ]
+  },
+  "2113": {
+   "n": {
+    "en": "Novice Shield",
+    "zh": "初學者鋼盾"
+   },
+   "d": [
+    {
+     "en": "A cute shield made out of a special metal for the Novice class.",
+     "zh": "一面以特殊金屬為初心者職業製成的可愛盾牌。"
+    }
+   ]
+  },
+  "2416": {
+   "n": {
+    "en": "Novice Shoes",
+    "zh": "初學者長靴"
+   },
+   "d": [
+    {
+     "en": "A pair of shoes made exclusively for brand new adventurers.",
+     "zh": "一雙專為新手冒險者製作的鞋子。"
+    }
+   ]
+  },
+  "2512": {
+   "n": {
+    "en": "Novice Manteau",
+    "zh": "初學者斗篷"
+   },
+   "d": [
+    {
+     "en": "A cute, durable and lightweight manteau for beginning adventurers.",
+     "zh": "一件為新手冒險者設計的可愛、耐用又輕便的斗篷。"
+    }
+   ]
   }
  },
  "chars": {
@@ -59591,6 +61787,75 @@
   },
   "Aceito os": {
    "zh": "我接受"
+  },
+  "!Essa subida já acabou.": {
+   "zh": "！這次爬塔已經結束了。"
+  },
+  "409 O Pergaminho de Refino precisa do servidor. Tente de novo em instantes.": {
+   "zh": "409 精煉證書需要伺服器。請稍後再試。"
+  },
+  "409 O item não está mais no inventário.": {
+   "zh": "409 該道具已不在物品欄裡。"
+  },
+  "Ao vivo": {
+   "zh": "直播中"
+  },
+  "Classe {0} + 2% por nível de base (Lv {1}){2}": {
+   "zh": "職業 {0} + 每 Base 等級 2%（Lv {1}）{2}"
+  },
+  "Comprar {0}": {
+   "zh": "購買 {0}"
+  },
+  "Fundir {0}× {1} por {2} zeny?": {
+   "zh": "花 {2} zeny 融合 {0}× {1}？"
+  },
+  "Gastar 1 {0} para tirar {1}": {
+   "zh": "花費 1 個 {0} 來移除 {1}"
+  },
+  "Mercado ·": {
+   "zh": "市場 ·"
+  },
+  "Nível de classe: ×{0}{1}": {
+   "zh": "Job 等級：×{0}{1}"
+  },
+  "O Bardo Ícaro também pede estes itens. Depois desta entrega, para ele ficam: {0}": {
+   "zh": "詩人伊卡洛斯也要求這些道具。這次交付之後，給他的還剩：{0}"
+  },
+  "O quartel precisa de {0}": {
+   "zh": "軍營需要 {0}"
+  },
+  "Sem conta não dá para negociar nem ter amigos, o nível vai até {0}{1}": {
+   "zh": "沒有帳號就不能交易或交朋友，等級上限為 {0}{1}"
+  },
+  "Usar {0} em {1}?": {
+   "zh": "對 {1} 使用 {0}？"
+  },
+  "Vencer o MVP conquista o ponto, abre os pontos ligados a ele e solta {0}": {
+   "zh": "擊敗 MVP 佔領該點、開啟與它相連的點，並掉落 {0}"
+  },
+  "Vitórias: {0} · armas que caíram: {1} · forjadas: {2}{3}": {
+   "zh": "勝利：{0} · 掉落的武器：{1} · 鍛造的：{2}{3}"
+  },
+  "Você abriu {0} e ganhou: {1}{2}": {
+   "zh": "你開啟了 {0}，獲得：{1}{2}"
+  },
+  "Você já tem {0} (Nível {1}). Chocar este ovo dá +1 nível: ele fica Nível {2}{3}": {
+   "zh": "你已經有 {0}（等級 {1}）。孵化這顆蛋會 +1 級：它會變成等級 {2}{3}"
+  },
+  "Você é {0}{1}": {
+   "zh": "你是 {0}{1}"
+  },
+  "+{0}% EXP de classe (Job)": {
+   "zh": "+{0}% 職業（Job）EXP"
+  },
+  "· até +{0}": {
+   "zh": "· 最高 +{0}"
+  },
+  "✓ Você tem": {
+   "zh": "✓ 你有"
+  },
+  "✕ A equipe recusou esta foto{0}": {
+   "zh": "✕ 團隊拒絕了這張照片{0}"
   }
  },
  "templates": {
