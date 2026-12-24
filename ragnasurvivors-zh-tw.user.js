@@ -39,6 +39,7 @@
   }
 
   function installImportMapHook() {
+    const hookStarted = Date.now();
     // URL ?lang= 優先於 localStorage（遊戲 ae() 先看 URL）：非 en 時改寫為 en，
     // 否則 ?lang=pt/es 連結會整站葡/西文、ui_en 翻譯器不啟動
     try {
@@ -321,6 +322,16 @@
     function patchModuleCode(src) {
       let out = '', i = 0, wrapped = 0, substituted = 0;
       let prev = { type: 'start', value: '' }; // 上一個有意義 token
+      let lastIdent = '';
+      const callStack = []; // 每層括號的呼叫函式名，判斷字面量是否為內部參數
+      // 這些呼叫的字串參數是內部 key/selector/事件名/比對值，翻掉會壞邏輯或資產載入
+      const DANGER_CALLS = new Set(['includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith',
+        'split', 'replace', 'replaceAll', 'match', 'matchAll', 'search', 'test', 'exec',
+        'addEventListener', 'removeEventListener', 'querySelector', 'querySelectorAll',
+        'getElementById', 'getElementsByClassName', 'closest', 'matches',
+        'getItem', 'setItem', 'removeItem', 'has', 'get', 'set', 'delete', 'add', 'remove',
+        'toggle', 'contains', 'setAttribute', 'getAttribute', 'removeAttribute',
+        'postMessage', 'fetch', 'sendBeacon']);
       const n = src.length;
       const peekNext = (j) => { while (j < n && /\s/.test(src[j])) j++; return src.slice(j, j + 3); };
       const skipContext = (end) => {
@@ -331,6 +342,7 @@
         if (next[0] === ':' && (prev.value === '{' || prev.value === ',')) return true; // 物件 key
         if (/^(===|!==|==|!=)/.test(next)) return true;
         if (['===', '!==', '==', '!='].includes(prev.value)) return true;
+        if ((prev.value === '(' || prev.value === ',') && DANGER_CALLS.has(callStack[callStack.length - 1])) return true;
         return false;
       };
       while (i < n) {
@@ -374,7 +386,7 @@
         }
         if (/[A-Za-z_$]/.test(c)) {
           let j = i + 1; while (j < n && /[\w$]/.test(src[j])) j++;
-          const word = src.slice(i, j); out += word; prev = { type: 'ident', value: word }; i = j; continue;
+          const word = src.slice(i, j); out += word; prev = { type: 'ident', value: word }; lastIdent = word; i = j; continue;
         }
         if (/[0-9]/.test(c)) {
           let j = i + 1; while (j < n && /[\w.]/.test(src[j])) j++;
@@ -385,6 +397,8 @@
         const punct = ['===', '!==', '...'].includes(tri) ? tri
           : ['==', '!=', '=>', '?.', '++', '--', '&&', '||', '??', '+=', '-=', '*=', '/=', '<=', '>='].includes(duo) ? duo : c;
         out += punct; prev = { type: 'punct', value: punct }; i += punct.length;
+        if (punct === '(') callStack.push(lastIdent);
+        else if (punct === ')') callStack.pop();
       }
       return { code: out, wrapped, substituted };
     }
@@ -403,6 +417,12 @@
       let atlasCode = null;
       if (atlasPath) { try { atlasCode = read(atlasPath); discovery += atlasCode; } catch (e) { atlasCode = null; } }
       for (const prefix of BODY_PREFIXES) {
+        // 同步抓檔總時限：慢網路時不要白卡載入，逾時就跳過剩餘本體攔截，
+        // 已 patch 的照用，其餘退回 runtime 畫面替換（沒開動態 API 也適用）
+        if (Date.now() - hookStarted > 4000) {
+          console.warn('[Ragna 繁中] 本體攔截同步抓檔逾時，跳過 ' + prefix + ' 之後檔案');
+          break;
+        }
         const filePath = findFile(prefix, discovery);
         if (!filePath) continue;
         try {
@@ -428,9 +448,10 @@
     window.__i18nHook = 'fallback';
     console.warn('[Ragna 繁中] import map 攔截失敗，退回畫面替換：', e && e.message);
   }
-  // 載入 watchdog：攔截若讓遊戲卡在載入畫面（模組崩掉/競速輸掉），20 秒後自動
+  // 載入 watchdog：攔截若讓遊戲卡在載入畫面（模組崩掉/競速輸掉），45 秒後自動
   // 降一級（full→i18n→none）重載，最多兩次，保證遊戲進得去；翻譯退回畫面替換。
-  // 載入成功（loading 隱藏或標題畫面出現）就停，不干擾正常慢速載入以外的情況。
+  // 門檻不可太短：慢網路＋資產 404 重試時遊戲本來就可能載入超過 20 秒，
+  // 太早重載會讓載入永遠重來、看起來像卡死（round84）。載入成功就清降級狀態。
   (function loadingWatchdog() {
     const level = window.__zhTwHookLevel || 'full';
     if (level === 'none') return;
@@ -440,9 +461,13 @@
       const title = document.getElementById('title');
       const shown = (el) => !!el && !el.classList.contains('hidden')
         && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
-      if (shown(title) || (loading && !shown(loading))) { clearInterval(timer); return; }
-      if (!loading && document.readyState === 'complete' && Date.now() - started >= 20000) { clearInterval(timer); return; }
-      if (Date.now() - started < 20000 || document.visibilityState !== 'visible') return;
+      if (shown(title) || (loading && !shown(loading))) {
+        clearInterval(timer);
+        try { sessionStorage.removeItem('zhTwHookLevel'); sessionStorage.removeItem('zhTwWatchdogReloads'); } catch (e) { /* 忽略 */ }
+        return;
+      }
+      if (!loading && document.readyState === 'complete' && Date.now() - started >= 45000) { clearInterval(timer); return; }
+      if (Date.now() - started < 45000 || document.readyState !== 'complete' || document.visibilityState !== 'visible') return;
       clearInterval(timer);
       try {
         const reloads = Number(sessionStorage.getItem('zhTwWatchdogReloads') || 0);
@@ -454,13 +479,14 @@
       location.reload();
     }, 2000);
   })();
-  // 字典 3 秒內沒抓到最新版，先送 GM 快取字典給源頭攔截用（不擋遊戲太久）
-  setTimeout(() => {
-    try {
-      const cache = GM_getValue('zhTwCache', null);
-      if (cache && cache.dictText) dispatchDict(cache.dictText, true);
-    } catch (e) { /* 無快取就等最新版或逾時退回 */ }
-  }, 3000);
+  // 立刻送 GM 快取字典給源頭攔截：bridge ready 不必等 GitHub 下載，
+  // i18n applySafe 不會卡在 ready 逾時；最新版抓到後會再 dispatch 覆蓋。
+  // 沒開內容腳本 API 動態時 bridge 可能不存在，dispatch 無人接收也無害，
+  // runtime 畫面替換照常運作。
+  try {
+    const cache = GM_getValue('zhTwCache', null);
+    if (cache && cache.dictText) dispatchDict(cache.dictText, true);
+  } catch (e) { /* 無快取就等最新版或逾時退回 */ }
 
   function inject(runtime, dictText) {
     if (injected) return;
@@ -476,7 +502,7 @@
       GM_xmlhttpRequest({
         method: 'GET',
         url: BASE + name + '?t=' + Date.now(),
-        timeout: 20000, // 卡住就 reject 走 useCache，不讓 runtime 永不注入
+        timeout: 15000, // 卡住就 reject 走 useCache，不讓 runtime 永不注入
         onload: (r) => (r.status === 200 ? resolve(r.responseText) : reject(new Error(name + ' HTTP ' + r.status))),
         onerror: () => reject(new Error(name + ' 網路錯誤')),
         ontimeout: () => reject(new Error(name + ' 逾時')),
@@ -609,15 +635,27 @@
     try {
       const manifest = JSON.parse(await fetchText('manifest.json'));
       if (manifest.schema !== 1 || !manifest.files) throw new Error('manifest schema 不符');
-      const [runtime, dictText] = await Promise.all([fetchText('runtime.js'), fetchText('dict.json')]);
+      // 快取版本與線上相同：直接用快取，不再重抓 dict+v2 約 11MB。
+      // 每次載入重抓大字典會跟遊戲資產搶頻寬，慢網路時看起來像卡載入（round84）。
+      try {
+        const cache = GM_getValue('zhTwCache', null);
+        if (cache && cache.revision === manifest.revision && cache.runtime && cache.dictText) {
+          dispatchDict(cache.dictText);
+          inject(cache.runtime, cache.dictText);
+          return;
+        }
+      } catch (e) { /* 快取讀取失敗就走完整下載 */ }
+      const v2Promise = manifest.files['dict.v2.json']
+        ? fetchText('dict.v2.json').catch(() => null) : Promise.resolve(null);
+      const [runtime, dictText, v2Text] = await Promise.all(
+        [fetchText('runtime.js'), fetchText('dict.json'), v2Promise]);
       await Promise.all([
         verify('runtime.js', runtime, manifest.files['runtime.js']),
         verify('dict.json', dictText, manifest.files['dict.json']),
       ]);
       let mergedText = dictText;
       try {
-        if (manifest.files['dict.v2.json']) {
-          const v2Text = await fetchText('dict.v2.json');
+        if (v2Text) {
           await verify('dict.v2.json', v2Text, manifest.files['dict.v2.json']);
           mergedText = JSON.stringify(mergeDict(JSON.parse(dictText), JSON.parse(v2Text)));
         }
@@ -625,8 +663,11 @@
       JSON.parse(mergedText); // 確認字典是合法 JSON 才注入
       dispatchDict(mergedText); // main 最新字典送給 import map 源頭攔截
       inject(runtime, mergedText);
-      try { GM_setValue('zhTwCache', { runtime, dictText: mergedText, revision: manifest.revision }); }
-      catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
+      // 快取寫入延後，避免 5MB 序列化卡住載入當下
+      setTimeout(() => {
+        try { GM_setValue('zhTwCache', { runtime, dictText: mergedText, revision: manifest.revision }); }
+        catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
+      }, 3000);
     } catch (err) {
       useCache(err);
     }
