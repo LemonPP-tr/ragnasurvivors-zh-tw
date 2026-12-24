@@ -2197,13 +2197,18 @@
         if (ok(t)) return t;
       }
       // 保底：選圓周/圓內點（隨便走不選方形角落，角落在圓外），必與舊目標不同
+      // round124：保底不得無視 badDir（舊版保底第一個固定 [0,-N]、
+      // 且不查卡住方向，卡牆換目標又選回牆那側，反覆頂左上牆角）；
+      // 起始位置輪替，不永遠先選同一方向。
       const fallbacks = mode === 'circle' ? ring
-        : [[0, -N], [0, N], [-N, 0], [N, 0], [0, 0]];
-      for (const c of fallbacks) {
+        : [[0, -N], [N, 0], [0, N], [-N, 0], [0, 0]];
+      const startAt = idx++ % fallbacks.length;
+      for (let i = 0; i < fallbacks.length; i++) {
+        const c = fallbacks[(startAt + i) % fallbacks.length];
         const t = { x: c[0], y: c[1] };
-        if (!sameOld(t) && Math.abs(t.x - px) + Math.abs(t.y - py) > 1) return t;
+        if (!sameOld(t) && !badDir(t) && Math.abs(t.x - px) + Math.abs(t.y - py) > 1) return t;
       }
-      return mode === 'circle' ? { x: 0, y: -N } : { x: 0, y: 0 };
+      return { x: px, y: py }; // 全在卡住方向：原地等，不再往牆選目標
     }
     return { nextTarget, range: N };
   }
@@ -2226,11 +2231,14 @@
     if (avoid && out.indexOf(avoid) >= 0) {
       out = out.filter((d) => d !== avoid); // 卡住方向避開，靠另一軸繞
       if (!out.length) {
-        // 只剩卡住方向：改走垂直方向脫困（朝中心那側），不再一直按卡住的鍵
+        // 只剩卡住方向：改走垂直方向脫困（朝中心那側），不再一直按卡住的鍵。
+        // round124：pos 是地圖座標、方向是畫面方向，必須依 flip 換算；
+        // 舊版 y 軸沒換算（座標 y>0 在畫面上方、朝中心該往下卻選 up），
+        // 人在中心上方卡住時一直往上頂，是「愛卡左上」的來源之一。
         const perp = AM_PERP[avoid];
-        out = [avoid === 'up' || avoid === 'down'
-          ? (pos.x > 0 ? 'left' : 'right')
-          : (pos.y > 0 ? 'up' : 'down')];
+        const towardX = pos.x === 0 ? null : ((pos.x > 0) !== !!fx ? 'left' : 'right');
+        const towardY = pos.y === 0 ? null : ((pos.y > 0) === fy ? 'down' : 'up');
+        out = [avoid === 'up' || avoid === 'down' ? (towardX || perp[0]) : (towardY || perp[0])];
         if (perp.indexOf(out[0]) < 0) out = [perp[0]];
       }
     }
@@ -2240,10 +2248,18 @@
         return (pos.x + (fx ? -d.dx : d.dx)) + ',' + (pos.y + (fy ? -d.dy : d.dy)); };
       const blocked = out.filter((d) => obstacles[cellOf(d)] > Date.now());
       if (blocked.length && blocked.length < out.length) {
-        out = out.filter((d) => blocked.indexOf(d) < 0).concat(blocked);
+        // round124：已知障礙方向直接放掉，不再斜向兩鍵一起按把人
+        // 釘在牆角（舊版 concat 仍按住撞牆鍵，沿牆滑進角落卡死）。
+        out = out.filter((d) => blocked.indexOf(d) < 0);
       } else if (blocked.length === out.length) {
         const perp = AM_PERP[out[0]].filter((d) => !(obstacles[cellOf(d)] > Date.now()));
-        if (perp.length) out = [perp[0]];
+        if (perp.length) {
+          // 垂直側優先朝中心（flip 換算），不固定 perp[0]（左/上偏向）
+          const toward = out[0] === 'up' || out[0] === 'down'
+            ? (pos.x === 0 ? null : ((pos.x > 0) !== !!fx ? 'left' : 'right'))
+            : (pos.y === 0 ? null : ((pos.y > 0) === fy ? 'down' : 'up'));
+          out = [perp.indexOf(toward) >= 0 ? toward : perp[0]];
+        }
       }
     }
     return out;
@@ -2251,16 +2267,25 @@
   const AM_OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
   // 卡牆脫困（純函式，可測試）：退後 1 格 → 垂直繞行 2-3 格 → 往前穿過 → 朝目標導航。
   // attempt 0/1 兩次繞行走不同側，第二次繞更遠。
-  function amMakeDetour(pos, target, stuckDir, attempt) {
+  function amMakeDetour(pos, target, stuckDir, attempt, flip) {
     const perp = AM_PERP[stuckDir] || ['left', 'right'];
-    // 垂直側優先朝目標另一軸那側；第二次嘗試換另一側
-    let side = perp[0];
+    // 垂直側優先朝目標另一軸那側；第二次嘗試換另一側。
+    // round124：diff 是地圖座標差、AM_DIRS 是畫面方向，選側必須依
+    // flip 換算（舊版 y 軸反選：目標在座標上方卻往下繞，繞牆永遠
+    // 繞錯邊再被導航拉回牆角）；無目標差時依 attempt 輪替，
+    // 不固定 perp[0]（up 卡住永遠往左、right 卡住永遠往上）。
+    const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+    let side = perp[(attempt || 0) % 2]; let sideFromTarget = false;
     if (target) {
       const horiz = stuckDir === 'up' || stuckDir === 'down';
       const diff = horiz ? target.x - pos.x : target.y - pos.y;
-      if (diff !== 0) side = perp.find((d) => (AM_DIRS[d].dx || AM_DIRS[d].dy) === Math.sign(diff)) || perp[0];
+      if (diff !== 0) {
+        const want = horiz ? Math.sign(diff) * (fx ? -1 : 1) : Math.sign(diff) * (fy ? -1 : 1);
+        side = perp.find((d) => (horiz ? AM_DIRS[d].dx : AM_DIRS[d].dy) === want) || side;
+        sideFromTarget = true;
+      }
     }
-    if (attempt > 0) side = perp.find((d) => d !== side) || side;
+    if (attempt > 0 && sideFromTarget) side = perp.find((d) => d !== side) || side;
     return { phase: 'back', dir: AM_OPP[stuckDir], perpDir: side,
       steps: 1, perpSteps: 2 + (attempt > 0 ? 1 : 0), fwdSteps: 3, from: { x: pos.x, y: pos.y },
       target: target ? { ...target } : null, attempt: attempt || 0, stuckDir };
@@ -2275,7 +2300,12 @@
              + (pos.y - detour.from.y) * (fy0 ? -d.dy : d.dy); };
       if (detour.phase === 'escape') {
         const total = detour.escapeDirs.reduce((n, d) => n + Math.max(0, moved0(d)), 0);
-        if (detour.escapeDirs.every((d) => moved0(d) >= detour.steps) || total >= detour.steps * 2) {
+        // round124：斜退一軸也被擋（背後另一面牆）時，另一軸退滿
+        // steps 就轉滑行，不等 total 湊滿 2*steps 或看門狗判定，
+        // 避免在牆角斜退方向反覆頂牆。
+        const oneAxisDone = detour.escapeDirs.some((d) => moved0(d) >= detour.steps) &&
+          detour.escapeDirs.some((d) => moved0(d) <= 0);
+        if (detour.escapeDirs.every((d) => moved0(d) >= detour.steps) || total >= detour.steps * 2 || oneAxisDone) {
           detour.phase = 'slide'; detour.from = { x: pos.x, y: pos.y };
         } else return detour.escapeDirs.slice(); // 斜退離開角落，不頂牆
       }
@@ -2329,7 +2359,7 @@
   // 一般繞牆的垂直側正好撞上另一面牆，會在角落反覆頂牆。
   // 牆角專用：先沿兩面牆的反方向斜退離開角落，再沿一面牆滑行繞過牆端，
   // 最後才回一般導航；第二次嘗試換另一面牆滑行。
-  function amMakeCornerDetour(pos, target, blockedDirs, attempt) {
+  function amMakeCornerDetour(pos, target, blockedDirs, attempt, obstacles, flip) {
     const blocked = [...new Set((blockedDirs || []).filter((d) => AM_DIRS[d]))];
     if (blocked.length < 2) return null;
     const escapeDirs = blocked.map((d) => AM_OPP[d]);
@@ -2341,6 +2371,15 @@
       slideDir = escapeDirs.slice().sort((a, b) => diffOf(a) - diffOf(b))[0];
     }
     if (attempt > 0) slideDir = escapeDirs.find((d) => d !== slideDir) || slideDir;
+    if (obstacles) { // 滑行方向前方是已知障礙就換另一面牆滑
+      const fx = flip && flip.x; const fy = !flip || flip.y !== false;
+      const cellOf = (dir) => { const d = AM_DIRS[dir];
+        return (pos.x + (fx ? -d.dx : d.dx)) + ',' + (pos.y + (fy ? -d.dy : d.dy)); };
+      if (obstacles[cellOf(slideDir)] > Date.now()) {
+        const alt = escapeDirs.find((d) => d !== slideDir && !(obstacles[cellOf(d)] > Date.now()));
+        if (alt) slideDir = alt;
+      }
+    }
     return { corner: true, phase: 'escape', escapeDirs, slideDir,
       steps: 2, slideSteps: 3 + (attempt > 0 ? 2 : 0),
       from: { x: pos.x, y: pos.y }, target: target ? { ...target } : null,
@@ -2785,16 +2824,9 @@
       repel:{dx:rx,dy:ry,mag:Math.hypot(rx,ry)},
       dist:Math.hypot(sx/n,sy/n)};
   }
-  // 怪群越多越該離開（使用者指定，保命為主）：近處(5格內)怪像素
-  // 越多，保持距離由3格往上加到最多5格，退避餘裕也加大；
-  // 少量怪維持原本3格，不主動靠近、不衝進怪群。
+  // 避怪距離強制2格（使用者指定，round122追加）：不論怪群多寡
+  // 一律2格，不再依近處怪像素放大到3.5~5格；不主動靠近。
   function amKeepDistTiles(centroid){
-    if(!centroid)return AM_KEEP_DIST_TILES;
-    const near=centroid.nearCount!=null?centroid.nearCount:(centroid.count||0);
-    if(near>=520)return 5;
-    if(near>=320)return 4.5;
-    if(near>=180)return 4;
-    if(near>=90)return 3.5;
     return AM_KEEP_DIST_TILES;
   }
   function amKeepDistDir(centroid){
@@ -2803,16 +2835,16 @@
     if(r&&r.mag>0.01)return {ux:r.dx/r.mag,uy:r.dy/r.mag};
     return null;
   }
-  // 保持距離目標（使用者指定）：人物中心3格內不要有怪物。
-  // 怪群重心進3格就往反方向退到3格外；3格外不動作（不主動靠近）。
-  const AM_KEEP_DIST_TILES=3;
+  // 保持距離目標（使用者指定）：人物中心2格內不要有怪物，強制2格。
+  // 怪群重心進2格就往反方向退到2格外；2格外不動作（不主動靠近）。
+  const AM_KEEP_DIST_TILES=2;
   function amKeepDistanceTarget(centroid,pos,flip){
     if(!centroid)return null;
     const keep=amKeepDistTiles(centroid);
     if(centroid.dist>=keep)return null;
     const dir=amKeepDistDir(centroid); if(!dir)return null;
     const ux=dir.ux, uy=dir.uy;
-    const back=(keep-centroid.dist)+0.3+(keep-AM_KEEP_DIST_TILES)*0.35;
+    const back=(keep-centroid.dist)+0.3; // 0.3餘裕避免在2格邊界來回觸發
     let mx=Math.round(-ux*back), my=Math.round(-uy*back);
     if(!mx&&!my){ if(Math.abs(ux)>=Math.abs(uy))mx=ux>0?-1:1; else my=uy>0?-1:1; }
     const o=amScreenOffset(mx,my,flip);
@@ -2825,7 +2857,7 @@
   // 怪物座標不在 DOM（canvas 精靈），以人物座標為原點把怪群重心畫面
   // 偏移（格，flip 校準軸向）換算成怪群地圖座標，退避目標用絕對
   // 地圖座標，導航以實際座標閉迴路走到目標格；每300ms以新座標重算，
-  // 怪群重心離人物座標>=3格才停。讀不到座標退回相對版。
+  // 怪群重心離人物座標>=2格才停。讀不到座標退回相對版。
   function amMonsterWorldCoord(centroid,coord,flip){
     if(!centroid||!coord)return null;
     const fx=flip&&flip.x, fy=!flip||flip.y!==false;
@@ -2838,7 +2870,7 @@
     const dir=amKeepDistDir(centroid); if(!dir)return null;
     const monster=amMonsterWorldCoord(centroid,coord,flip);
     const ux=dir.ux, uy=dir.uy;
-    const back=(keep-centroid.dist)+0.3+(keep-AM_KEEP_DIST_TILES)*0.35;
+    const back=(keep-centroid.dist)+0.3; // 0.3餘裕避免在2格邊界來回觸發
     let mx=Math.round(-ux*back), my=Math.round(-uy*back);
     if(!mx&&!my){ if(Math.abs(ux)>=Math.abs(uy))mx=ux>0?-1:1; else my=uy>0?-1:1; }
     const o=amScreenOffset(mx,my,flip);
@@ -2847,6 +2879,45 @@
     return {x:abs.x-center.x,y:abs.y-center.y,keepDist:true,absTarget:abs,
       keepTiles:keep,nearCount:centroid.nearCount||0,
       monsterCoord:{x:Math.round(monster.x),y:Math.round(monster.y)},distTiles:centroid.dist};
+  }
+  // 隨便走避怪（round122 使用者回報隨機走會撞怪物）：舊守衛只在怪密
+  // （nearCount>=90）且選目標當下重選4次，稀疏怪照樣往怪方向選目標、
+  // 走到保持距離觸發前已經撞上；走途中怪靠近也不取消目標。改：只要
+  // 有怪群重心就判，目標朝怪方向（cos>0.15 且重心在6.5格內）、目標點
+  // 落在怪群保持距離+1.5格內、或路徑線段穿過保持距離圈，都算不安全。
+  function amWanderTargetUnsafe(centroid,pos,target,flip){
+    if(!centroid||!pos||!target)return false;
+    const tx=target.x-pos.x, ty=target.y-pos.y;
+    const tl=Math.hypot(tx,ty); if(!tl)return false;
+    const fx=flip&&flip.x, fy=!flip||flip.y!==false;
+    const mx=centroid.dx*(fx?-1:1), my=-centroid.dy*(fy?1:-1); // 怪群相對人物（地圖座標）
+    const keep=amKeepDistTiles(centroid);
+    const mDist=Math.hypot(mx,my);
+    if(Math.hypot(tx-mx,ty-my)<keep+1.5)return true; // 目標點太靠近怪群
+    const proj=Math.max(0,Math.min(1,(mx*tx+my*ty)/(tl*tl)));
+    if(Math.hypot(mx-tx*proj,my-ty*proj)<keep&&proj>0)return true; // 路徑穿過保持圈
+    if(mDist<6.5&&mDist>0&&(tx*mx+ty*my)/(tl*mDist)>0.15)return true; // 朝怪方向走
+    return false;
+  }
+  // 選隨便走目標：最多試32個候選挑第一個安全的；全不安全且怪在6.5格
+  // 內就原地等（保持距離會接手退避），不硬選一個往怪衝的目標。
+  function amPickWanderTarget(planner,pos,avoidDir,oldTarget,centroid,flip){
+    if(!planner)return {x:pos.x,y:pos.y};
+    let prev=oldTarget, best=null, bestScore=-Infinity;
+    for(let i=0;i<32;i++){
+      const cand=planner.nextTarget(pos,avoidDir,prev);
+      prev=cand;
+      if(!centroid)return cand;
+      if(!amWanderTargetUnsafe(centroid,pos,cand,flip))return cand;
+      const fx=flip&&flip.x, fy=!flip||flip.y!==false;
+      const mx=centroid.dx*(fx?-1:1), my=-centroid.dy*(fy?1:-1);
+      const tx=cand.x-pos.x, ty=cand.y-pos.y, tl=Math.hypot(tx,ty)||1;
+      const cos=(tx*mx+ty*my)/(tl*(Math.hypot(mx,my)||1));
+      const score=Math.hypot(tx-mx,ty-my)-Math.max(0,cos)*4;
+      if(score>bestScore){bestScore=score;best=cand;}
+    }
+    if(centroid&&centroid.dist<6.5)return {x:pos.x,y:pos.y,wanderWait:true};
+    return best||{x:pos.x,y:pos.y};
   }
   // 回主城偵測（純函式，可測試）：左上角大標題精確等於「普隆德拉/Prontera」
   // 才算主城——小地圖野外地圖名「普隆德拉原野 (191, 128)」等不精確相等，
@@ -2898,10 +2969,10 @@
     lastVirtualAt: 0,
     canvasOk: null,
     // 遠離紅圈：預設開，跟自動移動一起運作（自動移動沒開時不動作）
-    avoidRed: true, redTarget: null, redScanAt: 0, barTarget: null, barScanAt: 0, keepDist: true, kdTarget: null, kdScanAt: 0, lastCentroid: null,
+    avoidRed: true, redTarget: null, redScanAt: 0, barTarget: null, barScanAt: 0, keepDist: true, kdTarget: null, kdScanAt: 0, lastCentroid: null, lastCentroidAt: 0,
     detour: null, obstacles: {},
     townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
-    stuckHistory: [], posHistory: [], cornerAttempt: 0, coordIntervals: [], lastCoordChangeAt: 0,
+    stuckHistory: [], posHistory: [], cornerAttempt: 0, coordIntervals: [], lastCoordChangeAt: 0, avoidFrom: null,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
@@ -3120,7 +3191,12 @@
       am.lastCoord = coord;
       am.lastMoveAt = nowC;
       am.lastPosChangeAt = nowC;
-      if (am.avoidDir && !am.detour) { am.avoidDir = null; am.stuckMsg = ''; }
+      // round124：沿牆滑 1 格不清除避開方向（舊版座標一變就清，
+      // 導航立刻又往牆按、滑回角落循環）；離開卡住點 2 格才清。
+      if (am.avoidDir && !am.detour && (!am.avoidFrom ||
+          Math.abs(am.pos.x - am.avoidFrom.x) + Math.abs(am.pos.y - am.avoidFrom.y) >= 2)) {
+        am.avoidDir = null; am.avoidFrom = null; am.stuckMsg = '';
+      }
     }
     return coord;
   }
@@ -3264,7 +3340,7 @@
     if(document.hidden)return undefined;
     const img=amCanvasImage(); if(!img)return undefined;
     const cent=amMemoScan(img,'cent',()=>amMonsterCentroid(img.data,img.width,img.height,{step:4,tilePx:img.tilePx}));
-    am.lastCentroid=cent;
+    am.lastCentroid=cent; am.lastCentroidAt=Date.now();
     // 有地圖座標用絕對座標閉迴路，讀不到退回相對估算
     if(am.coord&&am.center)return amKeepDistanceTargetCoord(cent,am.coord,am.center,am.flip);
     return amKeepDistanceTarget(cent,am.pos,am.flip);
@@ -3274,7 +3350,7 @@
     if (!am.enabled) { am.ui.status.textContent = am.closedReason || '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；遠離紅圈優先顯示
-    let txt = (am.barTarget ? '閃躲長條 ' : am.kdTarget ? (am.kdTarget.keepTiles>3.5?'保持距離（怪多） ':'保持距離 ') : am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 '
+    let txt = (am.barTarget ? '閃躲長條 ' : am.kdTarget ? '保持距離 ' : am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
     if (am.target) {
@@ -3304,7 +3380,7 @@
     amSyncCoord();
     if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, amEffectiveRange());
     // 優先序（使用者指定）：長條範圍不能踩（踩到先垂直逃出）>
-    // 1 閃怪保持距離（3格） 2 隨便走撞牆處理/遊走。
+    // 1 閃怪保持距離（強制2格） 2 隨便走撞牆處理/遊走。
     // 保持距離不被紅圈或舊繞牆擋住；退避中目標不被隨便走換掉，
     // 繞牆只輔助走到退避目標。紅/綠圈閃躲在無退避需求時才接手。
     if (!am.avoidRed) {
@@ -3362,31 +3438,33 @@
         am.redTarget = null; am.target = null; am.redScanAt = 0;
       }
     }
-    // 到達目標（距離<=1）或還沒目標：選新目標座標（紅圈目標不被覆蓋）
+    // 隨便走避怪（round122）：走途中怪靠近、現目標變不安全就立刻取消
+    // 重選，不等保持距離觸發才退（那時已經撞上）。只用600ms內的新鮮
+    // 重心，舊資料不誤取消。保持距離/閃躲目標不受影響（優先序不變）。
+    const freshCent = (Date.now() - (am.lastCentroidAt || 0) < 600) ? am.lastCentroid : null;
+    if (am.target && !am.barTarget && !am.redTarget && !am.kdTarget &&
+        amWanderTargetUnsafe(freshCent, am.pos, am.target, am.flip)) {
+      am.target = null; am.detour = null; // 舊繞牆是往舊目標的，一併取消
+    }
+    // 到達目標（距離<=1）或還沒目標：選新目標座標（紅圈目標不被覆蓋）。
+    // 選點避開怪群方向（稀疏怪也避，不再只怪密時重選4次）。
     const reached = am.target && !am.barTarget && !am.redTarget && !am.kdTarget &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
-      am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
-      // 保命為主：怪群密時遊走目標不往怪群方向選（不衝進怪群），
-      // 最多重選4次，仍朝怪群就原地等下次退避判定。
-      const cent=am.lastCentroid;
-      if(cent&&cent.dist<6&&(cent.nearCount||0)>=90){
-        const mo=amScreenOffset(cent.dx,cent.dy,am.flip);
-        const ml=Math.hypot(mo.x,mo.y)||1;
-        for(let i=0;i<4&&am.target;i++){
-          const tx=am.target.x-am.pos.x, ty=am.target.y-am.pos.y;
-          const tl=Math.hypot(tx,ty); if(!tl)break;
-          if((tx*mo.x+ty*mo.y)/(tl*ml)<=0.3)break;
-          am.target=am.targetPlanner.nextTarget(am.pos,am.avoidDir,am.target);
-          if(i===3){const tx2=am.target.x-am.pos.x,ty2=am.target.y-am.pos.y;
-            const tl2=Math.hypot(tx2,ty2);
-            if(tl2&&(tx2*mo.x+ty2*mo.y)/(tl2*ml)>0.3)am.target={x:am.pos.x,y:am.pos.y};}
-        }
-      }
+      am.target = amPickWanderTarget(am.targetPlanner, am.pos, am.avoidDir, am.target, freshCent, am.flip);
+    }
+    // 保持距離/閃躲優先不被繞牆蓋過（round122）：繞牆只輔助走到它當初
+    // 的目標；退避目標已換（距離>2）就取消舊繞牆，直接朝退避目標導航。
+    if (am.detour && (am.barTarget || am.redTarget || am.kdTarget)) {
+      const esc = am.barTarget || am.kdTarget || am.redTarget;
+      const dt = am.detour.target;
+      if (!dt || Math.abs(dt.x - esc.x) + Math.abs(dt.y - esc.y) > 2) am.detour = null;
     }
     let dirs = am.detour ? amDetourDirs(am.pos, am.detour, am.flip) : null;
     if (am.detour && !dirs) { // 繞行完成，回到朝目標走
-      am.detour = null; am.avoidDir = null; am.stuckMsg = '';
+      // round124：不立刻清 avoidDir，離開卡住點2格才清（見 amSyncCoord），
+      // 否則導航立刻又往原牆角按、脫困完成馬上再卡回去循環。
+      am.detour = null; am.stuckMsg = '';
       am.lastPosChangeAt = Date.now();
     }
     if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.barTarget || am.redTarget || am.kdTarget), am.obstacles);
@@ -3422,7 +3500,12 @@
       am.lastPosChangeAt = nowMs;
       am.posHistory.push({ key, at: nowMs });
       am.posHistory = am.posHistory.filter((c) => nowMs - c.at <= 4000);
-      if (am.avoidDir && !am.detour) { am.avoidDir = null; am.stuckMsg = ''; }
+      // round124：沿牆滑 1 格不清除避開方向（舊版座標一變就清，
+      // 導航立刻又往牆按、滑回角落循環）；離開卡住點 2 格才清。
+      if (am.avoidDir && !am.detour && (!am.avoidFrom ||
+          Math.abs(am.pos.x - am.avoidFrom.x) + Math.abs(am.pos.y - am.avoidFrom.y) >= 2)) {
+        am.avoidDir = null; am.avoidFrom = null; am.stuckMsg = '';
+      }
       // 單軸抖動（牆角沿牆滑不過去來回跳）：位置有變但沒進展，
       // 不等 700ms 不動，直接進脫困判定
       if (!amJitterStuck(am.posHistory, nowMs)) return;
@@ -3447,12 +3530,22 @@
           ? [stuckDir, (am.stuckHistory.find((h) => AM_PERP[stuckDir].indexOf(h.dir) >= 0) || {}).dir].filter(Boolean)
           : (am.detour && !am.detour.corner && am.detour.phase === 'perp')
             ? [am.detour.stuckDir, am.detour.perpDir] : null;
+      // round124：同區近期卡住次數當 attempt，繞牆/牆角換側輪替，
+      // 不再每次 attempt=0 永遠往同一側（左/上）繞進同一個牆角。
+      const recentStuck = am.stuckHistory.filter((h) => Date.now() - h.at <= 20000 &&
+        Math.abs(h.x - am.pos.x) + Math.abs(h.y - am.pos.y) <= 3).length;
+      am.avoidFrom = { x: am.pos.x, y: am.pos.y };
       am.stuckHistory.push({ x: am.pos.x, y: am.pos.y, dir: stuckDir, at: Date.now() });
       am.stuckHistory = am.stuckHistory.filter((h) => Date.now() - h.at <= 15000);
       if (cornerBlocked && cornerBlocked.length >= 2 &&
-          !(am.detour && am.detour.corner && am.detour.attempt >= 1)) {
-        const attempt = am.detour && am.detour.corner ? 1 : 0;
-        const cd = amMakeCornerDetour(am.pos, am.target, cornerBlocked, attempt);
+          !(am.detour && am.detour.corner && am.detour.attempt >= 3)) {
+        const attempt = (am.detour && am.detour.corner ? am.detour.attempt + 1 : recentStuck) % 4;
+        // round124：兩面牆的障礙格都記錄（舊版只記 stuckDir 一格，
+        // 脫困後導航又往另一面牆按）；滑行側避開已知障礙。
+        cornerBlocked.forEach((bd) => { const dd = AM_DIRS[bd];
+          am.obstacles[(am.pos.x + (am.flip.x ? -dd.dx : dd.dx)) + ',' +
+            (am.pos.y + (am.flip.y ? -dd.dy : dd.dy))] = Date.now() + 60000; });
+        const cd = amMakeCornerDetour(am.pos, am.target, cornerBlocked, attempt, am.obstacles, am.flip);
         if (cd) {
           am.detour = cd;
           am.avoidDir = stuckDir;
@@ -3471,7 +3564,9 @@
           // 一般遊走脫困失敗：換新目標並避開卡住方向，不再朝同一牆角頂。
           // 保持距離/紅圈退避中不換隨機目標（閃怪優先），下次掃描重算退避。
           if (!am.barTarget && !am.redTarget && !am.kdTarget && am.targetPlanner) {
-            am.target = am.targetPlanner.nextTarget(am.pos, stuckDir, am.target);
+            // 卡牆換目標同樣避怪（round122），不換一個往怪衝的目標
+            const cent = (Date.now() - (am.lastCentroidAt || 0) < 600) ? am.lastCentroid : null;
+            am.target = amPickWanderTarget(am.targetPlanner, am.pos, stuckDir, am.target, cent, am.flip);
             am.avoidDir = stuckDir;
           }
           // 遠離紅圈中卡牆：不清逃離目標，下次掃描會重算方向繼續逃
@@ -3479,7 +3574,7 @@
         am.stuckMsg = am.detour ? '繞牆中' : '卡住換目標';
       } else {
         // 一般移動卡牆也先繞行保留目標，繞不過再換目標
-        am.detour = amMakeDetour(am.pos, am.target, stuckDir, 0);
+        am.detour = amMakeDetour(am.pos, am.target, stuckDir, recentStuck, am.flip);
         am.avoidDir = stuckDir;
         am.stuckMsg = '繞牆中';
       }
@@ -3828,6 +3923,7 @@
     findBarZones: amFindBarZones, barZoneEscape: amBarZoneEscape, isPlayerAuraRing: amIsPlayerAuraRing,
     monsterCentroid: amMonsterCentroid, keepDistanceTarget: amKeepDistanceTarget, keepDistTiles: amKeepDistTiles,
     monsterWorldCoord: amMonsterWorldCoord, keepDistanceTargetCoord: amKeepDistanceTargetCoord,
+    wanderTargetUnsafe: amWanderTargetUnsafe, pickWanderTarget: amPickWanderTarget,
     screenOffset: amScreenOffset, rangeForMode: amRangeForMode, randomRange: AM_RANDOM_RANGE,
     state: () => ({
       enabled: am.enabled, mode: am.mode, range: am.range, effectiveRange: amEffectiveRange(), speed: am.speed,
@@ -4078,14 +4174,23 @@
     brLootPromise = Promise.all([
       fetch('/items/loot.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/i18n/en/items.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([loot, en]) => {
+      // round123:裝備掉落池在 items.json 的 pool（603 件），不在
+      // loot.mobs 怪物掉落表；只抓 loot 時 392 件裝備搜尋不到
+      // （如棉襯衫 2301/2302）。抓不到不擋原搜尋池。
+      fetch('/items/items.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([loot, en, gear]) => {
       if (!loot || !loot.items || !loot.mobs) { brLootPromise = null; return null; }
-      return { loot, en: en || {} };
+      return { loot, en: en || {}, gear: gear || {} };
     }).catch(() => { brLootPromise = null; return null; });
     return brLootPromise;
   }
+  function brItemPt(data, id) {
+    // 葡文名：loot.items 優先，裝備 pool 專屬件在 items.json extra
+    return (data.loot.items[id] && data.loot.items[id].n) ||
+      (data.gear && data.gear.extra && data.gear.extra[id] && data.gear.extra[id].n) || '';
+  }
   function brItemName(data, id) {
-    const pt = data.loot.items[id] && data.loot.items[id].n;
+    const pt = brItemPt(data, id);
     const en = data.en[id] && data.en[id].n;
     // 與背包顯示完全一致：ID 覆蓋表 > 英文名查字典 > 葡文名查字典。
     // 葡文名曾誤譯（Fracon=強化武器金屬-級數一 被譯成鐵礦石，round111），
@@ -4098,21 +4203,33 @@
     for (const mon of map[3]) {
       for (const drop of data.loot.mobs[mon] || []) ids.add(drop[0]);
     }
-    return [...ids].filter((id) => data.loot.items[id]).map((id) => ({
-      id,
-      zh: brItemName(data, id),
-      pt: data.loot.items[id].n || '',
-      en: (data.en[id] && data.en[id].n) || '',
-    }));
+    // round123:裝備全關卡掉落池（items.json pool）一併入搜尋池，
+    // 局內背包與結算共用 brPool，兩邊都搜得到裝備指定。
+    // 裝備以名稱比對抓取（稀有度不分），同名變體（2301/2302
+    // 都叫棉襯衫）搜尋結果去重只留一件。
+    const gearPool = (data.gear && data.gear.pool) || {};
+    for (const id of Object.keys(gearPool)) ids.add(+id);
+    return [...ids]
+      .filter((id) => data.loot.items[id] || data.en[id] || brItemPt(data, id))
+      .map((id) => ({
+        id,
+        zh: brItemName(data, id),
+        pt: brItemPt(data, id),
+        en: (data.en[id] && data.en[id].n) || '',
+      }));
   }
   function brSearch(pool, q) {
     const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const t = norm(String(q || '').trim());
     if (!t) return [];
-    return pool.filter((i) =>
-      i.zh.includes(t) || norm(i.pt).includes(t) ||
-      norm(i.en).includes(t) || String(i.id).startsWith(t)
-    ).slice(0, 8);
+    const seenZh = new Set();
+    return pool.filter((i) => {
+      if (!(i.zh.includes(t) || norm(i.pt).includes(t) ||
+        norm(i.en).includes(t) || String(i.id).startsWith(t))) return false;
+      if (seenZh.has(i.zh)) return false; // 同名裝備變體只顯示一件
+      seenZh.add(i.zh);
+      return true;
+    }).slice(0, 8);
   }
   // 匯出/匯入 TXT（round112）：每行一關，格式
   // 關卡|道具|道具|道具|道具|道具|道具（6 個道具對應第2~7格，空位留空）
@@ -4150,9 +4267,11 @@
         let hit = brMatchPoolItem(pool, name);
         if (!hit) {
           // 往返保證：匯出的指定若不在該關搜尋池（如舊清單），全道具表對回
-          for (const id of Object.keys(data.loot.items)) {
+          const allIds = new Set([...Object.keys(data.loot.items),
+            ...Object.keys((data.gear && data.gear.pool) || {})]);
+          for (const id of allIds) {
             const cand = { id: +id, zh: brItemName(data, id),
-              pt: data.loot.items[id].n || '', en: (data.en[id] && data.en[id].n) || '' };
+              pt: brItemPt(data, id), en: (data.en[id] && data.en[id].n) || '' };
             if (cand.zh === name || cand.en === name || cand.pt === name || String(cand.id) === name) { hit = cand; break; }
           }
         }
