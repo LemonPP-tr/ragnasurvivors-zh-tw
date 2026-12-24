@@ -1809,8 +1809,9 @@
     mtPending.add(s);
     mtEnqueueCount++;
     mtQueue.push({ orig: s, send: masked, tokens });
-    clearTimeout(mtTimer);
-    mtTimer = setTimeout(mtFlush, 600); // 節流合併，不搶載入/遊玩頻寬
+    // 節流合併但不重置已排程的計時器：聊天一直進來時若每次重置，
+    // flush 會被餓死永遠送不出去（round86）。
+    if (!mtTimer) mtTimer = setTimeout(() => { mtTimer = null; mtFlush(); }, 600);
   }
 
   function mtFlush() {
@@ -1836,9 +1837,8 @@
       mtRequests.delete(id);
       batch.forEach((item) => mtPending.delete(item.orig));
     }
-    if (mtQueue.length) {
-      clearTimeout(mtTimer);
-      mtTimer = setTimeout(mtFlush, 1200);
+    if (mtQueue.length && !mtTimer) {
+      mtTimer = setTimeout(() => { mtTimer = null; mtFlush(); }, 1200);
     }
   }
 
@@ -1861,7 +1861,7 @@
     });
     if (!changed || !chatMtEnabled) return;
     mtSaveCache();
-    chatScan(); // 只重掃聊天區套用，不全頁重掃、不影響遊玩
+    chatScanNow(); // 回應一到立即套用聊天區，不等排程、不全頁重掃
   });
 
   // === 聊天室機翻（僅限玩家聊天內容，預設關閉）===
@@ -1876,7 +1876,9 @@
   function chatPlayerLine(el) {
     if (!el || !el.classList) return null;
     if (CHAT_SYSTEM_CLS.some((c) => el.classList.contains(c))) return null;
-    if (!['cl-local', 'cl-global', 'cl-venda'].some((c) => el.classList.contains(c))) return null;
+    // 辨識以使用者格式為準：前面玩家名字、後面說的話（<b>名字</b>: 內容）。
+    // 頻道 class（cl-local/global/venda）是加分證據，但不再是必要條件，
+    // 避免頻道 class 變動時整批不翻；系統公告類別仍排除（round86）。
     const b = el.querySelector(':scope > b');
     if (!b || b.classList.contains('adm') || b.classList.contains('me')) return null; // ADM/自己不翻
     // 名字後必須緊跟「: 內容」直接文字節點，才認定玩家訊息
@@ -1900,37 +1902,53 @@
     mtEnqueueChat(body);
   }
   let chatScanTimer = null;
+  let chatScanBusy = false;
+  let chatMtInterval = null;
+  // 立即掃描聊天區：套用快取譯文 + 新訊息排入機翻。
+  // 遊戲每次新訊息都整區重繪 #chat-log innerHTML，已套譯文會被洗掉，
+  // 靠這裡在變動當下同步重套快取，新訊息不用重整/重勾就自動翻。
+  function chatScanNow() {
+    if (!chatMtEnabled || !document.body || chatScanBusy) return;
+    chatScanBusy = true;
+    try {
+      document.querySelectorAll('#chat-log .cl').forEach((el) => {
+        const line = chatPlayerLine(el);
+        if (line) chatApplyToTextNode(line.textNode, /^:\s*/);
+      });
+      document.querySelectorAll('.g-wlist .g-msg:not(.me)').forEach((el) => {
+        const span = el.querySelector(':scope > span');
+        const b = el.querySelector(':scope > b');
+        if (!span || !b) return;
+        span.childNodes.forEach((n) => {
+          if (n.nodeType === Node.TEXT_NODE) chatApplyToTextNode(n, /^\s*/);
+        });
+      });
+    } catch (e) { /* 聊天辨識失敗就跳過，不影響遊戲 */ }
+    chatScanBusy = false;
+  }
   function chatScan() {
     if (!chatMtEnabled || !document.body) return; // 沒開啟完全不動作、零請求
-    clearTimeout(chatScanTimer);
-    chatScanTimer = setTimeout(() => {
-      if (!chatMtEnabled) return;
-      try {
-        document.querySelectorAll('#chat-log .cl').forEach((el) => {
-          const line = chatPlayerLine(el);
-          if (line) chatApplyToTextNode(line.textNode, /^:\s*/);
-        });
-        document.querySelectorAll('.g-wlist .g-msg:not(.me)').forEach((el) => {
-          const span = el.querySelector(':scope > span');
-          const b = el.querySelector(':scope > b');
-          if (!span || !b) return;
-          span.childNodes.forEach((n) => {
-            if (n.nodeType === Node.TEXT_NODE) chatApplyToTextNode(n, /^\s*/);
-          });
-        });
-      } catch (e) { /* 聊天辨識失敗就跳過，不影響遊戲 */ }
-    }, 150);
+    // 保證執行、不重置：舊版每次全頁 DOM 變動都 clearTimeout 重排 150ms，
+    // 遊戲畫面持續變動（座標/計時/HUD）時掃描被餓死永不執行，勾了也不翻
+    // （round86 根源）。已排程就等它跑，最多 150ms 後一定掃。
+    if (chatScanTimer) return;
+    chatScanTimer = setTimeout(() => { chatScanTimer = null; chatScanNow(); }, 150);
   }
   function setChatMtEnabled(on) {
     chatMtEnabled = !!on;
     try { localStorage.setItem(CHAT_MT_KEY, chatMtEnabled ? '1' : '0'); } catch (e) { /* ignore */ }
-    if (chatMtEnabled) chatScan();
-    else { // 關閉立即清佇列，不再送出任何機翻
-      clearTimeout(mtTimer);
+    if (chatMtEnabled) {
+      chatScanNow(); // 開啟當下立即補翻畫面上既有聊天訊息
+      if (!chatMtInterval && typeof setInterval === 'function') chatMtInterval = setInterval(chatScanNow, 3000); // 保底週期掃描
+    } else { // 關閉立即清佇列，不再送出任何機翻
+      clearTimeout(mtTimer); mtTimer = null;
+      if (chatMtInterval) { if (typeof clearInterval === 'function') clearInterval(chatMtInterval); chatMtInterval = null; }
       mtQueue.forEach((item) => mtPending.delete(item.orig));
       mtQueue.length = 0;
     }
   }
+  // 載入時若上次已開啟，週期保底掃描也要啟動（面板勾選狀態同步顯示）
+  if (chatMtEnabled && typeof setInterval === 'function') chatMtInterval = setInterval(chatScanNow, 3000);
   // 聊天玩家訊息/名字節點保護：通用字典/子字串管線不碰玩家聊天內容與
   // 名字（公告行不在此列，照常字典翻譯）；自己打的字同樣不碰。
   function isChatProtectedTextNode(node) {
@@ -4187,6 +4205,13 @@
     document.body.appendChild(bar);
     translateNode(document.body);
     new MutationObserver((mutations) => {
+      // 聊天區變動（新訊息整區重繪）當下同步掃：快取譯文重套、新訊息排入，
+      // 不等排程，新訊息即時自動翻譯（round86）。沒開啟時立即返回、零請求。
+      if (chatMtEnabled && mutations.some((m) => {
+        const t = m.target;
+        const el = t && t.nodeType === Node.ELEMENT_NODE ? t : t && t.parentElement;
+        return el && el.closest && el.closest('#chat-log, .g-wlist');
+      })) chatScanNow();
       for (const m of mutations) {
         if (m.type === 'characterData') {
           // 輸入框/可編輯區內的文字是玩家輸入的，不翻
