@@ -419,6 +419,47 @@
     '01:00-03:00': '12:00–14:00', '09:00-11:00': '20:00–22:00',
     '13:00-15:00': '00:00–02:00', '20:00-22:00': '07:00–09:00',
   };
+  // round137：客製保護——Double XP 時段一律顯示台灣時間
+  // 00:00–02:00／07:00–09:00／12:00–14:00／20:00–22:00（UTC+8），
+  // 不可被批次翻譯覆蓋回巴西利亞時間。chips 是純數字文字，舊版
+  // translateNode 在 chip 檢查前就因「無拉丁字母」提早返回，從未換算，
+  // 畫面顯示 01/09/13/20 卻註明台灣時間。換算後再依台灣時間排序。
+  // 注意 20:00–22:00 同時是巴西利亞原文（→07）與換算結果（09→20），
+  // 用 dataset 標記已換算值，避免重掃時二次換算。
+  const DXP_CHIP_ORDER = ['00:00–02:00', '07:00–09:00', '12:00–14:00', '20:00–22:00'];
+  function dxpChipText(el) { return ((el && el.textContent) || '').trim(); }
+  function dxpConvertChip(el) {
+    if (!el || !el.dataset) return null;
+    const cur = dxpChipText(el);
+    if (el.dataset.zhTwDxp === cur && DXP_CHIP_ORDER.includes(cur)) return cur;
+    const zh = DXP_CHIP_ZH[cur];
+    if (!zh) return DXP_CHIP_ORDER.includes(cur) ? cur : null;
+    let done = false;
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3 && n.nodeValue.trim() === cur) {
+        n.nodeValue = n.nodeValue.replace(cur, zh);
+        done = true;
+        break;
+      }
+    }
+    if (!done && el.childElementCount === 0) el.textContent = zh;
+    el.dataset.zhTwDxp = zh;
+    return zh;
+  }
+  function dxpFixWins(wins) {
+    if (!wins || !wins.children) return;
+    const kids = [...wins.children];
+    const chips = kids.filter((el) => DXP_CHIP_ZH[dxpChipText(el)]
+      || DXP_CHIP_ORDER.includes(dxpChipText(el)));
+    chips.forEach(dxpConvertChip);
+    // 只在容器全是時段標籤時排序，不搬動其他內容；已排序不動 DOM，
+    // MutationObserver 重掃不會無限迴圈。
+    if (chips.length < 2 || chips.length !== kids.length) return;
+    const sorted = [...chips].sort((a, b) =>
+      DXP_CHIP_ORDER.indexOf(dxpChipText(a)) - DXP_CHIP_ORDER.indexOf(dxpChipText(b)));
+    if (sorted.every((el, i) => el === kids[i])) return;
+    sorted.forEach((el) => wins.appendChild(el));
+  }
 
   // round131：二轉職業選擇名（Knight ou Crusader）：ui_en 只換職業名、
   // 連接詞 ou 留下，nameZh 整串查不到。只在職業語境用，不改 nameZh
@@ -2080,21 +2121,30 @@
     if (node.nodeType === Node.TEXT_NODE) {
       if (inOwnUi) return;
       const cur = node.nodeValue;
-      if (!cur || !/[A-Za-z\u00c0-\u00ff]/.test(cur)) return; // 無拉丁字母:譯文/數字,不跑後續檢查
+      if (!cur) return;
       const p = node.parentNode;
       if (p && p.closest && p.closest('[data-zh-tw-ui]')) return;
-      if (isPlayerNameNode(node)) return; // 玩家名字永遠不動
-      if (isChatProtectedTextNode(node)) return; // 玩家聊天內容/名字不進通用管線
-      // Double XP 卡片時段標籤改台灣時間（round88）：只限 dxp 卡片內
-      const chip = DXP_CHIP_ZH[(cur || '').trim()];
+      // Double XP 卡片時段標籤改台灣時間（round88，round137 修）：
+      // chips 是純數字，必須在「無拉丁字母」提早返回之前檢查，
+      // 否則永遠換不到。只限 dxp 卡片內，其他畫面相同時間不動。
+      const chip = cur.length <= 16 ? DXP_CHIP_ZH[cur.trim()] : null;
       if (chip && p && p.closest && p.closest('.dxp-card, .dxp-wins')) {
-        const t = cur.replace(cur.trim(), chip);
-        if (t !== cur && !isOwnEcho(cur, WRITTEN_TEXT.get(node))) {
-          node.nodeValue = t;
-          WRITTEN_TEXT.set(node, t);
+        const wins = p.closest('.dxp-wins');
+        if (wins && wins !== p) {
+          dxpFixWins(wins); // 四個時段一起換算並依台灣時間排序
+        } else if (!(p.dataset && p.dataset.zhTwDxp === cur.trim())) {
+          const t = cur.replace(cur.trim(), chip);
+          if (t !== cur && !isOwnEcho(cur, WRITTEN_TEXT.get(node))) {
+            node.nodeValue = t;
+            WRITTEN_TEXT.set(node, t);
+            if (p.dataset) p.dataset.zhTwDxp = chip;
+          }
         }
         return;
       }
+      if (!/[A-Za-z\u00c0-\u00ff]/.test(cur)) return; // 無拉丁字母:譯文/數字,不跑後續檢查
+      if (isPlayerNameNode(node)) return; // 玩家名字永遠不動
+      if (isChatProtectedTextNode(node)) return; // 玩家聊天內容/名字不進通用管線
       if (isOwnEcho(cur, WRITTEN_TEXT.get(node))) return; // round103:先擋回音,不重跑 translate
       const t = translate(cur);
       if (t === cur) return;
@@ -2124,6 +2174,12 @@
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SCRIPT' || tag === 'STYLE' || node.isContentEditable) return;
     const childOpts = { inOwnUi: own, skipHidden: !!(opts && opts.skipHidden) };
     node.childNodes.forEach((c) => translateNode(c, childOpts));
+    // round137：整張 dxp 卡片一次插入時，確保四個時段換台灣時間並排序
+    if (node.classList && node.classList.contains('dxp-wins')) dxpFixWins(node);
+    else if (node.classList && node.classList.contains('dxp-card') && node.querySelector) {
+      const w = node.querySelector('.dxp-wins');
+      if (w) dxpFixWins(w);
+    }
   }
 
   function downloadMissing() {
