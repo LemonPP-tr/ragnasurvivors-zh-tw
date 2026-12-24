@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.32A
+// @version      1.3.7.33
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -250,19 +250,17 @@
     } else {
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
-    // round134 使用者指定 1.3.7.32A 測試版:懶人模式面板加 9 個
-    // 本體 JS 勾選(main/atlas/atlaswin/charsheet/account/chars/
-    // tabgate/uidialog/index),預設全關,勾選才 patch,逐檔測試
-    // 是否成功/有問題。勾選存 zhTwPatchOn,重新整理生效。
-    // i18n/道具檔攔截不受勾選影響,照常運作。
+    // round135 使用者 1.3.7.32A 全部勾選重新整理正常,刪除懶人
+    // 模式 JS 勾選,9 個本體(main/atlas/atlaswin/charsheet/account/
+    // chars/tabgate/uidialog/index)預設全 patch 保持。舊勾選鍵清除
+    // 不再讀取。i18n/道具檔攔截照常運作。
     const BODY_NAMES = ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
     const patchOff = new Set();
-    const patchOn = new Set();
+    const patchOn = new Set(BODY_NAMES);
     try {
+      localStorage.removeItem('zhTwPatchOn');
       localStorage.removeItem('zhTwPatchOff');
       localStorage.removeItem('zhTwPatchCharsheet');
-      const saved = JSON.parse(localStorage.getItem('zhTwPatchOn') || '[]');
-      if (Array.isArray(saved)) for (const n of saved) if (BODY_NAMES.includes(n)) patchOn.add(n);
     } catch (e) { /* 忽略 */ }
     window.__zhTwPatchOff = [...patchOff];
     window.__zhTwPatchOn = [...patchOn];
@@ -280,8 +278,7 @@
     // 直接代入譯文；沒有就包 window.__zh.t，字典到齊後函式執行時翻），再以
     // import map 導向 patch 版。任一檔失敗只跳過該檔，遊戲照常載入原版。
     let syncDict = {};
-    // round109:本體 patch 預設全關,syncDict 用不到。原本無條件在
-    // document-start JSON.parse 約 5MB 快取字典,白卡載入,改為需要才解析。
+    // round135:本體預設全 patch,syncDict 需要才解析快取字典。
     try {
       if (patchOn.size && cacheObj && cacheObj.dictText) syncDict = JSON.parse(cacheObj.dictText) || {};
     } catch (e) { syncDict = {}; }
@@ -505,10 +502,9 @@
       parts.push(src.slice(segStart));
       return { code: parts.join(''), wrapped, substituted };
     }
-    // round134:只 patch 面板勾選的本體檔(預設全關=與 1.3.7.32
-    // 相同,不抓任何本體檔)。檔名探索:快取 zhTwBodyPaths 命中
-    // 直接用;未命中抓首頁+index,atlaswin 只出現在 atlas 的
-    // mapDeps,找不到再抓 atlas 補探索(只探索,不 patch 未勾選檔)。
+    // round135:9 個本體預設全 patch。檔名探索:快取 zhTwBodyPaths
+    // 命中直接用;未命中抓首頁+index,atlaswin 只出現在 atlas 的
+    // mapDeps,找不到再抓 atlas 補探索。任一檔失敗只跳過該檔。
     try { localStorage.removeItem('zhTwAtlasPath'); } catch (e) { /* 忽略 */ }
     const patched = [];
     if (patchOn.size && hookLevel !== 'i18n') {
@@ -536,7 +532,7 @@
         }
         for (const prefix of BODY_NAMES) {
           if (!patchOn.has(prefix)) continue;
-          // 同步抓檔總時限:慢網路不白卡載入,逾時跳過剩餘勾選檔
+          // 同步抓檔總時限:慢網路不白卡載入,逾時跳過剩餘本體檔
           if (Date.now() - hookStarted > 2500) {
             console.warn('[Ragna 繁中] 本體攔截同步抓檔逾時,跳過 ' + prefix + ' 之後檔案');
             break;
