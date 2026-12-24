@@ -3977,9 +3977,45 @@
       brSave();
     });
     panel.appendChild(note);
-    // round108 使用者指定:面板只顯示到「後台自動」那排,源頭攔截
-    // 診斷行與逐檔勾選列都隱藏。本體 JS 固定不 patch,只攔
-    // i18n/道具檔。status 元素保留供內部更新,不掛上畫面。
+    // round134 使用者指定 1.3.7.32A 測試版:9 個本體 JS 勾選,
+    // 預設全關,勾選才 patch,重新整理生效,逐檔測試是否成功/
+    // 有問題。勾選存 zhTwPatchOn,loader document-start 讀取。
+    const patchBox = document.createElement('div');
+    patchBox.style.cssText = 'margin-top:6px;border-top:1px solid rgba(183,156,237,.4);padding-top:6px;line-height:1.9';
+    const patchTitle = document.createElement('div');
+    patchTitle.textContent = 'JS 測試（勾選後重新整理生效）';
+    patchTitle.style.cssText = 'font-weight:bold';
+    patchBox.appendChild(patchTitle);
+    const BODY_NAMES = ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
+    let patchOn = [];
+    try { patchOn = JSON.parse(localStorage.getItem('zhTwPatchOn') || '[]') || []; } catch (e) { patchOn = []; }
+    if (!Array.isArray(patchOn)) patchOn = [];
+    const patchChks = {};
+    BODY_NAMES.forEach((name, idx) => {
+      const lab = document.createElement('label');
+      lab.style.cssText = 'display:inline-block;width:33%;white-space:nowrap';
+      lab.style.setProperty('cursor', 'pointer', 'important');
+      const c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = patchOn.includes(name);
+      c.style.cssText = 'width:18px;height:18px;vertical-align:middle';
+      c.style.setProperty('cursor', 'pointer', 'important');
+      patchChks[name] = c;
+      lab.appendChild(c);
+      lab.appendChild(document.createTextNode(' ' + name));
+      patchBox.appendChild(lab);
+      if (idx % 3 === 2) patchBox.appendChild(document.createElement('br'));
+      c.addEventListener('change', () => {
+        const on = BODY_NAMES.filter((n) => patchChks[n].checked);
+        try { localStorage.setItem('zhTwPatchOn', JSON.stringify(on)); } catch (e) { /* 忽略 */ }
+        patchState.textContent = '已勾選：' + (on.length ? on.join(', ') : '無') + '（重新整理後生效）';
+      });
+    });
+    const patchState = document.createElement('div');
+    patchState.style.cssText = 'opacity:.85;font-size:13px;line-height:1.5';
+    patchState.textContent = '目前 patch：' + ((window.__bodyHook && window.__bodyHook !== 'off') ? window.__bodyHook : '無（全關）');
+    patchBox.appendChild(patchState);
+    panel.appendChild(patchBox);
+    // status 元素保留供內部更新,不掛上畫面。
     wrap.appendChild(panel);
     wrap.appendChild(btn);
     am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, redChk };

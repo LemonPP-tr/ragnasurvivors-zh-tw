@@ -2,7 +2,7 @@
 
 RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁體中文翻譯，以油猴（Tampermonkey）userscript 套用。作者：米米。
 
-**目前版本：1.3.7.32**
+**目前版本：1.3.7.32A（測試版）**
 
 ## 安裝
 
@@ -55,6 +55,10 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - `runtime.js`：翻譯引擎與懶人模式
 - `dict.json`／`dict.v2.json`：翻譯字典
 - `manifest.json`：版本與檔案驗證清單
+
+## 1.3.7.32A 更新（測試版）
+
+- 懶人模式面板新增 9 個本體 JS 勾選（main／atlas／atlaswin／charsheet／account／chars／tabgate／uidialog／index），預設全關（全關與 1.3.7.32 相同），勾選才 patch 該檔源頭翻譯，勾選後重新整理生效，面板顯示目前 patch 的檔案，逐檔測試是否成功／有問題
 
 ## 1.3.7.32 更新
 

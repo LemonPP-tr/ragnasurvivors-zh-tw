@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.32
+// @version      1.3.7.32A
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -250,19 +250,19 @@
     } else {
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
-    // round107 使用者決定改策略:本體 JS 全部不 patch,只攔語言檔
-    // (i18n,含 items.json 道具檔),顯示靠 runtime 畫面替換。源頭
-    // patch 本體多次翻壞內部字串(charsheet 卡抽獎/販售/C、main
-    // 黏連卡構築),穩定優先。
-    // round108 使用者指定面板不顯示逐檔勾選列:舊勾選存檔一併清除
-    // 且不再讀取,避免 charsheet 等舊勾選在隱藏狀態下繼續 patch,
-    // 也避免舊 zhTwPatchOff 把 i18n 攔截關掉卻無處重開。
+    // round134 使用者指定 1.3.7.32A 測試版:懶人模式面板加 9 個
+    // 本體 JS 勾選(main/atlas/atlaswin/charsheet/account/chars/
+    // tabgate/uidialog/index),預設全關,勾選才 patch,逐檔測試
+    // 是否成功/有問題。勾選存 zhTwPatchOn,重新整理生效。
+    // i18n/道具檔攔截不受勾選影響,照常運作。
+    const BODY_NAMES = ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
     const patchOff = new Set();
     const patchOn = new Set();
     try {
       localStorage.removeItem('zhTwPatchOff');
-      localStorage.removeItem('zhTwPatchOn');
       localStorage.removeItem('zhTwPatchCharsheet');
+      const saved = JSON.parse(localStorage.getItem('zhTwPatchOn') || '[]');
+      if (Array.isArray(saved)) for (const n of saved) if (BODY_NAMES.includes(n)) patchOn.add(n);
     } catch (e) { /* 忽略 */ }
     window.__zhTwPatchOff = [...patchOff];
     window.__zhTwPatchOn = [...patchOn];
@@ -505,11 +505,61 @@
       parts.push(src.slice(segStart));
       return { code: parts.join(''), wrapped, substituted };
     }
-    // round133 使用者決定:移除 atlas patch 與怪座標精確讀,退回
-    // 像素估算。本體 JS 全部不 patch,只攔 i18n/道具檔;舊版
-    // atlas 路徑快取一併清除,不再同步抓約1.8MB atlas。
+    // round134:只 patch 面板勾選的本體檔(預設全關=與 1.3.7.32
+    // 相同,不抓任何本體檔)。檔名探索:快取 zhTwBodyPaths 命中
+    // 直接用;未命中抓首頁+index,atlaswin 只出現在 atlas 的
+    // mapDeps,找不到再抓 atlas 補探索(只探索,不 patch 未勾選檔)。
     try { localStorage.removeItem('zhTwAtlasPath'); } catch (e) { /* 忽略 */ }
-    window.__bodyHook = 'off';
+    const patched = [];
+    if (patchOn.size && hookLevel !== 'i18n') {
+      try {
+        let bodyPaths = {};
+        try { bodyPaths = JSON.parse(localStorage.getItem('zhTwBodyPaths') || '{}') || {}; } catch (e) { bodyPaths = {}; }
+        const findFile = (prefix, text) => {
+          const m = text.match(new RegExp('(?:/)?assets/(' + prefix + '-[\\w-]+\\.js)'));
+          return m ? '/assets/' + m[1] : null;
+        };
+        let discovery = home;
+        const needDiscovery = [...patchOn].some((n) => !bodyPaths[n]);
+        if (needDiscovery) {
+          if (!discovery) discovery = read('/');
+          const indexPath = bodyPaths.index || findFile('index', discovery);
+          if (indexPath) { bodyPaths.index = indexPath; try { discovery += read(indexPath); } catch (e) { /* 只用首頁 */ } }
+          for (const n of BODY_NAMES) { const p = findFile(n, discovery); if (p) bodyPaths[n] = p; }
+          if ([...patchOn].some((n) => !bodyPaths[n]) && bodyPaths.atlas) {
+            try {
+              discovery += read(bodyPaths.atlas);
+              for (const n of BODY_NAMES) { const p = findFile(n, discovery); if (p) bodyPaths[n] = p; }
+            } catch (e) { /* 探索失敗就跳過找不到的檔 */ }
+          }
+          try { localStorage.setItem('zhTwBodyPaths', JSON.stringify(bodyPaths)); } catch (e) { /* 忽略 */ }
+        }
+        for (const prefix of BODY_NAMES) {
+          if (!patchOn.has(prefix)) continue;
+          // 同步抓檔總時限:慢網路不白卡載入,逾時跳過剩餘勾選檔
+          if (Date.now() - hookStarted > 2500) {
+            console.warn('[Ragna 繁中] 本體攔截同步抓檔逾時,跳過 ' + prefix + ' 之後檔案');
+            break;
+          }
+          const filePath = bodyPaths[prefix];
+          if (!filePath) { console.warn('[Ragna 繁中] 本體攔截找不到 ' + prefix + ' 檔名'); continue; }
+          try {
+            let body;
+            try { body = read(filePath); }
+            catch (e) { // 檔名改版:清快取,下次重新整理重新探索
+              delete bodyPaths[prefix];
+              try { localStorage.setItem('zhTwBodyPaths', JSON.stringify(bodyPaths)); } catch (e2) { /* 忽略 */ }
+              throw e;
+            }
+            body = body.replaceAll('"./', '"' + location.origin + '/assets/');
+            const r = patchModuleCode(body);
+            imports[location.origin + filePath] = URL.createObjectURL(new Blob([ZH_GUARD + r.code], { type: 'text/javascript' }));
+            patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
+          } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
+        }
+      } catch (e) { console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message); }
+    }
+    window.__bodyHook = patched.length ? patched.join(',') : 'off';
     if (!Object.keys(imports).length) throw new Error('i18n 與本體攔截皆失敗');
     if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
     const map = document.createElement('script');
