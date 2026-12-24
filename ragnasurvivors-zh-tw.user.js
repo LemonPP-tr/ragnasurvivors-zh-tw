@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.17
+// @version      1.3.7.18
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -19,6 +19,10 @@
   const BASE = 'https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/';
   let injected = false;
   let dictDispatched = false;
+  // GM 快取只讀一次：快取含約 5MB 字典字串，反覆 GM_getValue 會重複
+  // 反序列化卡 document-start（round100）。後續 syncDict/dispatch/注入共用。
+  let cacheObj = null;
+  try { cacheObj = GM_getValue('zhTwCache', null); } catch (e) { cacheObj = null; }
 
   // ===== import map 源頭攔截（網友方式整合，失敗退回 runtime 畫面替換）=====
   // document-start 同步插入 import map，把 /assets/i18n-*.js 導向 patch 版：
@@ -75,7 +79,7 @@
       let dictReady = false; // 就緒旗標：t() 熱路徑不可用 Object.keys(dict) 判斷（4.5 萬鍵每次建陣列會凍結畫面）
       let resolveReady;
       const ready = new Promise((r) => { resolveReady = r; });
-      setTimeout(() => resolveReady(null), 5000); // 字典太慢不擋遊戲，退回畫面替換
+      setTimeout(() => resolveReady(null), 3000); // 字典太慢不擋遊戲，退回畫面替換（round100 由 5 秒縮短）
       document.addEventListener('ragna-zhtw-dict', (e) => {
         try { dict = JSON.parse(e.detail) || {}; } catch (err) { dict = {}; }
         dictReady = Object.keys(dict).length > 0;
@@ -167,7 +171,9 @@
           catch (e) { console.warn('[Ragna 繁中] 源頭套用失敗，退回畫面替換', e); }
         },
         async items(json) {
-          await ready;
+          // items.json 不等字典太久：2 秒未到先回原文，畫面替換補翻，
+          // 不讓依賴道具資料的畫面（抽獎/市場）卡在載入中（round100）
+          await Promise.race([ready, new Promise((r) => setTimeout(r, 2000))]);
           try {
             walk(json, 0);
             // 同英文不同分類：道具名依 ID 覆蓋（扁平字典放 UI/怪物/技能名）
@@ -238,8 +244,7 @@
     // import map 導向 patch 版。任一檔失敗只跳過該檔，遊戲照常載入原版。
     let syncDict = {};
     try {
-      const cache = GM_getValue('zhTwCache', null);
-      if (cache && cache.dictText) syncDict = JSON.parse(cache.dictText) || {};
+      if (cacheObj && cacheObj.dictText) syncDict = JSON.parse(cacheObj.dictText) || {};
     } catch (e) { syncDict = {}; }
     const PT_WORDS = new Set('de da do das dos em no na nos nas para com sem por pelo pela ao aos um uma que ou se não você seu sua este esta isso já só mais muito quando onde como também são está pode novo nova fechar abrir voltar comprar vender entrar sair jogar conta personagem itens nível dano vida ataque defesa velocidade'.split(' '));
     const PT_LABELS = new Set(['FECHAR', 'VOLTAR', 'ABRIR', 'NOVO', 'COMPRAR', 'VENDER', 'JOGAR', 'ENTRAR', 'SAIR', 'CONFIRMAR', 'CANCELAR', 'Fechar', 'Voltar', 'Abrir', 'Comprar', 'Vender', 'Jogar', 'Entrar', 'Sair', 'Confirmar', 'Cancelar']);
@@ -318,41 +323,61 @@
       statics += cur;
       return { end: j, statics };
     }
+    // round100 效能版：輸出改片段拼接（不逐 token 字串相加）、字元判斷改
+    // charCode、isHumanText/譯文結果快取。邏輯與舊版逐字等價（測試比對
+    // 線上 9 檔輸出完全相同），同步阻塞時間大幅下降，不卡遊戲載入。
+    const humanCache = new Map();
     function patchModuleCode(src) {
-      let out = '', i = 0, wrapped = 0, substituted = 0;
-      let prev = { type: 'start', value: '' }; // 上一個有意義 token
+      const parts = [];
+      let segStart = 0, i = 0, wrapped = 0, substituted = 0;
+      let prev = { type: 'start', value: '' };
+      let prev2 = prev; // 前前 token:辨認 name:"..." 身份欄位
+      // round102 NPC 身份名:遊戲 main 用 e.name==="Mercador" 等比對決定
+      // 商人/卡普拉/鐵匠/守衛/寵物照護員的專用流程。比對字面量被
+      // skipContext 保護留葡文,但 atlas 的 name:"Mercador" 被源頭翻成
+      // 商人,兩邊永遠不相等 -> 商人只剩一般對話 lines[0]+繼續按鈕。
+      // 身份名源頭不翻(內部比對一致),顯示時 runtime DOM/Canvas 照翻。
+      const NPC_IDENTITY = new Set(['Mercador', 'Kafra', 'Ferreiro',
+        'Guarda de Prontera', 'Cuidadora de Pets']);
       let lastIdent = '';
-      const callStack = []; // 每層括號的呼叫函式名，判斷字面量是否為內部參數
-      // 這些呼叫的字串參數是內部 key/selector/事件名/比對值，翻掉會壞邏輯或資產載入
-      const DANGER_CALLS = new Set(['includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith',
+      const callStack = [];
+      const DANGER_CALLS = patchModuleCode.danger || (patchModuleCode.danger = new Set(['includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith',
         'split', 'replace', 'replaceAll', 'match', 'matchAll', 'search', 'test', 'exec',
         'addEventListener', 'removeEventListener', 'querySelector', 'querySelectorAll',
         'getElementById', 'getElementsByClassName', 'closest', 'matches',
         'getItem', 'setItem', 'removeItem', 'has', 'get', 'set', 'delete', 'add', 'remove',
         'toggle', 'contains', 'setAttribute', 'getAttribute', 'removeAttribute',
-        'postMessage', 'fetch', 'sendBeacon']);
+        'postMessage', 'fetch', 'sendBeacon']));
       const n = src.length;
-      const peekNext = (j) => { while (j < n && /\s/.test(src[j])) j++; return src.slice(j, j + 3); };
-      const skipContext = (end) => {
+      const isIdentStart = (c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 36;
+      const isIdentChar = (c) => isIdentStart(c) || (c >= 48 && c <= 57);
+      const peekNext = (j) => { while (j < n && src.charCodeAt(j) <= 32) j++; return src.slice(j, j + 3); };
+      const skipContext = (end, val) => {
         const next = peekNext(end);
         if (prev.type === 'ident' && ['from', 'import', 'case', 'export'].includes(prev.value)) return true;
         if (prev.value === '.' || prev.value === '?.') return true;
         if (prev.value === '[' && next[0] === ']') return true;
-        if (next[0] === ':' && (prev.value === '{' || prev.value === ',')) return true; // 物件 key
+        if (next[0] === ':' && (prev.value === '{' || prev.value === ',')) return true;
+        if (prev.value === ':' && prev2.type === 'ident' && prev2.value === 'name'
+          && val && NPC_IDENTITY.has(val)) return true; // NPC 身份名不源頭翻
         if (/^(===|!==|==|!=)/.test(next)) return true;
         if (['===', '!==', '==', '!='].includes(prev.value)) return true;
         if ((prev.value === '(' || prev.value === ',') && DANGER_CALLS.has(callStack[callStack.length - 1])) return true;
         return false;
       };
+      const human = (val) => {
+        let h = humanCache.get(val);
+        if (h === undefined) { h = isHumanText(val); if (humanCache.size < 60000) humanCache.set(val, h); }
+        return h;
+      };
       while (i < n) {
         const c = src[i], c2 = src[i + 1] || '';
-        if (c === '/' && c2 === '/') { const j = src.indexOf('\n', i); const e = j < 0 ? n : j; out += src.slice(i, e); i = e; continue; }
-        if (c === '/' && c2 === '*') { const j = src.indexOf('*/', i + 2); const e = j < 0 ? n : j + 2; out += src.slice(i, e); i = e; continue; }
+        if (c === '/' && c2 === '/') { const j = src.indexOf('\n', i); i = j < 0 ? n : j; continue; }
+        if (c === '/' && c2 === '*') { const j = src.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; continue; }
         const regexOk = !(prev.type === 'number' || prev.type === 'literal'
           || (prev.type === 'ident' && !['return', 'typeof', 'case', 'delete', 'void', 'in', 'of', 'new', 'throw', 'else', 'do', 'yield', 'await'].includes(prev.value))
           || [')', ']', '}', '++', '--'].includes(prev.value));
         if (c === '/' && regexOk) {
-          // regex 字面量
           let j = i + 1, inClass = false;
           while (j < n) {
             if (src[j] === '\\') { j += 2; continue; }
@@ -363,45 +388,52 @@
             j++;
           }
           j++; while (j < n && /[a-z]/i.test(src[j])) j++;
-          out += src.slice(i, j); prev = { type: 'literal', value: 'regex' }; i = j; continue;
+          prev2 = prev; prev = { type: 'literal', value: 'regex' }; i = j; continue;
         }
         if (c === '"' || c === "'") {
           let j = i + 1;
           while (j < n) { if (src[j] === '\\') { j += 2; continue; } if (src[j] === c || src[j] === '\n') break; j++; }
-          const raw = src.slice(i, j + 1), val = unescapeLit(raw), end = j + 1;
-          if (!skipContext(end) && isHumanText(val)) {
+          const raw = src.slice(i, j + 1), end = j + 1;
+          const val = raw.includes('\\') ? unescapeLit(raw) : raw.slice(1, -1);
+          if (!skipContext(end, val) && human(val)) {
             const zhv = syncDict[val] || syncDict[val.trim()];
-            if (typeof zhv === 'string' && zhv && zhv !== val) { out += JSON.stringify(zhv); substituted++; }
-            else { out += 'window.__zh.t(' + raw + ')'; wrapped++; }
-          } else out += raw;
-          prev = { type: 'literal', value: 'string' }; i = end; continue;
+            parts.push(src.slice(segStart, i));
+            if (typeof zhv === 'string' && zhv && zhv !== val) { parts.push(JSON.stringify(zhv)); substituted++; }
+            else { parts.push('window.__zh.t(' + raw + ')'); wrapped++; }
+            segStart = end;
+          }
+          prev2 = prev; prev = { type: 'literal', value: 'string' }; i = end; continue;
         }
         if (c === '`') {
           const tpl = scanTemplate(src, i);
-          const raw = src.slice(i, tpl.end), end = tpl.end;
-          if (!skipContext(end) && isHumanText(tpl.statics)) { out += 'window.__zh.t(' + raw + ')'; wrapped++; }
-          else out += raw;
-          prev = { type: 'literal', value: 'template' }; i = end; continue;
+          const end = tpl.end;
+          if (!skipContext(end) && human(tpl.statics)) {
+            parts.push(src.slice(segStart, i), 'window.__zh.t(' + src.slice(i, end) + ')');
+            wrapped++; segStart = end;
+          }
+          prev2 = prev; prev = { type: 'literal', value: 'template' }; i = end; continue;
         }
-        if (/[A-Za-z_$]/.test(c)) {
-          let j = i + 1; while (j < n && /[\w$]/.test(src[j])) j++;
-          const word = src.slice(i, j); out += word; prev = { type: 'ident', value: word }; lastIdent = word; i = j; continue;
+        const code = src.charCodeAt(i);
+        if (isIdentStart(code)) {
+          let j = i + 1; while (j < n && isIdentChar(src.charCodeAt(j))) j++;
+          const word = src.slice(i, j); prev2 = prev; prev = { type: 'ident', value: word }; lastIdent = word; i = j; continue;
         }
-        if (/[0-9]/.test(c)) {
-          let j = i + 1; while (j < n && /[\w.]/.test(src[j])) j++;
-          out += src.slice(i, j); prev = { type: 'number', value: 'num' }; i = j; continue;
+        if (code >= 48 && code <= 57) {
+          let j = i + 1; while (j < n && (isIdentChar(src.charCodeAt(j)) || src[j] === '.')) j++;
+          prev2 = prev; prev = { type: 'number', value: 'num' }; i = j; continue;
         }
-        if (/\s/.test(c)) { out += c; i++; continue; }
+        if (code <= 32) { i++; continue; }
         const tri = src.slice(i, i + 3), duo = src.slice(i, i + 2);
         const punct = ['===', '!==', '...'].includes(tri) ? tri
           : ['==', '!=', '=>', '?.', '++', '--', '&&', '||', '??', '+=', '-=', '*=', '/=', '<=', '>='].includes(duo) ? duo : c;
-        out += punct; prev = { type: 'punct', value: punct }; i += punct.length;
+        prev2 = prev; prev = { type: 'punct', value: punct }; i += punct.length;
         if (punct === '(') callStack.push(lastIdent);
         else if (punct === ')') callStack.pop();
       }
-      return { code: out, wrapped, substituted };
+      parts.push(src.slice(segStart));
+      return { code: parts.join(''), wrapped, substituted };
     }
-    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
+    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']; // atlas 先 patch：同步抓檔逾時跳過後段時，atlas 翻譯不被 main 擠掉
     const patched = [];
     try {
       const indexMatch = home.match(/\/assets\/index-[\w-]+\.js/);
@@ -418,7 +450,8 @@
       for (const prefix of BODY_PREFIXES) {
         // 同步抓檔總時限：慢網路時不要白卡載入，逾時就跳過剩餘本體攔截，
         // 已 patch 的照用，其餘退回 runtime 畫面替換（沒開動態 API 也適用）
-        if (Date.now() - hookStarted > 4000) {
+        // atlas 已預抓在手，不受逾時跳過
+        if (prefix !== 'atlas' && Date.now() - hookStarted > 2500) { // round100 由 4 秒縮短，慢網路更快降級不卡載入
           console.warn('[Ragna 繁中] 本體攔截同步抓檔逾時，跳過 ' + prefix + ' 之後檔案');
           break;
         }
@@ -427,7 +460,15 @@
         try {
           let body = (prefix === 'atlas' && atlasCode) ? atlasCode : read(filePath);
           body = body.replaceAll('"./', '"' + location.origin + '/assets/');
-          const r = patchModuleCode(body);
+          let r;
+          try { r = patchModuleCode(body); }
+          catch (e) {
+            // atlas 翻譯 patch 失敗時退回未翻譯原碼（相對路徑已改寫），
+            // 不讓整檔攔截陪葬
+            if (prefix !== 'atlas') throw e;
+            console.warn('[Ragna 繁中] atlas 翻譯 patch 失敗，退回原碼', e && e.message);
+            r = { code: body, wrapped: 0, substituted: 0 };
+          }
           imports[location.origin + filePath] = URL.createObjectURL(new Blob([ZH_GUARD + r.code], { type: 'text/javascript' }));
           patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
         } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
@@ -483,8 +524,7 @@
   // 沒開內容腳本 API 動態時 bridge 可能不存在，dispatch 無人接收也無害，
   // runtime 畫面替換照常運作。
   try {
-    const cache = GM_getValue('zhTwCache', null);
-    if (cache && cache.dictText) dispatchDict(cache.dictText, true);
+    if (cacheObj && cacheObj.dictText) dispatchDict(cacheObj.dictText, true);
   } catch (e) { /* 無快取就等最新版或逾時退回 */ }
 
   function inject(runtime, dictText) {
@@ -496,12 +536,12 @@
     s.remove();
   }
 
-  function fetchText(name) {
+  function fetchText(name, timeoutMs) {
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
         method: 'GET',
         url: BASE + name + '?t=' + Date.now(),
-        timeout: 15000, // 卡住就 reject 走 useCache，不讓 runtime 永不注入
+        timeout: timeoutMs || 8000, // 卡住就 reject 走 useCache，不讓 runtime 永不注入（round100 由 15 秒縮短）
         onload: (r) => (r.status === 200 ? resolve(r.responseText) : reject(new Error(name + ' HTTP ' + r.status))),
         onerror: () => reject(new Error(name + ' 網路錯誤')),
         ontimeout: () => reject(new Error(name + ' 逾時')),
@@ -522,8 +562,7 @@
   function useCache(err) {
     console.error('[Ragna 繁中] 從 GitHub 載入失敗，改用本地快取：', err);
     try {
-      const cache = GM_getValue('zhTwCache', null);
-      if (cache && cache.runtime && cache.dictText) { dispatchDict(cache.dictText); inject(cache.runtime, cache.dictText); return; }
+      if (cacheObj && cacheObj.runtime && cacheObj.dictText) { dispatchDict(cacheObj.dictText); inject(cacheObj.runtime, cacheObj.dictText); return; }
     } catch (e) { /* 快取讀取失敗就維持原文 */ }
     console.error('[Ragna 繁中] 無可用快取，本次維持原文');
   }
@@ -574,18 +613,33 @@
 
   (async () => {
     try {
-      const manifest = JSON.parse(await fetchText('manifest.json'));
+      // round100 快取競速：有快取時 manifest 只等 1.2 秒。GitHub 慢/卡住時
+      // 先注入快取 runtime+字典讓遊戲照常跑，線上檢查轉背景：抓到新版只
+      // 更新快取與源頭字典，本次不重注入，下次載入生效。注入不再被
+      // manifest 下載綁住（舊版最長等 15 秒，畫面像卡載入）。
+      const hasCache = !!(cacheObj && cacheObj.runtime && cacheObj.dictText);
+      let manifestText = null;
+      if (hasCache) {
+        manifestText = await Promise.race([
+          fetchText('manifest.json').catch(() => null),
+          new Promise((r) => setTimeout(() => r(null), 1200)),
+        ]);
+        if (!manifestText) {
+          dispatchDict(cacheObj.dictText);
+          inject(cacheObj.runtime, cacheObj.dictText);
+          manifestText = await fetchText('manifest.json').catch(() => null);
+          if (!manifestText) return; // 背景檢查失敗，本次快取照常運作
+        }
+      } else {
+        manifestText = await fetchText('manifest.json');
+      }
+      const manifest = JSON.parse(manifestText);
       if (manifest.schema !== 1 || !manifest.files) throw new Error('manifest schema 不符');
       // 快取版本與線上相同：直接用快取，不再重抓 dict+v2 約 11MB。
-      // 每次載入重抓大字典會跟遊戲資產搶頻寬，慢網路時看起來像卡載入（round84）。
-      try {
-        const cache = GM_getValue('zhTwCache', null);
-        if (cache && cache.revision === manifest.revision && cache.runtime && cache.dictText) {
-          dispatchDict(cache.dictText);
-          inject(cache.runtime, cache.dictText);
-          return;
-        }
-      } catch (e) { /* 快取讀取失敗就走完整下載 */ }
+      if (hasCache && cacheObj.revision === manifest.revision) {
+        if (!injected) { dispatchDict(cacheObj.dictText); inject(cacheObj.runtime, cacheObj.dictText); }
+        return;
+      }
       const v2Promise = manifest.files['dict.v2.json']
         ? fetchText('dict.v2.json').catch(() => null) : Promise.resolve(null);
       const [runtime, dictText, v2Text] = await Promise.all(
@@ -603,10 +657,10 @@
       } catch (e) { console.warn('[Ragna 繁中] v2 字典載入失敗，只用舊字典', e); }
       JSON.parse(mergedText); // 確認字典是合法 JSON 才注入
       dispatchDict(mergedText); // main 最新字典送給 import map 源頭攔截
-      inject(runtime, mergedText);
+      inject(runtime, mergedText); // 已注入快取時 inject 自動跳過，新版下次載入生效
       // 快取寫入延後，避免 5MB 序列化卡住載入當下
       setTimeout(() => {
-        try { GM_setValue('zhTwCache', { runtime, dictText: mergedText, revision: manifest.revision }); }
+        try { cacheObj = { runtime, dictText: mergedText, revision: manifest.revision }; GM_setValue('zhTwCache', cacheObj); }
         catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
       }, 3000);
     } catch (err) {

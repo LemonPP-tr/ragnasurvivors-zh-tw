@@ -1515,6 +1515,7 @@
   window.__zhTwCount = function () { return MISSING.size; };
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
+    if (MISSING.has(s)) return; // round102:已收過的先擋,harvest/重掃不重跑整串檢查
     if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
     // round77：已是中文譯文、只剩慣用縮寫（AGI/DEX/HP/Base/Job/Lv/MVP…）的
     // 字串不收集——源頭攔截/子字串翻好的數值列被重掃時曾整批誤收進清單。
@@ -1867,10 +1868,20 @@
     if (Array.isArray(value)) { value.forEach((v) => harvest(v, depth + 1)); return; }
     if (typeof value === 'object') Object.values(value).forEach((v) => harvest(v, depth + 1));
   }
+  // round102:資料端點不收集。/api/rifa 等回應是 key/數字/玩家資料,
+  // /items/*.json、/i18n/*/items.json 是整包道具表;收集它們只會在
+  // 抽獎/按C開視窗當下搶主執行緒解析+逐字串檢查,畫面卡載入中。
+  const isDataUrl = (url) => /\/(api|items|i18n)\//.test(String(url || ''));
   function harvestText(text) {
-    if (!text || text.length > 5000000) return;
+    if (!text || text.length > 262144) return; // round100:大回應不收集，避免解析卡主執行緒
     try { harvest(JSON.parse(text), 0); } catch (e) { /* 不是 JSON 就跳過 */ }
   }
+  // round100:未翻譯收集延後到閒置時執行，永遠不搶在遊戲自己的
+  // fetch/XHR handler 前解析回應（抽獎/市場等畫面先渲染，收集後補）。
+  const harvestIdle = (fn) => {
+    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 2000 });
+    else setTimeout(fn, 50);
+  };
 
   // 3b) items.json 源頭替換：遊戲以 fetch/XHR 載入 /i18n/en/items.json
   // （1,363 個道具 ID → {n:名稱, d:[說明]}），在資料進遊戲前就依 ID 把
@@ -1958,7 +1969,11 @@
       p.then((res) => {
         try {
           const type = (res.headers && res.headers.get('content-type')) || '';
-          if (/json|text/.test(type)) res.clone().text().then(harvestText).catch(() => {});
+          const len = Number((res.headers && res.headers.get('content-length')) || 0);
+          if (/json|text/.test(type) && !(len > 262144) && !isDataUrl(url)) {
+            const clone = res.clone();
+            harvestIdle(() => clone.text().then(harvestText).catch(() => {}));
+          }
         } catch (e) { /* ignore */ }
       }).catch(() => {});
       return p;
@@ -1992,12 +2007,15 @@
             itemsStats.xhr++;
           } catch (e) { itemsStats.failed++; /* 維持原文 */ }
         });
-      } else {
+      } else if (!isDataUrl(url)) {
         this.addEventListener('load', () => {
-          try {
-            if (!this.responseType || this.responseType === 'text') harvestText(this.responseText);
-            else if (this.responseType === 'json') harvest(this.response, 0);
-          } catch (e) { /* ignore */ }
+          const xhr = this;
+          harvestIdle(() => {
+            try {
+              if (!xhr.responseType || xhr.responseType === 'text') harvestText(xhr.responseText);
+              else if (xhr.responseType === 'json') harvest(xhr.response, 0);
+            } catch (e) { /* ignore */ }
+          });
         });
       }
       return origOpen.apply(this, args);
@@ -2031,6 +2049,7 @@
     let el = node.parentNode;
     for (let depth = 0; el && depth < 4; depth++, el = el.parentNode) {
       if (el.nodeType !== Node.ELEMENT_NODE) continue;
+      if (el.childElementCount > 12) continue; // round102:大容器(物品格)讀textContent是O(n^2),玩家小卡不會這麼多子元素
       const txt = el.textContent || '';
       if (txt.length > 160) continue;
       const m = txt.match(/Base\s*\d+\s*·\s*Job\s*\d+/);
@@ -2038,13 +2057,19 @@
     }
     return false;
   }
-  function translateNode(node) {
+  // round102:opts.inOwnUi 由父層傳下,不再每節點 closest('[data-zh-tw-ui]');
+  // opts.skipHidden 給點擊/按鍵補掃用:只掃看得見的面板,隱藏畫面(聊天/其他
+  // 分頁)不重掃,按C/開抽獎不再全頁掃描卡住。Observer 新增節點照常全翻。
+  function translateNode(node, opts) {
+    const inOwnUi = !!(opts && opts.inOwnUi);
     if (node.nodeType === Node.TEXT_NODE) {
+      if (inOwnUi) return;
+      const cur = node.nodeValue;
+      if (!cur || !/[A-Za-z\u00c0-\u00ff]/.test(cur)) return; // 無拉丁字母:譯文/數字,不跑後續檢查
       const p = node.parentNode;
       if (p && p.closest && p.closest('[data-zh-tw-ui]')) return;
       if (isPlayerNameNode(node)) return; // 玩家名字永遠不動
       if (isChatProtectedTextNode(node)) return; // 玩家聊天內容/名字不進通用管線
-      const cur = node.nodeValue;
       // Double XP 卡片時段標籤改台灣時間（round88）：只限 dxp 卡片內
       const chip = DXP_CHIP_ZH[(cur || '').trim()];
       if (chip && p && p.closest && p.closest('.dxp-card, .dxp-wins')) {
@@ -2063,10 +2088,14 @@
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
-    if (node.closest && node.closest('[data-zh-tw-ui]')) return; // 自己的 UI 不翻
+    const own = inOwnUi || (node.hasAttribute && node.hasAttribute('data-zh-tw-ui'))
+      || (!opts && node.closest && node.closest('[data-zh-tw-ui]')); // 直接呼叫(Observer)才查祖先,遞迴靠傳遞
+    if (own) return; // 自己的 UI 不翻
+    if (opts && opts.skipHidden && node.classList && node.classList.contains('hidden')
+      && node !== document.body) return;
     for (const attr of TRANSLATED_ATTRS) {
       const v = node.getAttribute && node.getAttribute(attr);
-      if (v) {
+      if (v && /[A-Za-z\u00c0-\u00ff]/.test(v)) {
         const t = translate(v);
         if (t === v) continue;
         const written = WRITTEN_ATTR.get(node) || {};
@@ -2077,8 +2106,9 @@
       }
     }
     const tag = (node.tagName || '').toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || node.isContentEditable) return;
-    node.childNodes.forEach(translateNode);
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SCRIPT' || tag === 'STYLE' || node.isContentEditable) return;
+    const childOpts = { inOwnUi: own, skipHidden: !!(opts && opts.skipHidden) };
+    node.childNodes.forEach((c) => translateNode(c, childOpts));
   }
 
   function downloadMissing() {
@@ -4369,7 +4399,8 @@
   // 1 秒定時 brScan 裡做便宜檢查，觸發才工作。
   let brAutoBusy = false, brAutoLastAt = 0, brAutoLastSig = null, brAutoSeenAt = 0;
   const BR_BLOCKERS = '#levelup:not(.hidden),#supply:not(.hidden),#pause:not(.hidden),' +
-    '#result:not(.hidden),#fallen:not(.hidden),#quitconf:not(.hidden),.antibot:not(.hidden)';
+    '#result:not(.hidden),#fallen:not(.hidden),#quitconf:not(.hidden),.antibot:not(.hidden),' +
+    '#charsheet:not(.hidden),#rifa:not(.hidden),#dialog:not(.hidden),.uidlg'; // round102:按C/抽獎/對話開著不自動開背包搶暫停
   function brAutoSig(btn) {
     let sel = '';
     try { sel = (JSON.parse(localStorage.getItem('ragna-survivors:bag') || '{}').sel || []).join(','); } catch (e) {}
@@ -4516,9 +4547,10 @@
       burstLastAt = now;
       burstTimers.forEach(clearTimeout); burstTimers = [];
       if (burstRaf) cancelAnimationFrame(burstRaf);
-      burstRaf = requestAnimationFrame(() => { burstRaf = 0; if (document.body) translateNode(document.body); });
-      burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body); }, 60));
-      burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body); }, 180));
+      burstRaf = requestAnimationFrame(() => { burstRaf = 0; if (document.body) translateNode(document.body, { skipHidden: true }); });
+      // round100:全頁補掃由 rAF+60+180 三次減為 rAF+180 兩次，
+      // MutationObserver 已即時處理新增節點，補掃只是保險。
+      burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body, { skipHidden: true }); }, 180));
     };
     document.addEventListener('pointerdown', burstRescan, true);
     document.addEventListener('keydown', burstRescan, true);
