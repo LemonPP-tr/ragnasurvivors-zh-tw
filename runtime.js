@@ -4147,7 +4147,15 @@
     ).slice(0, 8);
   }
   let brManualMap = null; // 使用者手選關卡（本局有效，校正可用）
+  let brDetectCache = { at: 0, hit: null };
   function brDetectMap() {
+    // FPS:偵測結果快取2秒,避免背包開著時每次掃描都query+讀HUD文字
+    const now = Date.now();
+    if (now - brDetectCache.at < 2000) return brDetectCache.hit;
+    brDetectCache.at = now; brDetectCache.hit = brDetectMapNow();
+    return brDetectCache.hit;
+  }
+  function brDetectMapNow() {
     // 局內地圖名多半畫在 canvas 或 HUD 角落，DOM 標題不保證有；
     // 掃 HUD/標題類元素找已知地圖中葡名，找不到回 null（UI 照樣出現）
     // 不掃 #town-hud/h1-h3:城鎮遠征清單含全部地圖名會誤判第一張
@@ -4333,16 +4341,28 @@
     const m2 = btn && btn.textContent.match(/(\d+)\s*\/\s*(\d+)/);
     return m2 ? parseInt(m2[2], 10) : 7;
   }
+  // FPS:元素快取+校正節流。背包關閉且無結算時只剩isConnected/classList
+  // 檢查,不query DOM、不讀layout(getClientRects會強制reflow,舊版每次
+  // MutationObserver批次都呼叫,是局內掉幀主因)。
+  let brBagEl = null, brResEl = null, brLastCorrectAt = 0;
   function brScan() {
     if (!document.body) return;
-    const bag = document.getElementById('bag');
-    if (bag && !bag.classList.contains('hidden')) {
-      const body = document.getElementById('bag-body') || bag;
-      brBuildUi(bag);
-      brCorrect(body, brCapacity(body));
+    if (!brBagEl || !brBagEl.isConnected) brBagEl = document.getElementById('bag');
+    const now = Date.now();
+    if (brBagEl && !brBagEl.classList.contains('hidden')) {
+      brBuildUi(brBagEl);
+      if (now - brLastCorrectAt >= 250) {
+        brLastCorrectAt = now;
+        const body = document.getElementById('bag-body') || brBagEl;
+        brCorrect(body, brCapacity(body));
+      }
+      return;
     }
-    const res = document.getElementById('res-bag');
-    if (res && res.getClientRects().length && !res.closest('.hidden')) brCorrect(res, brCapacity(res));
+    if (!brResEl || !brResEl.isConnected) brResEl = document.getElementById('res-bag');
+    if (brResEl && !brResEl.closest('.hidden') && now - brLastCorrectAt >= 500) {
+      brLastCorrectAt = now;
+      if (brResEl.getClientRects().length) brCorrect(brResEl, brCapacity(brResEl));
+    }
   }
   window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS };
   // === 背包保留清單結束 ===
@@ -4387,7 +4407,18 @@
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
       antibotScan(); // 快速檢查出現/換新題時標怪物英文名
-      brScan(); // 背包保留清單：開視窗/結算畫面校正
+      // FPS:局內HUD每幀變動都觸發observer,背包相關變動才掃保留清單;
+      // 開背包靠click監聽、結算出現靠1秒定時器,閘門不影響功能。
+      let brTouch = false;
+      for (const m of mutations) {
+        const t = m.target;
+        if ((brBagEl && brBagEl.contains(t)) || (brResEl && brResEl.contains(t))) { brTouch = true; break; }
+        if (m.addedNodes) for (const n of m.addedNodes) {
+          if (n.id === 'bag' || n.id === 'res-bag') { brTouch = true; break; }
+        }
+        if (brTouch) break;
+      }
+      if (brTouch) brScan();
     }).observe(document.body, {
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
