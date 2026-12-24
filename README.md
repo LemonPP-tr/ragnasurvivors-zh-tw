@@ -2,7 +2,7 @@
 
 RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁體中文翻譯，以油猴（Tampermonkey）userscript 套用。作者：米米。
 
-**目前版本：1.3.7.21**
+**目前版本：1.3.7.22**
 
 ## 安裝
 
@@ -20,7 +20,7 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - 介面、NPC、職業、技能、怪物、道具、卡片、寵物、地圖、說明文字全繁體中文
 - 譯名以 twRO 台版 RO 為主，卡片名跟怪物名一致，道具、裝備、技能分開對照
 - 動態數字、組裝句（掉落來源、套裝、精煉條件等）自動套用
-- 遊戲本體 JS（main／atlas／charsheet／account 等）硬編葡文也在載入前源頭攔截翻譯，不只語言檔
+- 只攔截語言檔與道具檔源頭翻譯；遊戲本體 JS 不 patch（避免翻壞內部字串卡開窗），硬編葡文靠畫面替換翻譯
 - 聊天室玩家獲得公告（卡片、裝備、道具、寵物蛋）葡文名對到 twRO，玩家名字／ID 不翻譯
 - 「懶人模式」：自動移動、自動撿物品（藍／黃／灰可勾選）、閃躲紅圈綠圈、優先大寶箱
 - 「未翻譯（數字）」（懶人模式左邊）：點一下下載還沒翻到的文字清單並歸 0 重置，回報後補譯
@@ -31,6 +31,11 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - `runtime.js`：翻譯引擎與懶人模式
 - `dict.json`／`dict.v2.json`：翻譯字典
 - `manifest.json`：版本與檔案驗證清單
+
+## 1.3.7.22 更新
+
+- 改策略求穩定：本體 JS（main／atlas／charsheet 等 9 檔）全部不 patch，只攔語言檔（i18n）與道具檔（items），顯示靠畫面替換。懶人模式面板逐檔勾選保留供驗證，預設全未勾，勾選後重新整理才 patch 該檔
+- 修構築視窗按了不跳出：源頭包裹翻譯時 `return` 後直接接 `window.__zh.t` 變成 `returnwindow` 未定義識別字，渲染到該行就出錯。包裹前加空格（勾選驗證 patch 時同樣受惠）
 
 ## 1.3.7.21 更新
 

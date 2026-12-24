@@ -3779,35 +3779,40 @@
     panel.appendChild(note);
     const hookNote = document.createElement('div');
     hookNote.style.cssText = 'opacity:.8';
-    hookNote.textContent = '源頭攔截：' + ((window.__bodyHook && window.__bodyHook !== 'fallback')
-      ? '已啟用' : '未啟用（商人等專用流程需 Tampermonkey 內容腳本 API 動態）');
+    hookNote.textContent = '源頭攔截：語言檔/道具檔' + (window.__i18nHook === 'ok' ? '已啟用' : '未啟用（需 Tampermonkey 內容腳本 API 動態）')
+      + '；本體 JS 不 patch（顯示靠畫面替換）';
     panel.appendChild(hookNote);
-    // round104 逐檔二分診斷:勾掉某檔 patch 後重新整理,該檔載入原版。
-    // 預設全勾(全 patch);定位開窗卡住是哪檔 patch 造成時逐項關。
+    // round107 改策略:本體 JS 全部不 patch,只攔 i18n/道具檔。
+    // 逐檔勾選保留供驗證:本體預設全未勾,勾選寫 zhTwPatchOn,
+    // 重新整理後該檔才 patch;i18n 預設勾,取消寫 zhTwPatchOff。
     const patchDiag = document.createElement('div');
     patchDiag.style.cssText = 'opacity:.85;margin-top:4px';
     const patchTitle = document.createElement('div');
-    patchTitle.textContent = '源頭攔截逐檔（取消勾選後重新整理生效）：';
+    patchTitle.textContent = '源頭攔截逐檔（勾選本體檔後重新整理生效，預設不勾）：';
     patchDiag.appendChild(patchTitle);
     let patchOffSet = new Set();
     try { patchOffSet = new Set((localStorage.getItem('zhTwPatchOff') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
+    let patchOnSet = new Set();
+    try { patchOnSet = new Set((localStorage.getItem('zhTwPatchOn') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
+    try { if (localStorage.getItem('zhTwPatchCharsheet') === '1') patchOnSet.add('charsheet'); } catch (e) { /* 忽略 */ }
     ['i18n', 'atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'].forEach((name) => {
       const lab = document.createElement('label');
       lab.style.cssText = 'margin-right:8px;white-space:nowrap';
       const c = document.createElement('input');
       c.type = 'checkbox';
-      // round105:charsheet 預設不 patch(開著抽獎/販售/C 卡),勾選才開啟
-      let csOn = false;
-      try { csOn = localStorage.getItem('zhTwPatchCharsheet') === '1'; } catch (e) { /* 忽略 */ }
-      c.checked = name === 'charsheet' ? csOn : !patchOffSet.has(name);
+      c.checked = name === 'i18n' ? !patchOffSet.has(name) : patchOnSet.has(name);
       c.style.cssText = 'width:16px;height:16px;vertical-align:middle';
       c.addEventListener('change', () => {
-        if (name === 'charsheet') {
-          try { localStorage.setItem('zhTwPatchCharsheet', c.checked ? '1' : '0'); } catch (e) { /* 忽略 */ }
+        if (name === 'i18n') {
+          if (c.checked) patchOffSet.delete(name); else patchOffSet.add(name);
+          try { localStorage.setItem('zhTwPatchOff', [...patchOffSet].join(',')); } catch (e) { /* 忽略 */ }
           return;
         }
-        if (c.checked) patchOffSet.delete(name); else patchOffSet.add(name);
-        try { localStorage.setItem('zhTwPatchOff', [...patchOffSet].join(',')); } catch (e) { /* 忽略 */ }
+        if (c.checked) patchOnSet.add(name); else patchOnSet.delete(name);
+        try { localStorage.setItem('zhTwPatchOn', [...patchOnSet].join(',')); } catch (e) { /* 忽略 */ }
+        if (name === 'charsheet') {
+          try { localStorage.setItem('zhTwPatchCharsheet', c.checked ? '1' : '0'); } catch (e) { /* 忽略 */ }
+        }
       });
       lab.appendChild(c);
       lab.appendChild(document.createTextNode(' ' + name));

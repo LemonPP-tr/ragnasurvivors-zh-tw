@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.21
+// @version      1.3.7.22
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -231,18 +231,20 @@
     } else {
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
-    // round104 逐檔二分診斷:面板可逐項關某檔 patch(localStorage
-    // zhTwPatchOff 逗號清單),重新整理生效。預設全開;關掉的檔載入
-    // 原版,翻譯退回畫面替換,用來定位哪檔 patch 造成開窗卡住。
+    // round107 使用者決定改策略:本體 JS 全部不 patch,只攔語言檔
+    // (i18n,含 items.json 道具檔),顯示靠 runtime 畫面替換。源頭
+    // patch 本體多次翻壞內部字串(charsheet 卡抽獎/販售/C、main
+    // 黏連卡構築),穩定優先。面板逐檔勾選保留供驗證:勾選寫
+    // localStorage zhTwPatchOn 逗號清單,預設空=全未勾;舊
+    // zhTwPatchCharsheet=1 視為 charsheet 明確開啟。i18n 仍可用
+    // zhTwPatchOff 含 i18n 關閉(診斷)。
     let patchOff = new Set();
     try { patchOff = new Set((localStorage.getItem('zhTwPatchOff') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
-    // round105 使用者二分定位:charsheet patch 開著抽獎/販售/C 卡,關掉
-    // 正常。charsheet 是 612KB 資料表+Pixi+UI 混雜檔,源頭代入/包裹
-    // 1,592 處字面量,任一內部比對被翻壞就斷開窗流程。預設不 patch
-    // charsheet(顯示靠 runtime 畫面替換,使用者實證正常);面板勾選
-    // charsheet 寫 zhTwPatchCharsheet=1 可重新開啟供驗證。
-    try { if (localStorage.getItem('zhTwPatchCharsheet') !== '1') patchOff.add('charsheet'); } catch (e) { patchOff.add('charsheet'); }
+    let patchOn = new Set();
+    try { patchOn = new Set((localStorage.getItem('zhTwPatchOn') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
+    try { if (localStorage.getItem('zhTwPatchCharsheet') === '1') patchOn.add('charsheet'); } catch (e) { /* 忽略 */ }
     window.__zhTwPatchOff = [...patchOff];
+    window.__zhTwPatchOn = [...patchOn];
     const imports = {};
     let i18nOk = false;
     try {
@@ -443,7 +445,10 @@
             const zhv = syncDict[val] || syncDict[val.trim()];
             parts.push(src.slice(segStart, i));
             if (typeof zhv === 'string' && zhv && zhv !== val) { parts.push(JSON.stringify(zhv)); substituted++; }
-            else { parts.push('window.__zh.t(' + raw + ')'); wrapped++; }
+            // round106:包裹前加空格。minified 原碼 return`...` 無空格,
+            // 直接接 window 會變 returnwindow 識別字,執行到該行就
+            // ReferenceError(構築視窗 mo 渲染即此型,按了不跳視窗)。
+            else { parts.push(' window.__zh.t(' + raw + ')'); wrapped++; }
             segStart = end;
           }
           prev2 = prev; prev = { type: 'literal', value: 'string', lit: val }; i = end; continue;
@@ -452,7 +457,7 @@
           const tpl = scanTemplate(src, i);
           const end = tpl.end;
           if (!skipContext(end) && human(tpl.statics) && !/^[a-z][\w]*(\.[a-z][\w]*)+\.?\s*$/.test(tpl.statics.trim())) {
-            parts.push(src.slice(segStart, i), 'window.__zh.t(' + src.slice(i, end) + ')');
+            parts.push(src.slice(segStart, i), ' window.__zh.t(' + src.slice(i, end) + ')'); // round106 同上,防 returnwindow
             wrapped++; segStart = end;
           }
           prev2 = prev; prev = { type: 'literal', value: 'template' }; i = end; continue;
@@ -477,9 +482,15 @@
       parts.push(src.slice(segStart));
       return { code: parts.join(''), wrapped, substituted };
     }
-    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']; // atlas 先 patch：同步抓檔逾時跳過後段時，atlas 翻譯不被 main 擠掉
+    // round107:預設不 patch 本體;只有面板明確勾選(zhTwPatchOn)的檔
+    // 才 patch 供驗證。無勾選時整段跳過,連探索用的同步抓檔都不做,
+    // 開局更快也不擋遊戲載入。
+    const BODY_PREFIXES = hookLevel === 'i18n' ? []
+      : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']
+        .filter((p) => patchOn.has(p));
     const patched = [];
     try {
+      if (!BODY_PREFIXES.length) throw new Error('本體 patch 預設全關（round107）');
       const indexMatch = home.match(/\/assets\/index-[\w-]+\.js/);
       let discovery = home;
       if (indexMatch) { try { discovery += read(indexMatch[0]); } catch (e) { /* 找不到就只用首頁 */ } }
@@ -518,8 +529,10 @@
           patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
         } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
       }
-    } catch (e) { console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message); }
-    window.__bodyHook = patched.length ? patched.join(',') : 'fallback';
+    } catch (e) {
+      if (BODY_PREFIXES.length) console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message);
+    }
+    window.__bodyHook = patched.length ? patched.join(',') : (BODY_PREFIXES.length ? 'fallback' : 'off');
     if (!Object.keys(imports).length) throw new Error('i18n 與本體攔截皆失敗');
     if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
     const map = document.createElement('script');
