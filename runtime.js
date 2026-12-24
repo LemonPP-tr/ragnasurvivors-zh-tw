@@ -1,7 +1,9 @@
 // Ragna Survivors 繁體中文翻譯 runtime（由載入器注入，字典來自 dict.json）
 // 譯名原則：RO 台版慣用譯名優先，其次 rAthenaCN 譯名簡轉繁；
 // 非 RO 名詞用遊戲既有譯法與台灣 MMO/倖存者玩家慣用語。
-// 優先序：字典 > 句型 > 子字串 > 機翻備援（Google 翻譯，經載入器 GM 通道）。
+// 優先序：字典 > 句型 > 子字串。Google 機翻預設關閉（round85，1.3.7.3）：
+// 玩家在懶人模式面板開啟「聊天室機翻」後，也僅限聊天室玩家聊天內容，
+// 其他文字一律不送機翻；沒開啟就是預設方式，零機翻請求、不影響載入。
 (function () {
   'use strict';
   // 字典相容：舊扁平格式直接用；v2 分類格式（_format:2）攤平主原文→zh。
@@ -1639,37 +1641,72 @@
     tokens.forEach((tok) => { if (!out.includes(tok)) ok = false; });
     return ok ? out : null;
   }
-  // 機翻快取條目是否可用：原文現在仍可機翻、且譯文完整保留 ID 樣式詞。
-  // 舊版快取（如 POIL→波伊爾、聊天整句）不符合就丟棄，不再套用。
-  function mtCacheUsable(key, value) {
-    if (typeof value !== 'string' || !value || value === key) return false;
+  // 聊天機翻結果嚴格驗證（round85 使用者規則：有缺字就不翻譯）。
+  // 數字/百分比、佔位符、emoji、玩家 ID 樣式詞任一遺失或數量不符，
+  // 或譯文異常縮水、仍殘留大量外文，整條拒收，維持原文。
+  function mtCountMap(list) {
+    const m = new Map();
+    list.forEach((x) => m.set(x, (m.get(x) || 0) + 1));
+    return m;
+  }
+  function mtSameMultiset(a, b) {
+    if (a.length !== b.length) return false;
+    const m = mtCountMap(a);
+    for (const x of b) {
+      const n = m.get(x) || 0;
+      if (!n) return false;
+      m.set(x, n - 1);
+    }
+    return true;
+  }
+  function mtResultOk(orig, value) {
+    if (typeof value !== 'string' || !value.trim() || value.trim() === orig.trim()) return false;
     if (!/[\u4e00-\u9fff]/.test(value)) return false;
-    if (!mtEligible(key)) return false;
-    // 機翻結果本身還是半翻譯（殘留 ≥2 個一般外文詞）就不套用，避免快取
-    // 把半翻譯固定下來；玩家名字與慣用縮寫不算殘留
-    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'Zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc']);
+    if (value.includes('\uFFFD') || /zqx/i.test(value)) return false;
+    // 數字與百分比不可缺、不可多（小數逗號/點視為同值，其餘逐字比對）
+    const nums = (s) => (s.match(/\d+(?:[.,]\d+)?%?/g) || []).map((x) => x.replace(',', '.'));
+    if (!mtSameMultiset(nums(orig), nums(value))) return false;
+    // 佔位符不可缺
+    const ph = (s) => s.match(/\{[^{}]+\}|\[\[[^\]]+\]\]|%[sd]/g) || [];
+    if (!mtSameMultiset(ph(orig), ph(value))) return false;
+    // emoji 不可缺
+    const emo = (s) => s.match(/\p{Extended_Pictographic}/gu) || [];
+    if (!mtSameMultiset(emo(orig), emo(value))) return false;
+    // 玩家 ID 樣式詞必須完整保留
+    if (!idLikeTokens(orig).every((tok) => value.includes(tok))) return false;
+    // 異常縮水視為缺字（中文通常約原文 3-5 成，低於 2 成拒收）
+    if (orig.trim().length >= 10 && value.trim().length < orig.trim().length * 0.2) return false;
+    // 仍殘留大量外文＝沒翻完，拒收（ID 樣式詞與慣用縮寫不算殘留）
+    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc', 'kkk', 'kkkk']);
     const residue = (value.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
-      .filter((w) => !KEPT.has(w) && !isIdLikeToken(w) && !DICT[w]);
-    const origForeign = (key.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
       .filter((w) => !KEPT.has(w) && !isIdLikeToken(w));
-    // 機翻結果只要比原文明顯乾淨就接受（舊規則殘留≥2就丟棄，
-    // 讓海豹寶寶這類整句機翻了也被拒收、畫面維持葡文）
-    if (residue.length >= Math.max(2, origForeign.length)) return false;
-    return idLikeTokens(key).every((tok) => value.includes(tok));
+    if (residue.length >= 2) return false;
+    return true;
+  }
+  function mtCacheUsable(key, value) {
+    return chatMtEligible(key) && mtResultOk(key, value);
   }
 
-  // 機翻備援（最後手段）：字典/句型/子字串都沒處理乾淨的外文字串，
-  // 排隊經載入器的 GM_xmlhttpRequest 通道送 Google 翻譯（sl=auto&tl=zh-TW），
-  // 結果快取在 localStorage。字典永遠優先：之後字典補上正式翻譯，
-  // translateUncached 會先命中字典，機翻快取自動被取代。
-  // 不機翻：玩家名字樣式、聊天前綴、ID/路徑/URL/email、純數值、過長字串。
-  // 快取升版 v3（round81）：v2 以前快取可能存了玩家名字被機翻的結果
-  // （角色卡名字被翻），全部清除失效，玩家名不受 Google 機翻影響
-  const MT_CACHE_KEY = 'zhTwMtCacheV3';
-  try { localStorage.removeItem('zhTwMtCache'); localStorage.removeItem('zhTwMtCacheV2'); } catch (e) { /* ignore */ }
+  // Google 機翻（round85，1.3.7.3 使用者規則）：
+  // 1) 預設關閉，玩家在懶人模式面板開啟「聊天室機翻」才啟用，選擇記在
+  //    localStorage；沒開啟零機翻請求，遊戲走預設字典/句型/子字串。
+  // 2) 開啟後也僅限聊天室玩家聊天內容（見 chatScan 的 DOM 辨識），
+  //    UI/說明/公告/市集/排行榜等一律不送機翻。
+  // 3) 全程非同步節流、佇列與每日上限保守，絕不阻塞載入與遊玩。
+  // 舊版全域機翻快取（V3 以前）全部清除，避免舊結果套到非聊天文字。
+  const MT_CACHE_KEY = 'zhTwChatMtCacheV1';
+  try {
+    localStorage.removeItem('zhTwMtCache');
+    localStorage.removeItem('zhTwMtCacheV2');
+    localStorage.removeItem('zhTwMtCacheV3');
+  } catch (e) { /* ignore */ }
+  const CHAT_MT_KEY = 'zhTwChatMt';
+  let chatMtEnabled = false;
+  try { chatMtEnabled = localStorage.getItem(CHAT_MT_KEY) === '1'; } catch (e) { chatMtEnabled = false; }
   const MT_DAILY_KEY = 'zhTwMtDaily';
-  const MT_DAILY_MAX = 2000; // 每日機翻字串上限，避免濫用非官方端點
-  const MT_SESSION_MAX = 1500;
+  const MT_DAILY_MAX = 600; // 每日聊天機翻上限（保守限流）
+  const MT_SESSION_MAX = 300;
+  const MT_QUEUE_MAX = 60;
   let mtCache = {};
   try { mtCache = JSON.parse(localStorage.getItem(MT_CACHE_KEY) || '{}') || {}; } catch (e) { mtCache = {}; }
   const mtPending = new Set();
@@ -1682,83 +1719,32 @@
   let mtSaveTimer = null;
   let mtDomTimer = null;
 
-  function mtEligible(s) {
-    if (s.length < 2 || s.length > 500) return false;
-    if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return false;
-    if (/https?:\/\/|www\.|@/.test(s)) return false; // URL / email
-    if (/\.(png|jpg|jpeg|gif|webp|mp3|ogg|wav|json|js|css|woff2?)$/i.test(s)) return false;
-    if (/^[a-z0-9]+([_-][a-z0-9]+)+$/i.test(s)) return false; // id / key
-    if (/^[A-Za-z0-9+/=]{40,}$/.test(s)) return false; // base64
-    if (/^[\d\s.,:%+\-/()×x]+$/i.test(s)) return false; // 純數值
-    // 聊天前綴樣式 Name: ... 不機翻；但標籤句型不是聊天：羅馬數字等級
-    // （I:/II:/III: 寶箱說明）、冒號後含數字/%/中文的標籤（Climbs: 0）要放行，
-    // 否則這類半翻譯永遠等不到機翻備援
-    const chatPrefix = s.match(/^([A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]{0,19}):\s(.*)$/);
-    // 冒號前是葡文標籤詞（Dano:/Classe:/Raridade:）是標籤句不是聊天，放行
-    if (chatPrefix && !/^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/.test(chatPrefix[1]) &&
-      !PT_LABELS.has(chatPrefix[1].toLowerCase()) && !DICT[chatPrefix[1]] &&
-      !/[\d%·]/.test(chatPrefix[2]) && !/[\u4e00-\u9fff]/.test(chatPrefix[2])) return false;
-    // 玩家名牌樣式不機翻（所有玩家名字一律不翻譯）：排行榜 1. Name、[Name]、
-    // Name · 職業、Name Lv. 99、Name (公會)、雙詞名聊天前綴 Name Surname: ...
-    const NAME = '[A-Za-zÀ-ÿ~][A-Za-zÀ-ÿ0-9_£$.-]*(?: [A-ZÀ-Þ][A-Za-zÀ-ÿ0-9_£$.-]*){0,4}';
-    // 但含葡文常用詞的 Title Case 雙/三詞（Primeira Canção、Mapa Comum）、
-    // 全大寫葡文標題（NOVO/FECHAR）、單詞葡文標籤（Voltar）是 UI 不是名牌，放行
-    if (new RegExp('^(?:#?\\d+[.)]?\\s*|[\\[(]\\s*)?' + NAME + '\\s*(?:[\\])]|·\\s*\\S+(?: \\S+)?|Lv\\.?\\s*\\d+|\\(.+\\))?$').test(s.trim())
-      && !hasPtWord(s)
-      && !/[.!?。！？]/.test(s.replace(/Lv\./g, '').replace(/^\s*#?\d+[.)]/, ''))) return false;
-    // 雙詞名聊天（Name Surname: ...）；單詞冒號標籤已由上面 chatPrefix 判定，
-    // 這裡不可再用 NAME（會誤殺 I:/Climbs: 這類標籤句）
-    if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+:\s/.test(s) && !/[\d%]/.test(s)
-      && !hasPtWord(s.split(':')[0])) return false;
-    if (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && /[0-9_]/.test(s)) return false; // 玩家名字樣式
-    // 中英混雜判定：數外文詞（排除遊戲慣用縮寫/專名），
-    // 4 個以上外文詞就機翻整句（半翻譯長說明，如魔法之戰）；
-    // 只剩 1 個外文詞多半是專有名詞，不機翻，避免整句被機翻改掉；
-    // 2-3 個時看外文字母是否多於中文字數，多才機翻。
-    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'Zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'Beta', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Insert', 'PageUp', 'PageDown', 'Shift', 'Tab', 'Alt', 'Esc', 'Space', 'Lumi', 'TopIdle', 'ms', 'MB', 'Hz', 'USB', 'Chrome', 'iOS', 'Android']);
-    const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
-    if (!foreign.length) return false;
-    // 殘留外文全是玩家 ID 樣式（1. POIL、[POIL]、POIL Lv. 99、查看 POIL…）不機翻，
-    // 名字原樣保留；句中另有一般外文時可機翻，但送出前會遮罩 ID（見 maskIdTokens）
-    if (foreign.every((w) => isIdLikeToken(w))) return false;
-    if (!/[\u4e00-\u9fff]/.test(s)) {
-      // 玩家 ID/名字不機翻：單一英文詞（POIL、windyu）、雙詞人名樣式（Azhi Dahaki）；
-      // 單詞葡文常用詞（Voltar/Fechar/NOVO）與含葡文詞的雙詞標題放行機翻
-      if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(s.trim()) && !hasPtWord(s)) return false;
-      if (/^[A-ZÀ-Þ][a-zà-ÿ]+ [A-ZÀ-Þ][a-zà-ÿ]+$/.test(s.trim()) && !hasPtWord(s)) return false;
-      return true;
-    }
-    // 中英混雜但殘留外文全是 ID 樣式（全大寫/含數字底線）時不機翻，
-    // 避免把玩家 ID 送去機翻改掉（如「查看 POIL 的個人檔案」）；
-    // 全大寫葡文常用詞（NOVO/FECHAR）不算 ID
-    if (foreign.every((w) => (/^[A-ZÀ-Þ]{2,}$/.test(w) && !PT_COMMON.has(w.toLowerCase()))
-      || /[0-9_]/.test(w))) return false;
-    // 個人檔案/歡迎句型已由 PATTERNS 先命中；其餘混雜句交機翻，名字靠遮罩保護
-    // 中英混雜：只要殘留 1 個外文詞（≥3 字母）就機翻整句當備援，
-    // 避免 Enemy 傷害、Number of 活動 這類半翻譯留在畫面上；
-    // 2 字母功能詞（to/of/in/on/at/by/from/with/and/or/the/is）也算殘留，
-    // 如樓層 6 TO 10
-    const FUNC = new Set(['to', 'of', 'in', 'on', 'at', 'by', 'from', 'with', 'and', 'or', 'the', 'is', 'are', 'de', 'do', 'da', 'em', 'no', 'na', 'a', 'o', 'e',
-      'ao', 'aos', 'os', 'as', 'um', 'uma', 'se', 'ou', 'já', 'só', 'dos', 'das', 'nos', 'nas', 'com', 'sem', 'por', 'pelo', 'pela', 'para', 'que']);
-    return foreign.some((w) => w.length >= 3 || FUNC.has(w.toLowerCase()));
+  // 聊天訊息是否值得送機翻：只判內容本身，是否為聊天由 chatScan 的
+  // DOM 結構辨識把關（辨識不到寧可不翻，不誤送非聊天文字）。
+  function chatMtEligible(s) {
+    if (typeof s !== 'string') return false;
+    const t = s.trim();
+    if (t.length < 2 || t.length > 300) return false;
+    if (!/[A-Za-zÀ-ÿ]{2,}/.test(t)) return false; // 沒有外文不用翻
+    if (/^\//.test(t)) return false; // 指令不翻
+    if (/https?:\/\/|www\./.test(t)) return false; // 含網址不送
+    if (/^[\d\s.,:%+\-/()×x]+$/i.test(t)) return false; // 純數值
+    // 已以中文為主就不翻（玩家打中文）
+    const zh = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+    const foreignLetters = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+    if (zh > 0 && foreignLetters <= zh) return false;
+    // 整條只有玩家 ID/名字樣式不翻
+    const words = t.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_]*/g) || [];
+    if (words.length && words.every((w) => isIdLikeToken(w))) return false;
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(t) && !hasPtWord(t)) return false; // 單詞非葡文多半是名字
+    return true;
   }
 
-  // 字串是否仍殘留值得機翻的外文（子字串替換後檢查用）
-  function hasForeignResidue(s) {
-    return mtEligible(s);
-  }
-
-  // 句型/範本命中後的殘留檢查（round72 根源修）：框架翻好但捕捉值/零件
-  // 仍是葡文時，不再當已翻——收集未翻譯並送機翻（原文與半翻譯版都送，
-  // 先回來的先用）；回傳值仍是半翻譯版，機翻回來後重掃升級。
-  // mtEnqueue 定義在後方（函式宣告提升，呼叫時已初始化）。
+  // 句型/範本命中後的葡文殘留檢查：只收集進未翻譯清單等正式補譯，
+  // 不再送機翻（機翻僅限聊天內容，round85）。
   function checkPatternResidue(orig, out) {
     if (!out || out === orig || !hasStrongPtResidue(out)) return false;
     collectMissing(orig);
-    if (mtCache[orig] && mtCacheUsable(orig, mtCache[orig])) return true;
-    mtEnqueue(orig);
-    const outTrim = out.trim();
-    if (outTrim !== orig) mtEnqueue(outTrim);
     return true;
   }
 
@@ -1811,32 +1797,36 @@
     }, 1000);
   }
 
-  function mtEnqueue(s) {
-    if (!mtEligible(s)) return;
+  // 只有聊天模組能排入機翻；開關沒開直接擋下，零請求。
+  function mtEnqueueChat(s) {
+    if (!chatMtEnabled) return;
+    if (!chatMtEligible(s)) return;
     if (mtCache[s] || mtPending.has(s)) return;
+    if (mtQueue.length >= MT_QUEUE_MAX) return; // 聊天量大也限流，超額直接放棄不積壓
     if (mtSessionCount >= MT_SESSION_MAX) return;
     if (mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
-    const { masked, tokens } = maskIdTokens(s); // 玩家名字遮罩後才送機翻
+    const { masked, tokens } = maskIdTokens(s); // 玩家名字/ID 遮罩後才送機翻
     mtPending.add(s);
     mtEnqueueCount++;
     mtQueue.push({ orig: s, send: masked, tokens });
     clearTimeout(mtTimer);
-    mtTimer = setTimeout(mtFlush, 80); // round71 即時補翻：短去抖就送，不等 600ms（同批仍合併）
+    mtTimer = setTimeout(mtFlush, 600); // 節流合併，不搶載入/遊玩頻寬
   }
 
   function mtFlush() {
+    if (!chatMtEnabled) { // 關閉狀態清掉待送佇列，絕不送出
+      mtQueue.forEach((item) => mtPending.delete(item.orig));
+      mtQueue.length = 0;
+      return;
+    }
     if (!mtQueue.length) return;
-    mtQueue.sort((a, b) => a.orig.length - b.orig.length); // 短標籤優先，畫面先補齊
-    const batch = mtQueue.splice(0, 20);
+    const batch = mtQueue.splice(0, 10);
     mtSessionCount += batch.length;
     mtDailyAdd(batch.length);
     const id = ++mtReqId;
     mtRequests.set(id, batch);
-    setTimeout(() => { // 載入器沒回應就放棄這批；清快取讓下次補掃能再排入（上限內）
-      if (mtRequests.delete(id)) {
-        batch.forEach((item) => mtPending.delete(item.orig));
-        TRANSLATE_CACHE.clear();
-      }
+    setTimeout(() => { // 載入器沒回應就放棄這批，不重試、不阻塞
+      if (mtRequests.delete(id)) batch.forEach((item) => mtPending.delete(item.orig));
     }, 20000);
     try {
       document.dispatchEvent(new CustomEvent('ragna-zhtw-mt-request', {
@@ -1848,7 +1838,7 @@
     }
     if (mtQueue.length) {
       clearTimeout(mtTimer);
-      mtTimer = setTimeout(mtFlush, 250);
+      mtTimer = setTimeout(mtFlush, 1200);
     }
   }
 
@@ -1863,43 +1853,112 @@
       mtPending.delete(item.orig);
       const raw = payload.results && payload.results[i];
       const r = (typeof raw === 'string' && raw) ? unmaskIdTokens(raw, item.tokens) : null;
-      if (r && r !== item.orig && /[\u4e00-\u9fff]/.test(r) && mtCacheUsable(item.orig, r)) {
+      // 缺字/遮罩遺失/殘留大量外文整條拒收，維持原文，不重試灌爆上限
+      if (r && mtResultOk(item.orig, r)) {
         mtCache[item.orig] = r;
         changed = true;
-      } else if (!item.retried) {
-        // 機翻失敗/回傳原文就 1.5 秒後自動重試一次（上限內），不讓使用者一直看原文
-        setTimeout(() => {
-          if (mtCache[item.orig] || mtPending.has(item.orig)) return;
-          if (mtSessionCount >= MT_SESSION_MAX || mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
-          const it = { ...item, retried: true };
-          mtPending.add(item.orig); mtEnqueueCount++; mtQueue.push(it);
-          clearTimeout(mtTimer); mtTimer = setTimeout(mtFlush, 80);
-        }, 1500);
-      } else {
-        // 重試後仍失敗：清翻譯快取，下次補掃/點擊可重新排入機翻（上限內），
-        // 不再整場定版葡文；不自動重掃，避免失敗迴圈灌爆上限
-        TRANSLATE_CACHE.clear();
       }
     });
-    if (!changed) return;
+    if (!changed || !chatMtEnabled) return;
     mtSaveCache();
-    TRANSLATE_CACHE.clear(); // 全清，確保半翻譯快取被機翻結果取代
-    // round71：機翻一回來立刻重掃補上，不再等 300ms（點第二次才正確的主因之一）
-    clearTimeout(mtDomTimer);
-    if (document.body) translateNode(document.body);
+    chatScan(); // 只重掃聊天區套用，不全頁重掃、不影響遊玩
   });
 
-  // 回傳機翻快取或排入佇列；null 表示目前沒有機翻可用（先顯示原文/半翻譯）
-  function mtFallback(trimmed) {
-    // 先驗證再套用快取：舊快取若把玩家名字翻掉，丟棄不用
-    if (mtCache[trimmed]) {
-      if (mtCacheUsable(trimmed, mtCache[trimmed])) return mtCache[trimmed];
-      delete mtCache[trimmed];
-      mtSaveCache();
-    }
-    if (mtEligible(trimmed)) mtEnqueue(trimmed);
-    return null;
+  // === 聊天室機翻（僅限玩家聊天內容，預設關閉）===
+  // 辨識依據（main JS 源頭，round83 快照）：
+  // - 聊天室 #chat-log 內每行 div.cl.cl-{local|global|venda}；
+  //   玩家訊息 html = <b>名字</b>: 內容（自己是 <b class="me">，
+  //   ADM 是 <b class="adm">）；系統公告帶 cl-gdrop/cl-gevent/
+  //   cl-gpromo/cl-gpvp/cl-adm 類別或 <i> 系統字，維持字典/句型翻譯。
+  // - 公會聊天 .g-wlist .g-msg（自己 .me）= <b>名字</b><span>內容</span><small>時間</small>。
+  // 結構對不上就寧可不翻，絕不誤送非聊天文字。
+  const CHAT_SYSTEM_CLS = ['cl-adm', 'cl-gdrop', 'cl-gevent', 'cl-gpromo', 'cl-gpvp'];
+  function chatPlayerLine(el) {
+    if (!el || !el.classList) return null;
+    if (CHAT_SYSTEM_CLS.some((c) => el.classList.contains(c))) return null;
+    if (!['cl-local', 'cl-global', 'cl-venda'].some((c) => el.classList.contains(c))) return null;
+    const b = el.querySelector(':scope > b');
+    if (!b || b.classList.contains('adm') || b.classList.contains('me')) return null; // ADM/自己不翻
+    // 名字後必須緊跟「: 內容」直接文字節點，才認定玩家訊息
+    let node = b.nextSibling;
+    while (node && node.nodeType !== Node.TEXT_NODE) node = node.nextSibling;
+    if (!node || !/^:\s*\S/.test(node.nodeValue || '')) return null;
+    return { nameEl: b, textNode: node };
   }
+  function chatApplyToTextNode(node, prefixRe) {
+    const cur = node.nodeValue || '';
+    const m = cur.match(prefixRe);
+    const body = (m ? cur.slice(m[0].length) : cur).trim();
+    if (!body) return;
+    const cached = mtCache[body];
+    if (cached && mtResultOk(body, cached)) {
+      const next = (m ? m[0] : '') + cached;
+      if (next !== cur) node.nodeValue = next;
+      return;
+    }
+    if (cached) delete mtCache[body]; // 不合格快取清掉，不套用
+    mtEnqueueChat(body);
+  }
+  let chatScanTimer = null;
+  function chatScan() {
+    if (!chatMtEnabled || !document.body) return; // 沒開啟完全不動作、零請求
+    clearTimeout(chatScanTimer);
+    chatScanTimer = setTimeout(() => {
+      if (!chatMtEnabled) return;
+      try {
+        document.querySelectorAll('#chat-log .cl').forEach((el) => {
+          const line = chatPlayerLine(el);
+          if (line) chatApplyToTextNode(line.textNode, /^:\s*/);
+        });
+        document.querySelectorAll('.g-wlist .g-msg:not(.me)').forEach((el) => {
+          const span = el.querySelector(':scope > span');
+          const b = el.querySelector(':scope > b');
+          if (!span || !b) return;
+          span.childNodes.forEach((n) => {
+            if (n.nodeType === Node.TEXT_NODE) chatApplyToTextNode(n, /^\s*/);
+          });
+        });
+      } catch (e) { /* 聊天辨識失敗就跳過，不影響遊戲 */ }
+    }, 150);
+  }
+  function setChatMtEnabled(on) {
+    chatMtEnabled = !!on;
+    try { localStorage.setItem(CHAT_MT_KEY, chatMtEnabled ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (chatMtEnabled) chatScan();
+    else { // 關閉立即清佇列，不再送出任何機翻
+      clearTimeout(mtTimer);
+      mtQueue.forEach((item) => mtPending.delete(item.orig));
+      mtQueue.length = 0;
+    }
+  }
+  // 聊天玩家訊息/名字節點保護：通用字典/子字串管線不碰玩家聊天內容與
+  // 名字（公告行不在此列，照常字典翻譯）；自己打的字同樣不碰。
+  function isChatProtectedTextNode(node) {
+    const p = node.parentNode;
+    if (!p || p.nodeType !== Node.ELEMENT_NODE) return false;
+    if (p.closest && p.closest('.cl-q')) return true; // 引用回覆原文不動
+    const line = p.closest && p.closest('#chat-log .cl');
+    if (line) {
+      if (CHAT_SYSTEM_CLS.some((c) => line.classList.contains(c))) return false; // 系統公告照翻
+      const b = line.querySelector(':scope > b');
+      if (!b) return false;
+      if (p === b) return true; // 玩家名字永遠不動
+      if (p === line) return true; // 訊息本體只走聊天機翻（開啟時）
+      return false; // 訊息內道具連結等巢狀元素照常字典翻譯
+    }
+    const g = p.closest && p.closest('.g-wlist .g-msg');
+    if (g) return true; // 公會聊天名字/內容/時間都不進通用管線
+    return false;
+  }
+  window.__zhTwChatMt = {
+    enabled: () => chatMtEnabled,
+    setEnabled: setChatMtEnabled,
+    scan: chatScan,
+    eligible: chatMtEligible,
+    resultOk: mtResultOk,
+    queueLength: () => mtQueue.length,
+    sessionCount: () => mtSessionCount,
+  };
 
   // 數字正規化範本比對（通用解法）：含動態數字（等級/數量/百分比/時間/千分位）
   // 的長說明，整句 key 會因數字不同對不到。查字典前把數字抽換成 {0}{1}…
@@ -1965,13 +2024,8 @@
     if (typeof text !== 'string' || !text) return text;
     const cached = TRANSLATE_CACHE.get(text);
     if (cached !== undefined) return cached;
-    const enqueuedBefore = mtEnqueueCount;
     const result = translateUncached(text);
-    // 待機翻結果不快取：補掃可重查 mtCache/重新排入，不被半翻譯定版。
-    // 本次有新排入、或原文/半翻譯版仍在 pending，都不寫入快取。
-    const pendingMt = mtEnqueueCount !== enqueuedBefore
-      || mtPending.has(text.trim()) || mtPending.has(result.trim());
-    if (!pendingMt && TRANSLATE_CACHE.size < 30000) TRANSLATE_CACHE.set(text, result);
+    if (TRANSLATE_CACHE.size < 30000) TRANSLATE_CACHE.set(text, result);
     return result;
   }
 
@@ -1982,13 +2036,10 @@
     // 範本譯文填入數字後的形態（畫面實際顯示）同理：數字正規化後若正是
     // 某條譯文範本，代表已翻好，不再二次改寫殘留的 EXP/Safari 等詞。
     if (/\d/.test(trimmed) && ALREADY_TRANSLATED.has(normalizeNumbers(trimmed).template)) return text;
-    // 句型/範本命中後做葡文殘留檢查：有殘留就收集+送機翻（機翻快取已有
-    // 更好譯文就直接用），不再把半翻譯當已翻回傳定版
+    // 句型/範本命中後做葡文殘留檢查：有殘留只收集進未翻譯清單等正式
+    // 補譯，不送機翻（機翻僅限聊天內容，round85）
     const finishPattern = (done) => {
-      if (checkPatternResidue(trimmed, done)
-        && mtCache[trimmed] && mtCacheUsable(trimmed, mtCache[trimmed])) {
-        return text.replace(trimmed, () => mtCache[trimmed]);
-      }
+      checkPatternResidue(trimmed, done);
       return text.replace(trimmed, () => done);
     };
     // join 組裝（· 分隔）先逐段翻：段段都乾淨就用分段結果，避免命名範本
@@ -2037,9 +2088,6 @@
     if (isNonText(trimmed)) return text;
     // 玩家名字樣式短語：不子字串、不機翻、不收集，原樣保留（round81）
     if (isPlayerNamePhrase(trimmed)) return text;
-    if (mtCache[trimmed] && mtCacheUsable(trimmed, mtCache[trimmed])) {
-      return text.replace(trimmed, () => mtCache[trimmed]);
-    }
     // 子字串替換前先保護玩家 ID 樣式詞，避免名字裡的詞被換掉
     const idTokens = idLikeTokens(text);
     let protectedText = text;
@@ -2066,24 +2114,11 @@
     out = out.replace(/\uE000(\d+)\uE001/g, (m, i) => placeholders[Number(i)]);
     out = out.replace(/\uE100(\d+)\uE101/g, (m, i) => idTokens[Number(i)]);
     if (out !== text) {
-      if (/[A-Za-zÀ-ÿ]{2,}/.test(out)) {
-        collectMissing(trimmed);
-        // 半翻譯殘留大量外文（≥4 詞或外文字母多於中文）：機翻原文整句當備援
-        if (hasForeignResidue(out)) {
-          const mt = mtFallback(trimmed);
-          if (mt) return text.replace(trimmed, () => mt);
-          const residueKey = out.trim();
-          if (mtCache[residueKey] && mtCacheUsable(residueKey, mtCache[residueKey])) {
-            return text.replace(trimmed, () => mtCache[residueKey]);
-          }
-          mtEnqueue(residueKey); // 原文與半翻譯版都送機翻，先回來的先用
-        }
-      }
+      // 半翻譯殘留外文只收集進未翻譯清單，不送機翻（round85）
+      if (/[A-Za-zÀ-ÿ]{2,}/.test(out)) collectMissing(trimmed);
       return out;
     }
     collectMissing(trimmed);
-    const mt = mtFallback(trimmed);
-    if (mt) return text.replace(trimmed, () => mt);
     return text;
   }
 
@@ -2260,9 +2295,8 @@
   function isOwnEcho(current, lastWritten) {
     return lastWritten !== undefined && current.trim() === lastWritten.trim();
   }
-  function isMtUpgrade(current, t) {
-    const cached = mtCache[current.trim()];
-    return !!cached && t.trim() === cached;
+  function isMtUpgrade() {
+    return false; // 機翻僅限聊天且由 chatScan 直接套用，通用管線不再升級
   }
   // 玩家名字節點結構保護（round81）：角色選擇卡/個人檔案是
   // 「名字」+「職業 · Base N · Job N」結構，名字節點獨立存在，
@@ -2288,6 +2322,7 @@
       const p = node.parentNode;
       if (p && p.closest && p.closest('[data-zh-tw-ui]')) return;
       if (isPlayerNameNode(node)) return; // 玩家名字永遠不動
+      if (isChatProtectedTextNode(node)) return; // 玩家聊天內容/名字不進通用管線
       const cur = node.nodeValue;
       const t = translate(cur);
       if (t === cur) return;
@@ -2513,6 +2548,23 @@
   // 依目前座標推進脫困階段，回傳要按的方向陣列；完成回傳 null。
   function amDetourDirs(pos, detour, flip) {
     if (!detour) return null;
+    if (detour.corner) {
+      const fx0 = flip && flip.x; const fy0 = !flip || flip.y !== false;
+      const moved0 = (dir) => { const d = AM_DIRS[dir];
+        return (pos.x - detour.from.x) * (fx0 ? -d.dx : d.dx)
+             + (pos.y - detour.from.y) * (fy0 ? -d.dy : d.dy); };
+      if (detour.phase === 'escape') {
+        const total = detour.escapeDirs.reduce((n, d) => n + Math.max(0, moved0(d)), 0);
+        if (detour.escapeDirs.every((d) => moved0(d) >= detour.steps) || total >= detour.steps * 2) {
+          detour.phase = 'slide'; detour.from = { x: pos.x, y: pos.y };
+        } else return detour.escapeDirs.slice(); // 斜退離開角落，不頂牆
+      }
+      if (detour.phase === 'slide') {
+        if (moved0(detour.slideDir) >= detour.slideSteps) return null;
+        return [detour.slideDir]; // 沿牆滑行繞過牆端
+      }
+      return null;
+    }
     const fx = flip && flip.x; const fy = !flip || flip.y !== false;
     const moved = (dir) => { const d = AM_DIRS[dir];
       return (pos.x - detour.from.x) * (fx ? -d.dx : d.dx)
@@ -2532,6 +2584,17 @@
   // 沿同側再垂直繞 2 格再試（最多延伸 3 次）；垂直卡住回傳 null 換側/放棄。
   function amDetourStuck(detour, pos) {
     if (!detour) return null;
+    if (detour.corner) {
+      if (detour.phase === 'escape') { // 斜退也被擋：直接沿牆滑行
+        detour.phase = 'slide'; detour.from = { x: pos.x, y: pos.y }; return detour;
+      }
+      if (detour.phase === 'slide' && !detour.slideSwapped) { // 滑行撞牆：換另一面牆
+        detour.slideSwapped = true;
+        detour.slideDir = detour.escapeDirs.find((d) => d !== detour.slideDir) || detour.slideDir;
+        detour.from = { x: pos.x, y: pos.y }; return detour;
+      }
+      return null;
+    }
     if (detour.phase === 'back') {
       detour.phase = 'perp'; detour.from = { x: pos.x, y: pos.y }; return detour;
     }
@@ -2541,6 +2604,54 @@
       return detour;
     }
     return null;
+  }
+  // 直角牆角脫困（round85）：90 度角落兩面牆同時擋住斜向導航，
+  // 一般繞牆的垂直側正好撞上另一面牆，會在角落反覆頂牆。
+  // 牆角專用：先沿兩面牆的反方向斜退離開角落，再沿一面牆滑行繞過牆端，
+  // 最後才回一般導航；第二次嘗試換另一面牆滑行。
+  function amMakeCornerDetour(pos, target, blockedDirs, attempt) {
+    const blocked = [...new Set((blockedDirs || []).filter((d) => AM_DIRS[d]))];
+    if (blocked.length < 2) return null;
+    const escapeDirs = blocked.map((d) => AM_OPP[d]);
+    // 滑行方向：沿其中一面牆走（與該牆平行），優先選目標投影較小的軸，
+    // 代表牆端較近；attempt>0 換另一面牆。
+    let slideDir = escapeDirs[0];
+    if (target) {
+      const diffOf = (d) => Math.abs(AM_DIRS[d].dx ? target.x - pos.x : target.y - pos.y);
+      slideDir = escapeDirs.slice().sort((a, b) => diffOf(a) - diffOf(b))[0];
+    }
+    if (attempt > 0) slideDir = escapeDirs.find((d) => d !== slideDir) || slideDir;
+    return { corner: true, phase: 'escape', escapeDirs, slideDir,
+      steps: 2, slideSteps: 3 + (attempt > 0 ? 2 : 0),
+      from: { x: pos.x, y: pos.y }, target: target ? { ...target } : null,
+      attempt: attempt || 0, blockedDirs: blocked, stuckDir: blocked[0] };
+  }
+  // 是否為牆角卡住：近期在同一位置附近、垂直兩方向都卡過。
+  function amIsCornerStuck(history, pos, dir, now) {
+    return (history || []).some((h) => now - h.at <= 12000 &&
+      Math.abs(h.x - pos.x) + Math.abs(h.y - pos.y) <= 2 &&
+      AM_PERP[dir] && AM_PERP[dir].indexOf(h.dir) >= 0);
+  }
+  // 單軸抖動：座標在 1-2 格之間來回跳（沿牆滑不過去/被推回），
+  // 位置一直「有變」所以一般卡住偵測永遠不觸發，要另外判定。
+  function amJitterStuck(cells, now) {
+    const recent = (cells || []).filter((c) => now - c.at <= 3000);
+    if (recent.length < 5) return false;
+    const uniq = new Set(recent.map((c) => c.key));
+    if (uniq.size > 2) return false;
+    let alternations = 0;
+    for (let i = 1; i < recent.length; i++) {
+      if (recent[i].key !== recent[i - 1].key) alternations++;
+    }
+    return alternations >= 3;
+  }
+  // 撞牆反應門檻（round85）：依實際座標更新間隔自適應——走得快就早反應，
+  // 走得慢不誤判。舊版固定 700ms 才脫困，撞牆後要頂牆近一秒。
+  function amStuckThresholdMs(intervals) {
+    const xs = (intervals || []).filter((x) => x > 30 && x < 2000).slice(-8).sort((a, b) => a - b);
+    if (xs.length < 3) return 500;
+    const median = xs[Math.floor(xs.length / 2)];
+    return Math.max(300, Math.min(650, Math.round(median * 1.8)));
   }
   const AM_DIR_LABEL = { up: '上', down: '下', left: '左', right: '右' };
   // 掉落物品倒三角形勾選維持藍、黃、灰三色（使用者命名）。近照取樣：
@@ -2992,6 +3103,7 @@
     avoidRed: true, redTarget: null, redScanAt: 0,
     detour: null, obstacles: {}, pickupAttempts: {},
     townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
+    stuckHistory: [], posHistory: [], cornerAttempt: 0, coordIntervals: [], lastCoordChangeAt: 0,
   };
   try {
     const saved = JSON.parse(localStorage.getItem('zhTwAutoMove') || '{}');
@@ -3079,14 +3191,27 @@
   }
   // 多目標送鍵：遊戲可能監聽 window / document / body / canvas 任一處，
   // 只派到單一目標（例如勾選後焦點所在的 checkbox）會被漏接而停在原地。
+  let amKeyTargetsCache = null;
+  let amKeyTargetsAt = 0;
   function amKeyTargets() {
+    const now = Date.now();
+    // 快取 1 秒：重送 keydown 每 80ms 都 querySelectorAll 全頁是無謂掃描；
+    // body/canvas 換掉（isConnected=false）就立即重建，不漏接
+    if (amKeyTargetsCache && now - amKeyTargetsAt < 1000 &&
+        amKeyTargetsCache.every((t) => t === window || t === document || t.isConnected)) {
+      const ae0 = document.activeElement;
+      return ae0 && ae0 !== document.body && amKeyTargetsCache.indexOf(ae0) < 0
+        ? amKeyTargetsCache.concat(ae0) : amKeyTargetsCache;
+    }
     const targets = [window, document];
     if (document.body) targets.push(document.body);
     if (document.querySelectorAll) {
       document.querySelectorAll('canvas').forEach((c) => targets.push(c));
     }
+    amKeyTargetsCache = targets;
+    amKeyTargetsAt = now;
     const ae = document.activeElement;
-    if (ae && ae !== document.body && targets.indexOf(ae) < 0) targets.push(ae);
+    if (ae && ae !== document.body && targets.indexOf(ae) < 0) return targets.concat(ae);
     return targets;
   }
   function amKeyEvent(type, dir, repeat) {
@@ -3188,9 +3313,15 @@
       am.stuckMsg = '重新定中心';
     }
     if (!am.lastCoord || coord.x !== am.lastCoord.x || coord.y !== am.lastCoord.y) {
+      const nowC = Date.now();
+      if (am.lastCoordChangeAt) {
+        am.coordIntervals.push(nowC - am.lastCoordChangeAt);
+        if (am.coordIntervals.length > 8) am.coordIntervals.shift();
+      }
+      am.lastCoordChangeAt = nowC;
       am.lastCoord = coord;
-      am.lastMoveAt = Date.now();
-      am.lastPosChangeAt = Date.now();
+      am.lastMoveAt = nowC;
+      am.lastPosChangeAt = nowC;
       if (am.avoidDir && !am.detour) { am.avoidDir = null; am.stuckMsg = ''; }
     }
     return coord;
@@ -3292,18 +3423,26 @@
   }
   // 掃紅圈：人物在圈內/邊緣回傳逃離目標，不在圈內回傳 null，
   // canvas 讀不到/背景回傳 undefined（呼叫端維持原目標不亂清）。
+  // 同一幀擷取畫面只掃一次：紅圈/寶箱/撿物掃描間隔不同但常共用同一幀，
+  // 依擷取時間戳 memo，避免重複全幀像素掃描造成卡頓
+  let amScanMemo = { at: 0 };
+  function amMemoScan(img, key, fn) {
+    if (amScanMemo.at !== img.at) amScanMemo = { at: img.at };
+    if (!(key in amScanMemo)) amScanMemo[key] = fn();
+    return amScanMemo[key];
+  }
   function amScanRedZone() {
     if (!am.avoidRed || document.hidden) return undefined;
     const img = amCanvasImage();
     if (!img) return undefined;
-    const zones = amFindRedZones(img.data, img.width, img.height,
-      { step: 3, tilePx: img.tilePx });
+    const zones = amMemoScan(img, 'red', () => amFindRedZones(img.data, img.width, img.height,
+      { step: 3, tilePx: img.tilePx }));
     for (const zone of zones) {
       const escape = amRedZoneEscape(zone, am.pos, am.flip);
       if (escape) return escape; // 深入程度最高的圈先逃
     }
-    const greens = amFindGreenZones(img.data, img.width, img.height,
-      { step: 3, tilePx: img.tilePx });
+    const greens = amMemoScan(img, 'green', () => amFindGreenZones(img.data, img.width, img.height,
+      { step: 3, tilePx: img.tilePx }));
     for (const zone of greens) {
       const escape = amGreenZoneEscape(zone, am.pos, am.flip);
       if (escape) return escape; // 綠色長方形範圍同優先級閃躲
@@ -3316,8 +3455,8 @@
     if (!am.chest || document.hidden) return null;
     const img = amCanvasImage();
     if (!img) return null;
-    const found = amFindChests(img.data, img.width, img.height,
-      { step: 2, tilePx: img.tilePx });
+    const found = amMemoScan(img, 'chest', () => amFindChests(img.data, img.width, img.height,
+      { step: 2, tilePx: img.tilePx }));
     for (const cand of found) {
       const t = amChestTarget(cand, am.pos, am.flip);
       if (!t) continue;
@@ -3336,8 +3475,9 @@
     }
     const img = amCanvasImage();
     if (!img) { am.pickupCount = 0; return null; }
-    const found = amFindTriangles(img.data, img.width, img.height,
-      { step: 2, tilePx: img.tilePx, colors: am.pickupColors });
+    const colorKey = 'tri:' + AM_PICKUP_COLORS.map(({ key }) => am.pickupColors[key] ? 1 : 0).join('');
+    const found = amMemoScan(img, colorKey, () => amFindTriangles(img.data, img.width, img.height,
+      { step: 2, tilePx: img.tilePx, colors: am.pickupColors }));
     am.pickupCount = found.length; // 狀態列顯示偵測到幾個三角形，方便判讀
     for (const cand of amPickupSort(found)) {
       const t = amPickupTarget(cand, am.pos, am.range, am.flip);
@@ -3367,7 +3507,7 @@
       txt += am.canvasOk === false ? ' · 畫面讀不到' : ' · 三角形' + am.pickupCount;
     }
     if (am.stuckMsg) txt += ' · ' + am.stuckMsg;
-    am.ui.status.textContent = txt;
+    if (am.ui.status.textContent !== txt) am.ui.status.textContent = txt; // 只在變化時寫 DOM
   }
   function amStep() {
     am.timer = null;
@@ -3523,14 +3663,14 @@
       am.lastPosChangeAt = Date.now();
     }
     amStatus();
-    am.timer = amSchedule(amStep, 150); // 座標輪詢節奏，不再以每格毫秒當步長
+    am.timer = amSchedule(amStep, 120); // 座標輪詢節奏，方向修正更即時、移動更平滑
   }
-  // 卡住看門狗：每 200ms 檢查位置，座標 0.7 秒沒變就脫困繞牆，
+  // 卡住看門狗：每 80ms 檢查位置，座標停止前進達自適應門檻（300-650ms）就脫困，
   // 不等步進計時（步進可能被節流或卡在同方向路段）。
   function amWatchdog() {
     am.watchdog = null;
     if (!am.enabled) return;
-    am.watchdog = amSchedule(amWatchdog, 200);
+    am.watchdog = amSchedule(amWatchdog, 80); // 加密檢查，撞牆即時反應
     if (am.paused || am.userKeys.size > 0 || amInputFocused() || !am.lastDir) {
       am.lastPosChangeAt = Date.now();
       return;
@@ -3541,13 +3681,21 @@
     }
     amSyncCoord();
     const key = am.coord ? 'c' + am.coord.x + ',' + am.coord.y : 'v' + am.pos.x + ',' + am.pos.y;
+    const nowMs = Date.now();
     if (key !== am.lastPosKey) {
       am.lastPosKey = key;
-      am.lastPosChangeAt = Date.now();
+      am.lastPosChangeAt = nowMs;
+      am.posHistory.push({ key, at: nowMs });
+      am.posHistory = am.posHistory.filter((c) => nowMs - c.at <= 4000);
       if (am.avoidDir && !am.detour) { am.avoidDir = null; am.stuckMsg = ''; }
-      return;
+      // 單軸抖動（牆角沿牆滑不過去來回跳）：位置有變但沒進展，
+      // 不等 700ms 不動，直接進脫困判定
+      if (!amJitterStuck(am.posHistory, nowMs)) return;
+      am.posHistory = [];
+      am.jitterStuckFlag = true;
     }
-    if (Date.now() - am.lastPosChangeAt >= 700) {
+    if (Date.now() - am.lastPosChangeAt >= amStuckThresholdMs(am.coordIntervals) || am.jitterStuckFlag) {
+      am.jitterStuckFlag = false;
       // 卡牆脫困：記錄前方障礙格，退後→垂直繞行→再朝目標，不直接放棄
       const stuckDir = am.lastDir;
       const d = AM_DIRS[stuckDir];
@@ -3556,6 +3704,31 @@
       am.obstacles[ox + ',' + oy] = Date.now() + 60000;
       am.lastPosChangeAt = Date.now();
       am.lastMoveAt = Date.now();
+      // 牆角判定：斜向兩鍵同時被擋、或近期垂直兩方向都卡過、或繞牆
+      // 垂直側又撞牆（另一面牆）→ 直角牆角專用脫困，不反覆頂牆
+      const navBlocked = (am.navDirs || []).filter((d) => AM_DIRS[d]);
+      const cornerBlocked = navBlocked.length >= 2 ? navBlocked
+        : amIsCornerStuck(am.stuckHistory, am.pos, stuckDir, Date.now())
+          ? [stuckDir, (am.stuckHistory.find((h) => AM_PERP[stuckDir].indexOf(h.dir) >= 0) || {}).dir].filter(Boolean)
+          : (am.detour && !am.detour.corner && am.detour.phase === 'perp')
+            ? [am.detour.stuckDir, am.detour.perpDir] : null;
+      am.stuckHistory.push({ x: am.pos.x, y: am.pos.y, dir: stuckDir, at: Date.now() });
+      am.stuckHistory = am.stuckHistory.filter((h) => Date.now() - h.at <= 15000);
+      if (cornerBlocked && cornerBlocked.length >= 2 &&
+          !(am.detour && am.detour.corner && am.detour.attempt >= 1)) {
+        const attempt = am.detour && am.detour.corner ? 1 : 0;
+        const cd = amMakeCornerDetour(am.pos, am.target, cornerBlocked, attempt);
+        if (cd) {
+          am.detour = cd;
+          am.avoidDir = stuckDir;
+          am.stuckMsg = '牆角脫困';
+          if (am.timer) { amCancel(am.timer); am.timer = null; }
+          amRelease();
+          amStatus();
+          amStep();
+          return;
+        }
+      }
       if (am.detour) {
         // 脫困途中又卡住：往前卡住沿同側再繞更遠，垂直卡住才換側/結束
         if (amDetourStuck(am.detour, am.pos)) {
@@ -3566,6 +3739,11 @@
           am.pickupAttempts[k] = 2;
         } else {
           am.detour = null;
+          // 一般遊走脫困失敗：換新目標並避開卡住方向，不再朝同一牆角頂
+          if (!am.pickupTarget && !am.chestTarget && !am.redTarget && am.targetPlanner) {
+            am.target = am.targetPlanner.nextTarget(am.pos, stuckDir, am.target);
+            am.avoidDir = stuckDir;
+          }
           // 遠離紅圈中卡牆：不清逃離目標，下次掃描會重算方向繼續逃
           if ((am.pickupTarget || am.chestTarget) && !am.redTarget) { // 繞行 2 次仍到不了才黑名單
             const loot = am.chestTarget || am.pickupTarget;
@@ -3605,10 +3783,52 @@
     }
   }
   // 掃頁面文字找左上角主城標題候選（精確「普隆德拉/Prontera」或主城 UI 佐證字）
+  // 主城標題元素快取：全頁 TreeWalker + getComputedStyle 每 400ms 太貴，
+  // 快取候選元素後只重驗快取；元素失效或每 5 秒才全頁重掃。
+  let amTownEls = null;
+  let amTownScanFullAt = 0;
+  function amTownCandidateOf(parent, text) {
+    if (!parent || !parent.getBoundingClientRect) return null;
+    const tag = (parent.tagName || '').toUpperCase();
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') return null;
+    if (parent.closest && parent.closest('[data-zh-tw-ui]')) return null;
+    const rect = parent.getBoundingClientRect();
+    let visible = rect.width > 0 && rect.height > 0;
+    let fontSize = 0;
+    try {
+      const style = window.getComputedStyle(parent);
+      if (style.display === 'none' || style.visibility === 'hidden' ||
+          parseFloat(style.opacity) === 0) visible = false;
+      fontSize = parseFloat(style.fontSize) || 0;
+    } catch (e) { /* ignore */ }
+    return { text, left: rect.left, top: rect.top,
+      width: rect.width, height: rect.height, fontSize, visible };
+  }
   function amDetectTown() {
-    if (!document.body || !document.createTreeWalker) return false;
+    if (!document.body) return false;
+    const now = Date.now();
+    const viewport = { width: window.innerWidth || 0, height: window.innerHeight || 0 };
+    if (amTownEls && now - amTownScanFullAt < 5000) {
+      const candidates = [];
+      let alive = false;
+      for (const el of amTownEls) {
+        if (!el.isConnected) continue;
+        alive = true;
+        const text = (el.textContent || '').trim();
+        if (!text || text.length > 50) continue;
+        if (!(text === '普隆德拉' || text === 'Prontera' ||
+              AM_TOWN_MARKERS.some((m) => text.indexOf(m) >= 0))) continue;
+        const c = amTownCandidateOf(el, text);
+        if (c) candidates.push(c);
+      }
+      if (alive) return amIsTownCandidate(candidates, viewport);
+      amTownEls = null; // 快取全失效，落到全頁重掃
+    }
+    if (!document.createTreeWalker) return false;
+    amTownScanFullAt = now;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const candidates = [];
+    const els = [];
     let node;
     while ((node = walker.nextNode())) {
       const text = (node.nodeValue || '').trim();
@@ -3617,24 +3837,13 @@
       const isMarker = !isTitle && AM_TOWN_MARKERS.some((m) => text.indexOf(m) >= 0);
       if (!isTitle && !isMarker) continue;
       const parent = node.parentElement;
-      if (!parent || !parent.getBoundingClientRect) continue;
-      const tag = (parent.tagName || '').toUpperCase();
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') continue;
-      if (parent.closest && parent.closest('[data-zh-tw-ui]')) continue;
-      const rect = parent.getBoundingClientRect();
-      let visible = rect.width > 0 && rect.height > 0;
-      let fontSize = 0;
-      try {
-        const style = window.getComputedStyle(parent);
-        if (style.display === 'none' || style.visibility === 'hidden' ||
-            parseFloat(style.opacity) === 0) visible = false;
-        fontSize = parseFloat(style.fontSize) || 0;
-      } catch (e) { /* ignore */ }
-      candidates.push({ text, left: rect.left, top: rect.top,
-        width: rect.width, height: rect.height, fontSize, visible });
+      const c = amTownCandidateOf(parent, text);
+      if (!c) continue;
+      candidates.push(c);
+      if (parent && els.indexOf(parent) < 0) els.push(parent);
     }
-    return amIsTownCandidate(candidates,
-      { width: window.innerWidth || 0, height: window.innerHeight || 0 });
+    amTownEls = els;
+    return amIsTownCandidate(candidates, viewport);
   }
   // 回主城自動關閉：取消自動移動與自動撿物品勾選、放開按鍵、狀態列顯示原因
   function amCloseTown() {
@@ -3857,11 +4066,19 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
+    const rowChatMt = document.createElement('label');
+    const chatMtChk = document.createElement('input');
+    chatMtChk.type = 'checkbox'; chatMtChk.checked = chatMtEnabled; // 預設不勾
+    chatMtChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowChatMt.appendChild(chatMtChk);
+    rowChatMt.appendChild(document.createTextNode(' 聊天室機翻（Google，僅聊天內容）'));
+    panel.appendChild(rowChatMt);
+    panel.appendChild(document.createElement('br'));
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk, chatMtChk };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -3913,6 +4130,9 @@
       if (!am.avoidRed && am.enabled && am.target && am.target.redZone) am.target = null;
       amStatus();
     });
+    chatMtChk.addEventListener('change', () => {
+      setChatMtEnabled(chatMtChk.checked); // 記住選擇；關閉立即停送
+    });
     Object.entries(colorChks).forEach(([key, c]) => c.addEventListener('change', () => {
       am.pickupColors[key] = c.checked;
       amSave();
@@ -3926,6 +4146,8 @@
     start: amStart, stop: () => amStop(), planner: amPlanner, parseCoord: amParseCoord,
     targetPlanner: amTargetPlanner, navDirs: amNavDirs,
     makeDetour: amMakeDetour, detourDirs: amDetourDirs, detourStuck: amDetourStuck,
+    makeCornerDetour: amMakeCornerDetour, isCornerStuck: amIsCornerStuck, jitterStuck: amJitterStuck,
+    stuckThresholdMs: amStuckThresholdMs,
     classifyTriangleColor: amClassifyTriangleColor, findTriangles: amFindTriangles,
     pickupTargetFrom: amPickupTarget, isTownCandidate: amIsTownCandidate, townNext: amTownNext,
     redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
@@ -3975,6 +4197,7 @@
         if (m.type === 'attributes') translateNode(m.target); // placeholder 等標籤屬性後到也要翻
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
+      chatScan(); // 沒開啟聊天機翻時立即返回、零請求
     }).observe(document.body, {
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
