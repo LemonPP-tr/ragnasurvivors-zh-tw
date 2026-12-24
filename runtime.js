@@ -4131,15 +4131,30 @@
       i.en.toLowerCase().includes(t) || String(i.id).startsWith(t)
     ).slice(0, 8);
   }
-  function brCurrentMap() {
-    // HUD 左上關卡標題 / 遠征畫面地圖名：找畫面上出現的已知地圖名
-    const els = document.querySelectorAll('#field-hud, .map-title, .stage-title, h1, h2, h3');
+  let brManualMap = null; // 使用者手選關卡（本局有效，校正可用）
+  function brDetectMap() {
+    // 局內地圖名多半畫在 canvas 或 HUD 角落，DOM 標題不保證有；
+    // 掃 HUD/標題類元素找已知地圖中葡名，找不到回 null（UI 照樣出現）
+    const els = document.querySelectorAll(
+      '#field-hud, #town-hud, .map-title, .stage-title, .nh-zone, h1, h2, h3');
     for (const el of els) {
+      if (el.closest && el.closest('#bag, [data-zh-tw-br]')) continue;
       const txt = el.textContent || '';
       const hit = BR_MAPS.find((m) => txt.includes(m[2]) || txt.includes(m[1]));
-      if (hit) { brState.lastMap = hit[0]; return hit; }
+      if (hit) return hit;
     }
+    return null;
+  }
+  function brCurrentMap() {
+    const detected = brDetectMap();
+    if (detected) { brState.lastMap = detected[0]; brSave(); return detected; }
+    if (brManualMap) return BR_MAPS.find((m) => m[0] === brManualMap) || null;
     return BR_MAPS.find((m) => m[0] === brState.lastMap) || null;
+  }
+  // 校正只在判到關卡或使用者手選時執行，避免 lastMap 殘留誤校正別關
+  function brCorrectMap() {
+    return brDetectMap() ||
+      (brManualMap ? BR_MAPS.find((m) => m[0] === brManualMap) : null) || null;
   }
   function brBagItems(root) {
     return [...root.querySelectorAll('button.bag-it[data-k]')].map((el) => {
@@ -4157,13 +4172,11 @@
   let brCorrecting = false;
   function brCorrect(root, capacity) {
     if (!brState.enabled || brCorrecting) return;
-    const map = brCurrentMap();
+    const map = brCorrectMap();
     if (!map) return;
     const reserve = brReserve(map[0]);
     if (!reserve.some(Boolean)) return;
     const items = brBagItems(root);
-    // 裝備 key 是 e<idx>，id 從 data-tip 名字對不到數字 id：
-    // 以名字比對指定道具中文名
     const clicks = brPlan(items, capacity, reserve);
     if (!clicks.length) return;
     brCorrecting = true;
@@ -4179,68 +4192,112 @@
     };
     step(0);
   }
-  async function brBuildUi(root) {
-    if (root.querySelector('[data-zh-tw-br]')) return;
+  // UI 插在 .bag-panel 內、#bag-body 外：遊戲 mr() 每次重渲染都
+  // innerHTML 洗掉 bag-body，插裡面會被洗掉（round91 根因之一）。
+  // 每一關開背包都出現：判不到關卡也建 UI，附關卡下拉手選。
+  function brBuildUi(bag) {
+    const panel = bag.querySelector('.bag-panel') || bag;
+    const body = document.getElementById('bag-body');
+    let box = panel.querySelector('[data-zh-tw-br]');
     const map = brCurrentMap();
-    if (!map) return;
-    const data = await brLoadLoot();
-    if (!data || !root.isConnected || root.querySelector('[data-zh-tw-br]')) return;
-    const pool = brPool(data, map);
-    const reserve = brReserve(map[0]);
-    const box = document.createElement('div');
+    if (box) {
+      // 已建：關卡變了才重建搜尋框，下拉同步顯示
+      if (map && box.getAttribute('data-zh-tw-br') !== map[0]) {
+        box.remove(); box = null;
+      } else return;
+    }
+    box = document.createElement('div');
     box.setAttribute('data-zh-tw-ui', '1');
-    box.setAttribute('data-zh-tw-br', map[0]);
-    box.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0;font-size:13px';
+    box.setAttribute('data-zh-tw-br', map ? map[0] : '');
+    box.style.cssText = 'padding:8px 12px 0;font-size:13px';
     const head = document.createElement('div');
     head.setAttribute('data-zh-tw-ui', '1');
-    head.textContent = '保留清單（' + map[2] + '）第2~7格指定，★格不動';
-    head.style.cssText = 'grid-column:1/-1;font-weight:bold;color:#5b3a8e';
+    head.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:bold;color:#5b3a8e;margin-bottom:6px';
+    const title = document.createElement('span');
+    title.textContent = '保留清單 第2~7格指定，★格不動';
+    const sel = document.createElement('select');
+    sel.setAttribute('data-zh-tw-ui', '1');
+    sel.style.cssText = 'font-size:13px;padding:3px 6px;border:1px solid #b79ced;border-radius:6px';
+    const ph = document.createElement('option');
+    ph.value = ''; ph.textContent = '選擇關卡';
+    sel.appendChild(ph);
+    for (const m of BR_MAPS) {
+      const o = document.createElement('option');
+      o.value = m[0]; o.textContent = m[2];
+      sel.appendChild(o);
+    }
+    if (map) sel.value = map[0];
+    sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      brManualMap = sel.value;
+      brState.lastMap = sel.value;
+      brSave();
+      box.remove();
+      brScan();
+    });
+    sel.addEventListener('keydown', (e) => e.stopPropagation());
+    head.appendChild(title);
+    head.appendChild(sel);
     box.appendChild(head);
-    reserve.forEach((id, idx) => {
-      const cell = document.createElement('div');
-      cell.style.cssText = 'position:relative';
-      const input = document.createElement('input');
-      input.type = 'search';
-      input.placeholder = '第' + (idx + 2) + '格搜尋';
-      input.value = id ? (typeof id === 'object' ? id.zh : brItemName(data, id)) : '';
-      input.style.cssText = 'width:100%;box-sizing:border-box;font-size:13px;padding:5px 6px;border:1px solid #b79ced;border-radius:6px';
-      const list = document.createElement('div');
-      list.style.cssText = 'position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #b79ced;border-radius:6px;display:none;max-height:180px;overflow:auto';
-      input.addEventListener('input', () => {
-        const hits = brSearch(pool, input.value);
-        list.innerHTML = '';
-        list.style.display = hits.length ? 'block' : 'none';
-        for (const hit of hits) {
-          const opt = document.createElement('button');
-          opt.type = 'button';
-          opt.textContent = hit.zh;
-          opt.style.cssText = 'display:block;width:100%;text-align:left;font-size:13px;padding:5px 8px;background:none;border:none;cursor:pointer';
-          opt.addEventListener('click', () => {
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px';
+    box.appendChild(grid);
+    if (body && body.parentNode === panel) panel.insertBefore(box, body);
+    else panel.appendChild(box);
+    if (!map) {
+      const hint = document.createElement('div');
+      hint.textContent = '判不到目前關卡，請先在上方選擇關卡，再指定每格要保留的道具。';
+      hint.style.cssText = 'color:#7a5aa8;padding:2px 0 6px';
+      grid.appendChild(hint);
+      return;
+    }
+    brLoadLoot().then((data) => {
+      if (!data || !box.isConnected) return;
+      const pool = brPool(data, map);
+      const reserve = brReserve(map[0]);
+      reserve.forEach((id, idx) => {
+        const cell = document.createElement('div');
+        cell.style.cssText = 'position:relative';
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.placeholder = '第' + (idx + 2) + '格搜尋';
+        input.value = id ? (typeof id === 'object' ? id.zh : brItemName(data, id)) : '';
+        input.style.cssText = 'width:100%;box-sizing:border-box;font-size:13px;padding:5px 6px;border:1px solid #b79ced;border-radius:6px';
+        const list = document.createElement('div');
+        list.style.cssText = 'position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #b79ced;border-radius:6px;display:none;max-height:180px;overflow:auto';
+        input.addEventListener('input', () => {
+          const hits = brSearch(pool, input.value);
+          list.innerHTML = '';
+          list.style.display = hits.length ? 'block' : 'none';
+          for (const hit of hits) {
+            const opt = document.createElement('button');
+            opt.type = 'button';
+            opt.textContent = hit.zh;
+            opt.style.cssText = 'display:block;width:100%;text-align:left;font-size:13px;padding:5px 8px;background:none;border:none;cursor:pointer';
+            opt.addEventListener('click', () => {
+              const r = brReserve(map[0]);
+              r[idx] = { id: hit.id, zh: hit.zh };
+              brState.maps[map[0]] = r;
+              brSave();
+              input.value = hit.zh;
+              list.style.display = 'none';
+              brScan();
+            });
+            list.appendChild(opt);
+          }
+          if (!input.value.trim()) {
             const r = brReserve(map[0]);
-            r[idx] = { id: hit.id, zh: hit.zh };
+            r[idx] = null;
             brState.maps[map[0]] = r;
             brSave();
-            input.value = hit.zh;
-            list.style.display = 'none';
-            brScan();
-          });
-          list.appendChild(opt);
-        }
-        if (!input.value.trim()) {
-          const r = brReserve(map[0]);
-          r[idx] = null;
-          brState.maps[map[0]] = r;
-          brSave();
-        }
+          }
+        });
+        input.addEventListener('keydown', (e) => e.stopPropagation());
+        cell.appendChild(input);
+        cell.appendChild(list);
+        grid.appendChild(cell);
       });
-      input.addEventListener('keydown', (e) => e.stopPropagation());
-      cell.appendChild(input);
-      cell.appendChild(list);
-      box.appendChild(cell);
     });
-    const slots = root.querySelector('.bag-slots, .bag-cap');
-    if (slots && slots.parentNode) slots.parentNode.insertBefore(box, slots);
-    else root.prepend(box);
   }
   function brCapacity(root) {
     const cap = root.querySelector('.bag-n, .bag-cap b');
@@ -4255,7 +4312,7 @@
     const bag = document.getElementById('bag');
     if (bag && !bag.classList.contains('hidden')) {
       const body = document.getElementById('bag-body') || bag;
-      brBuildUi(body);
+      brBuildUi(bag);
       brCorrect(body, brCapacity(body));
     }
     const res = document.getElementById('res-bag');
@@ -4283,6 +4340,15 @@
     translateNode(document.body);
     antibotScan();
     brScan();
+    // 點局內右側背包按鈕（7/7）只切 #bag 的 hidden class，列表已渲染過時
+    // 沒有 childList 變化、MutationObserver 不會觸發；補點擊監聽+定時掃描，
+    // 確保每一關點開背包保留清單 UI 都出現（round91）。
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#bag-btn')) {
+        setTimeout(brScan, 0); setTimeout(brScan, 200);
+      }
+    }, true);
+    setInterval(brScan, 1000);
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === 'characterData') {
