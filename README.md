@@ -2,7 +2,7 @@
 
 RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁體中文翻譯，以油猴（Tampermonkey）userscript 套用。作者：米米。
 
-**目前版本：1.3.7.7**
+**目前版本：1.3.7.8**
 
 ## 安裝
 
@@ -31,6 +31,10 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - `runtime.js`：翻譯引擎與懶人模式
 - `dict.json`／`dict.v2.json`：翻譯字典
 - `manifest.json`：版本與檔案驗證清單
+
+## 1.3.7.8 更新
+
+- 冒險家背包保留清單：第2~7格每格搜尋指定當前關卡掉落物（每關一份清單），開背包與結算畫面自動校正，指定格保留空位不被雜物占掉，★格不動；懶人模式面板可開關
 
 ## 1.3.7.7 更新
 

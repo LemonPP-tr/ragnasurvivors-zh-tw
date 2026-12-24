@@ -3797,6 +3797,19 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
+    const rowReserve = document.createElement('label');
+    const reserveChk = document.createElement('input');
+    reserveChk.type = 'checkbox'; reserveChk.checked = brState.enabled;
+    reserveChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowReserve.appendChild(reserveChk);
+    rowReserve.appendChild(document.createTextNode(' 背包保留清單'));
+    panel.appendChild(rowReserve);
+    panel.appendChild(document.createElement('br'));
+    reserveChk.addEventListener('change', () => {
+      brState.enabled = reserveChk.checked;
+      brSave();
+      if (brState.enabled) brScan();
+    });
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
@@ -4028,6 +4041,229 @@
   }
   // === antibot 標籤結束 ===
 
+  // === 冒險家背包保留清單（round90）===
+  // 第1格★已保留不碰；第2~7格每格搜尋指定一種當前關卡掉落物，
+  // 每關一份清單存 localStorage zhTwBagReserve。遊戲選取狀態 ve 在
+  // atlas 模組內部、視窗關閉時列表不渲染，無法背景即時改 ve；
+  // 校正點：背包視窗開啟時 + 結算畫面（commit 前），最終帶出結果
+  // 與背景即時校正相同。校正方式：點 bag-it 切換（遊戲自己的邏輯），
+  // 非指定自動塞入的移出、指定道具選入、未指定格不干涉。
+  const BR_MAPS = [["prt_fild08", "Campos de Prontera", "普隆德拉原野", ["poring", "lunatic", "fabre", "drops", "rocker", "chonchon", "poporing", "mastering_mvp", "eclipse_mini", "toad_mini", "dragon_fly_mini", "vocal_mini"]], ["pay_fild08", "Floresta de Payon", "斐揚森林", ["wilow", "spore", "pupa", "worm_tail", "snake", "poporing", "wolf", "angeling_mvp", "vagabond_wolf_mini", "ghostring_mini", "deviling_mini", "toad_mini", "drainliar_mini"]], ["prt_fild07", "Colinas de Prontera", "普隆德拉丘陵", ["rocker", "creamy", "poporing", "mandragora", "yoyo", "smokie", "choco", "golden_bug_mvp", "vocal_mini", "toad_mini", "mastering_mini", "eclipse_mini", "munak_mini"]], ["pay_dun03", "Caverna de Payon", "斐揚洞窟", ["zombie", "skeleton", "munak", "archer_skeleton", "whisper_", "bon_gun", "sohee", "moonlight_mvp", "nine_tail_mini", "whisper_boss_mini", "skeleton_general_mini", "cat_o_nine_tail_mini", "munak_mini", "horong_mini"]], ["pay_fild07", "Floresta do Pé Grande", "大腳怪森林", ["wilow", "eggyra", "poporing", "elder_wilow", "horn", "smokie", "bigfoot", "eddga_mvp", "greatest_general_mini", "dokebi_mini", "dragon_tail_mini", "nine_tail_mini", "bigfoot_mini", "toad_mini"]], ["gef_fild10", "Cidade dos Orcs", "獸人之城", ["orc_baby", "ork_warrior", "orc_lady", "goblin_1", "kobold_1", "orc_archer", "high_orc", "orc_lord_mvp", "rotar_zairo_mini", "goblin_leader_mini", "kobold_leader_mini", "horong_mini", "bigfoot_mini"]], ["orcsdun01", "Caverna dos Orcs", "獸人洞窟", ["orc_zombie", "farmiliar", "drainliar", "orc_skeleton", "zenorc", "orc_archer", "high_orc", "ork_hero_mvp", "high_orc_mini", "goblin_leader_mini", "orc_lord_mini", "bigfoot_mini", "munak_mini"]], ["iz_dun04", "Fundo de Byalan", "海底洞窟深處", ["sword_fish", "phen", "marc", "marse", "obeaune", "strouf", "merman", "drake_mvp", "deviace_mini", "kapha_mini", "merman_mini", "gryphon_mini", "drainliar_mini"]], ["cmd_fild03", "Praia dos Anolians", "虎蜥人海灘", ["alligator", "pest", "galapago", "fur_seal", "see_otter", "mobster", "anolian", "baphomet_mvp", "mutant_dragon_mini", "medusa_mini", "stalactic_golem_mini", "anolian_mini", "gryphon_mini", "owl_baron_mini"]], ["in_sphinx4", "Esfinge", "史芬克斯", ["matyr", "marduk", "requiem", "side_winder", "minorous", "mimic", "pasana", "pharaoh_mvp", "isis_mini", "ancient_mummy_mini", "anubis_mini", "owl_baron_mini", "gryphon_mini"]], ["gl_knt01", "Cavaleiros de Glast Heim", "克雷斯特漢姆騎士", ["carat", "raydric_archer", "raydric", "dark_frame", "rideword", "wander_man", "khalitzburg", "dark_lord_mvp", "tirfing_mini", "mysteltainn_mini", "knight_of_abyss_mini", "bloody_knight_mini", "owl_baron_mini", "dark_illusion_mini"]], ["nif_fild01", "Campos de Niflheim", "尼芙菲姆原野", ["lude", "quve", "hylozoist", "disguise", "gibbet", "dullahan", "bloody_murderer", "lord_of_death_mvp", "executioner_mini", "loli_ruri_mini", "dark_priest_mini", "dark_illusion_mini", "owl_baron_mini"]], ["abyss_03", "Lago do Abismo", "深淵之湖", ["novus", "novus_", "ancient_mimic", "ferus_", "ferus", "acidus_", "acidus", "detale_mvp", "ferus_mini", "acidus_mini", "hydro_mini", "dark_illusion_mini", "garm_mini"]], ["jupe_core", "Núcleo de Juperos", "朱佩羅斯核心", ["venatu_1", "venatu_4", "venatu_3", "venatu_2", "dimik_1", "dimik_3", "archdam", "apocalips_h_mvp", "apocalips_mini", "dimik_4_mini", "dimik_2_mini", "garm_mini", "dark_illusion_mini"]], ["odin_tem01", "Templo de Odin", "奧丁神殿", ["deathword", "solace", "retribution", "shelter", "observation", "frus", "skogul", "randgris_mvp", "skeggiold_mini", "skeggiold__mini", "g_randgris_mini", "garm_mini", "dark_illusion_mini"]], ["thor_v03", "Vulcão de Thor", "托爾火山", ["magmaring", "knocker", "kaho", "imp", "lava_golem", "kasa", "salamander", "ifrit_mvp", "byorgue_mini", "lava_golem_mini", "kasa_mini", "salamander_mini", "garm_mini", "dark_illusion_mini"]]];
+  const BR_COMMON = [984, 985, 756, 757, 1010, 1011, 999, 998, 7619, 7620];
+  const brState = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('zhTwBagReserve') || '{}');
+      return { enabled: s.enabled !== false, maps: s.maps || {}, lastMap: s.lastMap || null };
+    } catch (e) { return { enabled: true, maps: {}, lastMap: null }; }
+  })();
+  function brSave() {
+    try { localStorage.setItem('zhTwBagReserve', JSON.stringify(brState)); } catch (e) {}
+  }
+  function brReserve(mapId) {
+    const r = (mapId && brState.maps[mapId]) || [];
+    return Array.from({ length: 6 }, (_, i) => r[i] || null);
+  }
+  // 純函式校正規劃：回傳要點的 key 清單（先移出、再選入）
+  function brPlan(items, capacity, reserve) {
+    const configured = reserve.filter(Boolean).length;
+    const saved = items.find((i) => i.saved);
+    const claimed = new Set();
+    const reservedKeys = [];
+    for (const entry of reserve) {
+      if (!entry) continue;
+      const id = typeof entry === 'object' ? entry.id : entry;
+      const zh = typeof entry === 'object' ? entry.zh : null;
+      const hit = items.find((i) => !claimed.has(i.key) &&
+        (i.id === id || (zh && i.name === zh)));
+      if (hit) { claimed.add(hit.key); reservedKeys.push(hit.key); }
+    }
+    // 非指定可占格數 = 容量 - ★格 - 已指定格（指定未到也保留空位）
+    const freeSlots = Math.max(0, capacity - 1 - configured);
+    const keep = new Set(reservedKeys);
+    if (saved) keep.add(saved.key);
+    let filled = 0;
+    for (const i of items) {
+      if (!i.selected || keep.has(i.key)) continue;
+      if (filled < freeSlots) { keep.add(i.key); filled++; }
+    }
+    const clicks = [];
+    for (const i of items) if (i.selected && !keep.has(i.key) && !i.saved) clicks.push(i.key);
+    for (const k of reservedKeys) {
+      const i = items.find((x) => x.key === k);
+      if (i && !i.selected) clicks.push(k);
+    }
+    return clicks;
+  }
+  let brLootPromise = null;
+  function brLoadLoot() {
+    if (brLootPromise) return brLootPromise;
+    brLootPromise = Promise.all([
+      fetch('/items/loot.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/i18n/en/items.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([loot, en]) => {
+      if (!loot || !loot.items || !loot.mobs) { brLootPromise = null; return null; }
+      return { loot, en: en || {} };
+    }).catch(() => { brLootPromise = null; return null; });
+    return brLootPromise;
+  }
+  function brItemName(data, id) {
+    const pt = data.loot.items[id] && data.loot.items[id].n;
+    const en = data.en[id] && data.en[id].n;
+    return (pt && DICT[pt]) || (en && DICT[en]) || en || pt || ('Item ' + id);
+  }
+  function brPool(data, map) {
+    const ids = new Set(BR_COMMON.filter((id) => data.loot.items[id]));
+    for (const mon of map[3]) {
+      for (const drop of data.loot.mobs[mon] || []) ids.add(drop[0]);
+    }
+    return [...ids].filter((id) => data.loot.items[id]).map((id) => ({
+      id,
+      zh: brItemName(data, id),
+      pt: data.loot.items[id].n || '',
+      en: (data.en[id] && data.en[id].n) || '',
+    }));
+  }
+  function brSearch(pool, q) {
+    const t = String(q || '').trim().toLowerCase();
+    if (!t) return [];
+    return pool.filter((i) =>
+      i.zh.includes(t) || i.pt.toLowerCase().includes(t) ||
+      i.en.toLowerCase().includes(t) || String(i.id).startsWith(t)
+    ).slice(0, 8);
+  }
+  function brCurrentMap() {
+    // HUD 左上關卡標題 / 遠征畫面地圖名：找畫面上出現的已知地圖名
+    const els = document.querySelectorAll('#field-hud, .map-title, .stage-title, h1, h2, h3');
+    for (const el of els) {
+      const txt = el.textContent || '';
+      const hit = BR_MAPS.find((m) => txt.includes(m[2]) || txt.includes(m[1]));
+      if (hit) { brState.lastMap = hit[0]; return hit; }
+    }
+    return BR_MAPS.find((m) => m[0] === brState.lastMap) || null;
+  }
+  function brBagItems(root) {
+    return [...root.querySelectorAll('button.bag-it[data-k]')].map((el) => {
+      const k = el.dataset.k;
+      const m = k.match(/^[sq](\d+)$/);
+      return {
+        el, key: k,
+        id: m ? parseInt(m[1], 10) : null,
+        name: (el.dataset.tip || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*×\d+\s*$/, '').trim(),
+        selected: el.classList.contains('in'),
+        saved: el.classList.contains('sv'),
+      };
+    }).filter((i) => i.id !== null || i.key.startsWith('e'));
+  }
+  let brCorrecting = false;
+  function brCorrect(root, capacity) {
+    if (!brState.enabled || brCorrecting) return;
+    const map = brCurrentMap();
+    if (!map) return;
+    const reserve = brReserve(map[0]);
+    if (!reserve.some(Boolean)) return;
+    const items = brBagItems(root);
+    // 裝備 key 是 e<idx>，id 從 data-tip 名字對不到數字 id：
+    // 以名字比對指定道具中文名
+    const clicks = brPlan(items, capacity, reserve);
+    if (!clicks.length) return;
+    brCorrecting = true;
+    const step = (n) => {
+      if (n > 20) { brCorrecting = false; return; }
+      const cur = brBagItems(root);
+      const plan = brPlan(cur, capacity, reserve);
+      if (!plan.length) { brCorrecting = false; return; }
+      const target = cur.find((i) => i.key === plan[0]);
+      if (!target) { brCorrecting = false; return; }
+      target.el.click(); // 遊戲 G_ 切換選取並重渲染
+      setTimeout(() => step(n + 1), 60);
+    };
+    step(0);
+  }
+  async function brBuildUi(root) {
+    if (root.querySelector('[data-zh-tw-br]')) return;
+    const map = brCurrentMap();
+    if (!map) return;
+    const data = await brLoadLoot();
+    if (!data || !root.isConnected || root.querySelector('[data-zh-tw-br]')) return;
+    const pool = brPool(data, map);
+    const reserve = brReserve(map[0]);
+    const box = document.createElement('div');
+    box.setAttribute('data-zh-tw-ui', '1');
+    box.setAttribute('data-zh-tw-br', map[0]);
+    box.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0;font-size:13px';
+    const head = document.createElement('div');
+    head.setAttribute('data-zh-tw-ui', '1');
+    head.textContent = '保留清單（' + map[2] + '）第2~7格指定，★格不動';
+    head.style.cssText = 'grid-column:1/-1;font-weight:bold;color:#5b3a8e';
+    box.appendChild(head);
+    reserve.forEach((id, idx) => {
+      const cell = document.createElement('div');
+      cell.style.cssText = 'position:relative';
+      const input = document.createElement('input');
+      input.type = 'search';
+      input.placeholder = '第' + (idx + 2) + '格搜尋';
+      input.value = id ? (typeof id === 'object' ? id.zh : brItemName(data, id)) : '';
+      input.style.cssText = 'width:100%;box-sizing:border-box;font-size:13px;padding:5px 6px;border:1px solid #b79ced;border-radius:6px';
+      const list = document.createElement('div');
+      list.style.cssText = 'position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #b79ced;border-radius:6px;display:none;max-height:180px;overflow:auto';
+      input.addEventListener('input', () => {
+        const hits = brSearch(pool, input.value);
+        list.innerHTML = '';
+        list.style.display = hits.length ? 'block' : 'none';
+        for (const hit of hits) {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.textContent = hit.zh;
+          opt.style.cssText = 'display:block;width:100%;text-align:left;font-size:13px;padding:5px 8px;background:none;border:none;cursor:pointer';
+          opt.addEventListener('click', () => {
+            const r = brReserve(map[0]);
+            r[idx] = { id: hit.id, zh: hit.zh };
+            brState.maps[map[0]] = r;
+            brSave();
+            input.value = hit.zh;
+            list.style.display = 'none';
+            brScan();
+          });
+          list.appendChild(opt);
+        }
+        if (!input.value.trim()) {
+          const r = brReserve(map[0]);
+          r[idx] = null;
+          brState.maps[map[0]] = r;
+          brSave();
+        }
+      });
+      input.addEventListener('keydown', (e) => e.stopPropagation());
+      cell.appendChild(input);
+      cell.appendChild(list);
+      box.appendChild(cell);
+    });
+    const slots = root.querySelector('.bag-slots, .bag-cap');
+    if (slots && slots.parentNode) slots.parentNode.insertBefore(box, slots);
+    else root.prepend(box);
+  }
+  function brCapacity(root) {
+    const cap = root.querySelector('.bag-n, .bag-cap b');
+    const m = cap && cap.textContent.match(/(\d+)\s*\/\s*(\d+)/);
+    if (m) return parseInt(m[2], 10);
+    const btn = document.getElementById('bag-btn');
+    const m2 = btn && btn.textContent.match(/(\d+)\s*\/\s*(\d+)/);
+    return m2 ? parseInt(m2[2], 10) : 7;
+  }
+  function brScan() {
+    if (!document.body) return;
+    const bag = document.getElementById('bag');
+    if (bag && !bag.classList.contains('hidden')) {
+      const body = document.getElementById('bag-body') || bag;
+      brBuildUi(body);
+      brCorrect(body, brCapacity(body));
+    }
+    const res = document.getElementById('res-bag');
+    if (res && res.offsetParent !== null) brCorrect(res, brCapacity(res));
+  }
+  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS };
+  // === 背包保留清單結束 ===
+
   function startDom() {
     if (!document.body) return;
     // 右下角橫列（右邊留 64px 避開遊戲右側一排按鍵）：未翻譯按鈕在懶人模式左邊，
@@ -4046,6 +4282,7 @@
     document.body.appendChild(bar);
     translateNode(document.body);
     antibotScan();
+    brScan();
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === 'characterData') {
@@ -4058,6 +4295,7 @@
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
       antibotScan(); // 快速檢查出現/換新題時標怪物英文名
+      brScan(); // 背包保留清單：開視窗/結算畫面校正
     }).observe(document.body, {
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
