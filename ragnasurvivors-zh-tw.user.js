@@ -777,10 +777,28 @@
       }
       const manifest = JSON.parse(manifestText);
       if (manifest.schema !== 1 || !manifest.files) throw new Error('manifest schema 不符');
-      // 快取版本與線上相同：直接用快取，不再重抓 dict+v2 約 11MB。
+      // round144 熱更新：同 revision 不再直接用快取，改比對 manifest 的
+      // runtime/dict SHA-256。舊版只看 revision，1.3.8 熱更新補的公告
+      // 字典永遠抓不到，F5 還是舊字典半翻。hash 相同才用快取；
+      // hash 不同（同版號熱更新）往下抓新檔，本次 F5 就生效
+      // （manifest 慢到已先注入快取時，新檔更新快取、下次載入生效）。
       if (hasCache && cacheObj.revision === manifest.revision) {
-        if (!injected) { dispatchDict(cacheObj.dictText); inject(cacheObj.runtime, cacheObj.dictText); }
-        return;
+        let sameFiles = false;
+        try {
+          const wantRuntime = manifest.files['runtime.js']?.sha256;
+          const wantDict = manifest.files['dict.json']?.sha256;
+          const wantV2 = manifest.files['dict.v2.json']?.sha256 || null;
+          const known = cacheObj.hashes || {};
+          const haveRuntime = known.runtime || await sha256(cacheObj.runtime);
+          const haveDict = known.dict || await sha256(cacheObj.dictText);
+          sameFiles = !!wantRuntime && !!wantDict
+            && haveRuntime === wantRuntime && haveDict === wantDict
+            && (known.v2 || null) === wantV2;
+        } catch (e) { sameFiles = false; }
+        if (sameFiles) {
+          if (!injected) { dispatchDict(cacheObj.dictText); inject(cacheObj.runtime, cacheObj.dictText); }
+          return;
+        }
       }
       const v2Promise = manifest.files['dict.v2.json']
         ? fetchText('dict.v2.json').catch(() => null) : Promise.resolve(null);
@@ -805,7 +823,18 @@
       inject(runtime, mergedText); // 已注入快取時 inject 自動跳過，新版下次載入生效
       // 快取寫入延後，避免 5MB 序列化卡住載入當下
       const writeCache = () => {
-        try { cacheObj = { runtime, dictText: mergedText, revision: manifest.revision }; GM_setValue('zhTwCache', cacheObj); }
+        try {
+          cacheObj = {
+            runtime, dictText: mergedText, revision: manifest.revision,
+            // round144:存 manifest hash,下次同版號熱更新比對用,不必重算約5MB
+            hashes: {
+              runtime: manifest.files['runtime.js']?.sha256,
+              dict: manifest.files['dict.json']?.sha256,
+              v2: manifest.files['dict.v2.json']?.sha256 || null,
+            },
+          };
+          GM_setValue('zhTwCache', cacheObj);
+        }
         catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
       };
       // round131:約5MB 序列化延到閒置,不落在載入/局內當下
