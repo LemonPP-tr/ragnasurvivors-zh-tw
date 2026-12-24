@@ -2840,11 +2840,13 @@
     if(typeof game.px!=='number'||typeof game.py!=='number')return null;
     if(game.over)return null;
     let n=0,near=0,wx=0,wy=0,ws=0,rx=0,ry=0,nearest=Infinity,ndx=0,ndy=0;
+    const foes=[]; // round130:保留每隻怪相對位置,退避方向逐隻評分
     for(const e of game.enemies){
       if(!e||e.dead||typeof e.x!=='number'||typeof e.y!=='number')continue;
       const dx=(e.x-game.px)/25, dy=-(e.y-game.py)/25; // 格,螢幕慣例
       const d=Math.hypot(dx,dy); if(d>10)continue;
       n++; if(d<=5)near++; if(d<nearest){nearest=d;ndx=dx;ndy=dy;}
+      if(d<=6)foes.push({dx,dy,d});
       const w=1/Math.max(0.25,d*d); // 近怪權重高,單隻貼身不被遠群稀釋
       wx+=dx*w; wy+=dy*w; ws+=w;
       if(d>0.01){rx+=dx/d*w; ry+=dy/d*w;}
@@ -2852,8 +2854,8 @@
     if(!n)return {dx:0,dy:0,count:0,nearCount:0,dist:Infinity,exact:true,
       repel:{dx:0,dy:0,mag:0}};
     const dx=wx/ws, dy=wy/ws;
-    return {dx,dy,count:n,nearCount:near,exact:true,nearest,nearestDir:{dx:ndx,dy:ndy},
-      dist:Math.min(nearest,Math.hypot(dx,dy)),
+    return {dx,dy,count:n,nearCount:near,exact:true,nearest,foes,nearestDir:{dx:ndx,dy:ndy},
+      dist:nearest, // round130:舊版 min(最近,|重心|) 被包圍時重心≈0 誤判貼身、方向震盪
       repel:{dx:rx,dy:ry,mag:Math.hypot(rx,ry)}};
   }
   // 遺物/小寶箱/大寶箱精確位置(round128 使用者指定):局內讀
@@ -2904,13 +2906,63 @@
   function amKeepDistTiles(centroid){
     return AM_KEEP_DIST_TILES;
   }
+  // round130 使用者回報精確版還是撞群怪。根因:(1)退避方向只看
+  // 加權重心,群怪呈弧形/兩側包夾時往重心反方向退會撞上側翼怪;
+  // repel 排斥向量(最空方向)舊版只在最近怪<0.3格才用。(2)退避
+  // 步長=(2-最近距離)+0.3 取整常只退1格,群怪追上來又撞、來回
+  // 震盪。(3)ux 用 dist=min(最近,|重心|) 正規化不是單位向量。
+  // 修:精確版逐隻評分16個候選方向,選退避終點離每隻怪都最遠、
+  // 路徑不貼怪的方向;退避至少2格拉開;像素版改用 repel 方向。
   function amKeepDistDir(centroid){
-    if(centroid.dist>=0.3)return {ux:centroid.dx/centroid.dist,uy:centroid.dy/centroid.dist};
-    const r=centroid.repel; // 重心貼身=被包圍，往排斥向量反方向逃
+    const foes=centroid.foes;
+    if(foes&&foes.length){
+      const L=2.3; let best=null,bestScore=-Infinity;
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8, ex=Math.cos(a)*L, ey=Math.sin(a)*L;
+        let minD=Infinity,pen=0;
+        for(const f of foes){
+          minD=Math.min(minD,Math.hypot(ex-f.dx,ey-f.dy));
+          // 路徑貼怪(<0.9格)扣分:終點空但要穿過怪群也不選
+          for(const t of [0.25,0.5,0.75]){
+            const md=Math.hypot(ex*t-f.dx,ey*t-f.dy);
+            if(md<0.9)pen+=(0.9-md)*1.5;
+          }
+          // 終點2格內每隻怪再扣分:群怪密的方向不選
+          const ed=Math.hypot(ex-f.dx,ey-f.dy);
+          if(ed<2)pen+=(2-ed)*0.6;
+        }
+        let score=Math.min(minD,4)-pen;
+        // 方向遲滯:偏好上一拍退避方向,群怪包圍時不左右震盪原地被圍
+        const pd=centroid.prevDir;
+        if(pd&&(pd.dx||pd.dy)){const pl=Math.hypot(pd.dx,pd.dy);
+          score+=0.6*(Math.cos(a)*pd.dx/pl+Math.sin(a)*pd.dy/pl);}
+        if(score>bestScore){bestScore=score;best={ux:-Math.cos(a),uy:-Math.sin(a)};}
+      }
+      if(best)return best;
+    }
+    const r=centroid.repel; // 排斥向量指向近怪密集側,反方向最空
     if(r&&r.mag>0.01)return {ux:r.dx/r.mag,uy:r.dy/r.mag};
-    const nd=centroid.nearestDir; // 對稱包圍 repel=0:往最近怪反方向逃
-    if(nd&&Math.hypot(nd.dx,nd.dy)>0.01){const m=Math.hypot(nd.dx,nd.dy);return {ux:nd.dx/m,uy:nd.dy/m};}
+    const m=Math.hypot(centroid.dx,centroid.dy);
+    if(m>0.01)return {ux:centroid.dx/m,uy:centroid.dy/m};
+    const nd=centroid.nearestDir;
+    if(nd&&Math.hypot(nd.dx,nd.dy)>0.01){const mm=Math.hypot(nd.dx,nd.dy);return {ux:nd.dx/mm,uy:nd.dy/mm};}
     return null;
+  }
+  function amKeepDistBack(centroid,keep){
+    // 至少退2格:只退1格群怪立刻追上再撞;貼身時退更遠
+    return Math.max(2,(keep-centroid.dist)+0.6);
+  }
+  // 提前退避(使用者指定):倖存者類怪持續湧向人物貼身,等進2格才退
+  // 已被圍住。保持距離仍是2格,但觸發提前:最近怪進觸發圈就開始
+  // 持續退避移動不停止,直到拉開到觸發圈外;怪越多提前越多。
+  function amKeepDistTrigger(centroid,keep){
+    if(centroid.foes){
+      const near=centroid.foes.filter((f)=>f.d<=4.5).length;
+      if(near>=6)return keep+1.2;
+      if(near>=3)return keep+0.8;
+      return keep+0.5;
+    }
+    return keep+((centroid.nearCount||0)>=200?0.8:0.5);
   }
   // 保持距離目標（使用者指定）：人物中心2格內不要有怪物，強制2格。
   // 怪群重心進2格就往反方向退到2格外；2格外不動作（不主動靠近）。
@@ -2918,10 +2970,11 @@
   function amKeepDistanceTarget(centroid,pos,flip){
     if(!centroid)return null;
     const keep=amKeepDistTiles(centroid);
-    if(centroid.dist>=keep)return null;
+    const trigger=amKeepDistTrigger(centroid,keep);
+    if(centroid.dist>=trigger)return null;
     const dir=amKeepDistDir(centroid); if(!dir)return null;
     const ux=dir.ux, uy=dir.uy;
-    const back=(keep-centroid.dist)+0.3; // 0.3餘裕避免在2格邊界來回觸發
+    const back=amKeepDistBack(centroid,trigger);
     let mx=Math.round(-ux*back), my=Math.round(-uy*back);
     if(!mx&&!my){ if(Math.abs(ux)>=Math.abs(uy))mx=ux>0?-1:1; else my=uy>0?-1:1; }
     const o=amScreenOffset(mx,my,flip);
@@ -2943,11 +2996,12 @@
   function amKeepDistanceTargetCoord(centroid,coord,center,flip){
     if(!centroid||!coord||!center)return null;
     const keep=amKeepDistTiles(centroid);
-    if(centroid.dist>=keep)return null;
+    const trigger=amKeepDistTrigger(centroid,keep);
+    if(centroid.dist>=trigger)return null;
     const dir=amKeepDistDir(centroid); if(!dir)return null;
     const monster=amMonsterWorldCoord(centroid,coord,flip);
     const ux=dir.ux, uy=dir.uy;
-    const back=(keep-centroid.dist)+0.3; // 0.3餘裕避免在2格邊界來回觸發
+    const back=amKeepDistBack(centroid,trigger);
     let mx=Math.round(-ux*back), my=Math.round(-uy*back);
     if(!mx&&!my){ if(Math.abs(ux)>=Math.abs(uy))mx=ux>0?-1:1; else my=uy>0?-1:1; }
     const o=amScreenOffset(mx,my,flip);
@@ -2968,7 +3022,7 @@
     const tl=Math.hypot(tx,ty); if(!tl)return false;
     const fx=flip&&flip.x, fy=!flip||flip.y!==false;
     const mx=centroid.dx*(fx?-1:1), my=-centroid.dy*(fy?1:-1); // 怪群相對人物（地圖座標）
-    const keep=amKeepDistTiles(centroid);
+    const keep=amKeepDistTrigger(centroid,amKeepDistTiles(centroid));
     const mDist=Math.hypot(mx,my);
     if(Math.hypot(tx-mx,ty-my)<keep+1.5)return true; // 目標點太靠近怪群
     const proj=Math.max(0,Math.min(1,(mx*tx+my*ty)/(tl*tl)));
@@ -3428,6 +3482,7 @@
       const img=amCanvasImage(); if(!img)return undefined;
       cent=amMemoScan(img,'cent',()=>amMonsterCentroid(img.data,img.width,img.height,{step:4,tilePx:img.tilePx}));
     }
+    if(cent&&am.kdTarget)cent.prevDir={dx:am.kdTarget.x-am.pos.x,dy:-(am.kdTarget.y-am.pos.y)};
     am.lastCentroid=cent&&cent.count?cent:null; am.lastCentroidAt=Date.now();
     am.exactActive=exact;
     if(!cent||!cent.count)return null; // 精確讀到無怪:安全,交回遊走
@@ -3522,7 +3577,7 @@
     if (am.barTarget && am.pos.x === am.barTarget.x && am.pos.y === am.barTarget.y) {
       am.barTarget = null; am.target = null; am.barScanAt = 0; am.kdScanAt = 0;
     }
-    if (!am.barTarget && Date.now() - am.kdScanAt >= 150) { // 保命為主：退避重判150ms，遊走不搶退避目標
+    if (!am.barTarget && Date.now() - am.kdScanAt >= 100) { // 保命為主：退避重判150ms，遊走不搶退避目標
       am.kdScanAt = Date.now();
       const kd = amScanKeepDist();
       if (kd) {
@@ -3565,13 +3620,16 @@
     if(Date.now()-am.lootScanAt>=300){
       am.lootScanAt=Date.now();
       const loot=amScanLoot();
-      if(loot&&!am.barTarget&&!am.kdTarget&&!am.redTarget){
+      const lootCent=(Date.now()-(am.lastCentroidAt||0)<600)?am.lastCentroid:null;
+      const lootUnsafe=loot&&loot.lootDist>=1.3&&
+        amWanderTargetUnsafe(lootCent,am.pos,loot,am.flip);
+      if(loot&&!lootUnsafe&&!am.barTarget&&!am.kdTarget&&!am.redTarget){
         if(!am.target||!am.target.loot||am.target.lootKey!==loot.lootKey||
             Math.abs(am.target.x-loot.x)+Math.abs(am.target.y-loot.y)>1){
           if(am.target&&am.target.loot&&am.target.lootKey!==loot.lootKey)am.detour=null;
           am.target=loot;
         }else{ am.target.lootDist=loot.lootDist; }
-      }else if(!loot&&am.target&&am.target.loot){
+      }else if((!loot||lootUnsafe)&&am.target&&am.target.loot){
         am.target=null; // 已拿到/放棄/太遠,交回遊走
       }
     }
@@ -4475,19 +4533,29 @@
   const BR_MAP_EN = {
     prt_fild08: ['Prontera Fields'], pay_fild08: ['Payon Forest'],
     prt_fild07: ['Prontera Hills'], pay_dun03: ['Payon Cave'],
-    pay_fild07: ['Bigfoot Forest'], gef_fild10: ['Orc City'],
+    pay_fild07: ['Bigfoot Forest'], gef_fild10: ['Orc City', 'Orc Village'],
     orcsdun01: ['Orc Dungeon'], iz_dun04: ['Byalan Depths'],
     cmd_fild03: ['Anolian Beach'], in_sphinx4: ['Sphinx'],
     gl_knt01: ['Glast Heim Knights'], nif_fild01: ['Niflheim Fields'],
     abyss_03: ['Abyss Lake'], jupe_core: ['Juperos Core'],
     odin_tem01: ['Odin Temple'], thor_v03: ['Thor Volcano', "Thor's Volcano"],
   };
+  // round129:字典把英文關卡名譯成與 BR_MAPS 中文名不同的寫法
+  // (Bigfoot Forest->大腳熊森林,BR_MAPS 是大腳怪森林),#hud-map
+  // 文字被畫面翻譯後比對不到,勝利結算判不到關卡、不自動選。
+  // 字典各寫法全入別名比對(核對16關:大腳熊/獸人地下/深淵湖/
+  // 獸人村莊/斐揚洞穴)。
+  const BR_MAP_ALIAS = {
+    pay_fild07: ['大腳熊森林'], orcsdun01: ['獸人地下洞窟', '獸人地下城'],
+    abyss_03: ['深淵湖'], gef_fild10: ['獸人村莊', '獸人村落'],
+    pay_dun03: ['斐揚洞穴'],
+  };
   const BR_UNKNOWN = { unknown: true };
   function brMatchMapName(txt) {
     const t = String(txt || '');
     let best = null, bestLen = 0;
     for (const m of BR_MAPS) {
-      for (const name of [m[2], m[1]].concat(BR_MAP_EN[m[0]] || [])) {
+      for (const name of [m[2], m[1]].concat(BR_MAP_EN[m[0]] || [], BR_MAP_ALIAS[m[0]] || [])) {
         if (name && name.length > bestLen && t.includes(name)) {
           best = m; bestLen = name.length;
         }
@@ -4526,7 +4594,12 @@
   }
   function brCurrentMap() {
     const detected = brDetectMap();
-    if (detected === BR_UNKNOWN) return null; // 局內判不到:不沿用舊關卡
+    if (detected === BR_UNKNOWN) {
+      // round129:判不到時使用者手選優先(結算下拉選了又被打回
+      // 「選擇關卡」=不讓選);沒手選才不沿用舊關卡冒充。
+      if (brManualMap) return BR_MAPS.find((m) => m[0] === brManualMap) || null;
+      return null;
+    }
     if (detected) {
       if (brManualMap && brManualMap !== detected[0]) brManualMap = null;
       if (brState.lastMap !== detected[0]) { brState.lastMap = detected[0]; brSave(); }
@@ -4650,7 +4723,10 @@
     title.textContent = '保留清單 第2~7格指定，★格不動';
     const sel = document.createElement('select');
     sel.setAttribute('data-zh-tw-ui', '1');
-    sel.style.cssText = 'font-size:13px;padding:3px 6px;border:1px solid #b79ced;border-radius:6px';
+    sel.style.cssText = 'font-size:13px;padding:3px 6px;border:1px solid #b79ced;border-radius:6px;background:#fff;color:#5b3a8e';
+    sel.style.setProperty('cursor', 'pointer', 'important'); // 遊戲 cursor:none 例外不含 select
+    sel.addEventListener('pointerdown', (e) => e.stopPropagation());
+    sel.addEventListener('mousedown', (e) => e.stopPropagation());
     const ph = document.createElement('option');
     ph.value = ''; ph.textContent = '選擇關卡';
     sel.appendChild(ph);
@@ -4977,7 +5053,10 @@
       // 結算畫面只在出現時校正一次：舊版每 500ms 重校正，使用者
       // 手選非指定道具（或取消指定）立刻被校正點回去，像被鎖住。
       // 列表還沒渲染（無 bag-it）時不標記，等下一輪掃描。
-      if (brResCorrectedEl !== brResEl && now - brLastCorrectAt >= 500 &&
+      // round129:判不到關卡時不消耗結算校正一次(舊版先標記、
+      // brCorrect 因無關卡 no-op,之後判到/手選也不再自動選)
+      if (brResCorrectedEl !== brResEl && brCorrectMap() &&
+          now - brLastCorrectAt >= 500 &&
           brResEl.getClientRects().length &&
           brResEl.querySelector('button.bag-it[data-k]')) {
         brLastCorrectAt = now;
