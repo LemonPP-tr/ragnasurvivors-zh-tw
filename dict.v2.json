@@ -8166,7 +8166,7 @@
   },
   "Horário de Brasília, todos os dias. Até 2 h por horário e 6 h por dia. Fone desligado (surdo) não conta; microfone mudo pode.": {
    "en": "Brasília time (UTC−3), every day. Up to 2 h per window and 6 h per day. Deafened doesn't count; a muted mic is fine.",
-   "zh": "每天巴西利亞時間（UTC−3）。每個時段最多 2 小時、每天最多 6 小時。關閉聆聽不算；麥克風靜音沒關係。"
+   "zh": "每天台灣時間（UTC+8）。每個時段最多 2 小時、每天最多 6 小時。關閉聆聽不算；麥克風靜音沒關係。"
   },
   "Humanoide": {
    "en": "Demi-Human",
@@ -19090,7 +19090,7 @@
   },
   "Vincule o Discord à sua conta e entre numa sala de voz <b>Double XP</b> do <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">nosso Discord</a> nos horários: <b>01h–03h, 09h–11h, 13h–15h e 20h–22h</b> (Brasília). Enquanto estiver na sala, a EXP do fim da partida dobra. Microfone mudo pode; fone desligado (surdo) não.": {
    "en": "Link Discord to your account and join a <b>Double XP</b> voice room on <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">our Discord</a> during: <b>1–3 AM, 9–11 AM, 1–3 PM and 8–10 PM</b> (Brasília time, UTC−3). While you're in the room, the EXP at the end of the run doubles. A muted mic is fine; deafened is not.",
-   "zh": "把 Discord 綁定到你的帳號，並在以下時段加入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>雙倍經驗</b>語音頻道：<b>凌晨 1–3 點、上午 9–11 點、下午 1–3 點與晚上 8–10 點</b>（巴西利亞時間，UTC−3）。待在頻道裡時，本局結束的 EXP 會翻倍。麥克風靜音沒關係；拒聽不行。"
+   "zh": "將 Discord 綁定到你的帳號，並在以下時間進入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>Double XP</b> 語音房間：<b>00:00–02:00、07:00–09:00、12:00–14:00 與 20:00–22:00</b>（台灣時間，UTC+8）。只要待在房間內，一局結束的 EXP 就會加倍。麥克風靜音可以；耳機關閉（聽不見）不行。"
   },
   "Vincule o seu Discord no jogo (": {
    "en": "Link your Discord in the game (",
@@ -31858,7 +31858,7 @@
   },
   "Vincule o Discord à sua conta e entre numa sala de voz <b>Double XP</b> do <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">nosso Discord</a> nos horários: <b>09h–11h, 13h–15h e 20h–22h</b> (Brasília). Enquanto estiver na sala, a EXP do fim da partida dobra. Microfone mudo pode; fone desligado (surdo) não.": {
    "en": "Link Discord to your account and join a <b>Double XP</b> voice room on <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">our Discord</a> during: <b>9–11 AM, 1–3 PM and 8–10 PM</b> (Brasília time, UTC−3). While you're in the room, the EXP at the end of the run doubles. A muted mic is fine; deafened is not.",
-   "zh": "把 Discord 連結到你的帳號，在<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 加入 <b>雙倍 EXP</b> 語音房，時段：<b>上午 9–11 點、下午 1–3 點與晚上 8–10 點</b>（巴西利亞時間，UTC−3）。待在房裡時，該局結束的 EXP 會變兩倍。麥克風靜音可以，拒聽不行。"
+   "zh": "將 Discord 綁定至你的帳號，並在以下時段進入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>Double XP</b> 語音房：<b>00:00–02:00、07:00–09:00 與 20:00–22:00</b>（台灣時間，UTC+8）。只要留在房間內，對局結束時的 EXP 便會加倍。麥克風靜音可以；耳機未開啟（聽不到聲音）不行。"
   },
   "arco · DEX + STR": {
    "en": "bow · DEX + STR",
@@ -59667,7 +59667,7 @@
    "zh": "（箭矢、雷擊、治癒...）：+{0}% 攻擊速度 = 冷卻 ÷ {1}。只有後滑步除外。冷卻不會低於"
   },
   "(Brasília time, UTC−{0}). While you're in the room, the EXP at the end of the run doubles. A muted mic is fine; deafened is not.": {
-   "zh": "（巴西利亞時間，UTC−{0}）。當你在房間內時，本局結束時的 EXP 會加倍。麥克風靜音沒關係；拒聽則不行。"
+   "zh": "（台灣時間，UTC+8；原文巴西利亞時間 UTC−{0}）。當你在房間內時，本局結束時的 EXP 會加倍。麥克風靜音沒關係；拒聽則不行。"
   },
   "(Brasília time, {0} UTC), on the": {
    "zh": "（巴西利亞時間，{0} UTC），在"
@@ -64479,7 +64479,7 @@
    "zh": ": 它抽取 {0} 份獎勵，你選 {1} 份（小龍帽、遺物、Ragna 點數 或 {2} 天 VIP）。"
   },
   ": join a Double XP voice room on Discord at {0}h, {1}h or {2}h (Brasília, {3} h each) and get double EXP. Link your Discord in My account.": {
-   "zh": ": 在 {0}h、{1}h 或 {2}h（巴西利亞，各 {3} h）加入 Discord 的 Double XP 語音房並獲得雙倍 EXP。在我的帳號中連結你的 Discord。"
+   "zh": ": 在台灣時間 00h、07h 或 20h（原文巴西利亞 {0}h、{1}h 或 {2}h，各 {3} h）加入 Discord 的 Double XP 語音房並獲得雙倍 EXP。在我的帳號中連結你的 Discord。"
   },
   ": just the essentials: DPS now, average and peak, the {0} skills that hit the most and one line with kills, items, damage taken and time.": {
    "zh": ": 只有重點：目前 DPS、平均與峰值、命中最多的 {0} 個技能，以及一行擊殺、道具、承受傷害與時間。"
@@ -65775,7 +65775,7 @@
    "zh": "蘇爾特餘燼：腐化物品：可能提升稀有度、提升所有詞綴的階級、再給 {0} 個詞綴，或毫無效果。非常稀有：欄位少於 {1} 個的武器或無欄位的帽子會獲得 {2} 個卡片欄位。之後再沒有任何東西能改變該物品。"
   },
   "Brasília time (UTC−{0}), every day. Up to {1} h per window and {2} h per day. Deafened doesn't count; a muted mic is fine.": {
-   "zh": "每天巴西利亞時間（UTC−{0}）。每個時段最多 {1} 小時、每天最多 {2} 小時。關閉聆聽不算；麥克風靜音沒關係。"
+   "zh": "每天台灣時間（UTC+8；原文巴西利亞時間 UTC−{0}）。每個時段最多 {1} 小時、每天最多 {2} 小時。關閉聆聽不算；麥克風靜音沒關係。"
   },
   "Break the {0} Dragon Eggs": {
    "zh": "打破 {0} 顆龍蛋"
@@ -68130,7 +68130,7 @@
    "zh": "地圖 {0} 至 {1} 的新遊蕩 Boss"
   },
   "New window every day from {0} to {1} AM (Brasília time), besides {2} AM, {3} PM and {4} PM. See": {
-   "zh": "每日凌晨 {0} 至 {1}（巴西利亞時間）的新時段，除了上午 {2} 點、下午 {3} 點與晚上 {4} 點。查看"
+   "zh": "每日台灣時間 12:00 至 14:00 的新時段，除了 20:00、00:00 與 07:00（原文巴西利亞 {0} 至 {1} AM、{2} AM、{3} PM 與 {4} PM）。查看"
   },
   "Nine Tail Card (+{0} Flee), Apocalipse Card (+{1} HP) and Carat Card (+{2} SP) only on a +{3} or higher piece; Gibbet Card and Kapha Card only up to +{4}; the Orc Baby, Gold Acidus and Blue Acidus Cards added both sides and now give only one; Hemorrhage gave both Bleeding levels and now gives one; the Giant Axe turns on a bonus at +{5}, +{6} and +{7}.": {
    "zh": "九尾狐卡片（+{0} 迴避）、天啟卡片（+{1} HP）與卡拉特卡片（+{2} SP）僅限 +{3} 或以上裝備；絞刑架卡片與釣魚河童卡片僅至 +{4}；獸人嬰兒、金色酸液怪與藍色酸液怪卡片兩側皆加成，現在僅給一側；出血曾給兩個流血等級，現在給一個；巨人斧在 +{5}、+{6} 與 +{7} 開啟加成。"
@@ -70602,7 +70602,7 @@
    "zh": "當伊夫利特在托爾火山倒下，熔岩沉降，露出了一塊不映照面孔、而是映照地點的水晶。我將它帶到普隆德拉地下的封印密室。{0} 級時再來找我：屆時我會為你開啟水晶密室。"
   },
   "When a Double XP window opens ({0}h, {1}h and {2}h), a blue alert goes out on Global and in the chat, and another every {3} minutes while it's open.": {
-   "zh": "當雙倍 XP 時段開啟時（{0}h、{1}h 與 {2}h），藍色警示在全域與聊天中發出，開啟期間每 {3} 分鐘再一次。"
+   "zh": "當雙倍 XP 時段開啟時（台灣時間 00h、07h 與 20h；原文巴西利亞 {0}h、{1}h 與 {2}h），藍色警示在全域與聊天中發出，開啟期間每 {3} 分鐘再一次。"
   },
   "When a bonus hits its cap, it leaves the rotation and the others continue. This adds to the normal bonus of every level (+{0}% damage · +{1}% HP) and only counts for that run.": {
    "zh": "當加成達到上限時，它離開輪替，其他繼續。這加到每級的正常加成（+{0}% 傷害 · +{1}% HP），只計入該場。"
@@ -75101,7 +75101,7 @@
    "zh": "（巴西利亞時間，12 月 8 日 02:00 UTC）："
   },
   "(Brasília time, UTC−3). While you're in the room, the EXP at the end of the run doubles. A muted mic is fine; deafened is not.": {
-   "zh": "（巴西利亞時間，UTC−3）。當你在房間內時，本局結束時的 EXP 會加倍。麥克風靜音沒關係；拒聽則不行。"
+   "zh": "（台灣時間，UTC+8）。當你在房間內時，本局結束時的 EXP 會加倍。麥克風靜音沒關係；拒聽則不行。"
   },
   "(Byalan, Anolians, Sphinx, Glast Heim, Niflheim, Abyss, Juperos and Odin) have": {
    "zh": "（海底洞窟、虎蜥人、史芬克斯、克雷斯特漢姆、尼芙菲姆、深淵、朱佩羅斯與奧丁）有"
@@ -86495,7 +86495,7 @@
    "zh": ": 放入武器的道具"
   },
   ": join a Double XP voice room on Discord at 9h, 13h or 20h (Brasília, 2 h each) and get double EXP. Link your Discord in My account.": {
-   "zh": ": 在 9h、13h 或 20h（巴西利亞，各 2 h）加入 Discord 的雙倍經驗值語音房並獲得雙倍 EXP。在我的帳號中連結你的 Discord。"
+   "zh": ": 在台灣時間 00h、07h 或 20h（各 2 h）加入 Discord 的雙倍經驗值語音房並獲得雙倍 EXP。在我的帳號中連結你的 Discord。"
   },
   ": just the essentials: DPS now, average and peak, the 3 skills that hit the most and one line with kills, items, damage taken and time.": {
    "zh": ": 只有重點：目前 DPS、平均與峰值、命中最多的 3 個技能，以及一行擊殺、道具、承受傷害與時間。"
@@ -114422,7 +114422,7 @@
    "zh": "地圖 8 至 15 的新遊蕩 Boss"
   },
   "New window every day from 1:00 to 3:00 AM (Brasília time), besides 9 AM, 1 PM and 8 PM. See": {
-   "zh": "每日凌晨 1:00 至 3:00（巴西利亞時間）的新時段，除了上午 9 點、下午 1 點與晚上 8 點。查看"
+   "zh": "每日台灣時間 12:00 至 14:00 的新時段，除了 20:00、00:00 與 07:00。查看"
   },
   "New window for other players": {
    "zh": "其他玩家的新視窗"
@@ -133526,7 +133526,7 @@
    "zh": "當伊夫利特在托爾火山倒下時，熔岩下沉，揭露一塊不反射看向它者面孔的水晶："
   },
   "When a Double XP window opens (9h, 13h and 20h), a blue alert goes out on Global and in the chat, and another every 30 minutes while it's open.": {
-   "zh": "當雙倍 XP 時段開啟時（9h、13h 與 20h），藍色警示在全域與聊天中發出，開啟期間每 30 分鐘再一次。"
+   "zh": "當雙倍 XP 時段開啟時（台灣時間 00h、07h 與 20h），藍色警示在全域與聊天中發出，開啟期間每 30 分鐘再一次。"
   },
   "When a bonus hits its cap, it leaves the rotation and the others continue. This adds to the normal bonus of every level (+3% damage · +0.5% HP) and only counts for that run.": {
    "zh": "當加成達到上限時，它離開輪替，其他繼續。這加到每級的正常加成（+3% 傷害 · +0.5% HP），只計入該場。"
@@ -135608,13 +135608,13 @@
    "zh": "[活動]"
   },
   "[Evento] ⚡ Double XP ativo até as 15:00 (faltam 90 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "[活動] ⚡ 雙倍 EXP 開放至 15:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
+   "zh": "[活動] ⚡ 雙倍 EXP 開放至 台灣時間 02:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
   },
   "[Evento] ⚡ Double XP começou! Até as 15:00 a EXP vale o dobro: vincule o Discord e entre numa sala de voz do Double XP.": {
    "zh": "[活動] ⚡ 雙倍 XP 開始了！15:00 前 EXP 雙倍計算：連結 Discord 並加入雙倍 XP 語音房間。"
   },
   "[Evento] ⚡ 雙倍 EXP ativo até as 15:00 (faltam 90 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "[活動] ⚡ 雙倍 EXP 開放至 15:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
+   "zh": "[活動] ⚡ 雙倍 EXP 開放至 台灣時間 02:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
   },
   "[Evento] ⚡ 雙倍 EXP começou! Até as 15:00 a EXP vale o dobro: vincule o Discord e entre numa sala de voz do 雙倍 EXP.": {
    "zh": "[活動] ⚡ 雙倍 EXP 開始了！15:00 前 EXP 雙倍計算：連結 Discord 並加入雙倍 EXP 語音房間。"
@@ -148499,16 +148499,16 @@
    "zh": "⚠ 邪惡老公公帶著禮物袋出現了! 他將在 40 秒後逃走 ⚠"
   },
   "⚡ Double XP ativo até as 03:00 (faltam 30 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "⚡ 雙倍 EXP 進行中，到 03:00 為止（還剩 30 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。"
+   "zh": "⚡ 雙倍 EXP 進行中，到 台灣時間 14:00 為止（還剩 30 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。"
   },
   "⚡ Double XP ativo até as 03:00 (faltam 60 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "⚡ 雙倍 EXP 進行中，到 03:00 為止（還剩 60 分鐘）！進 Discord 語音頻道可獲得雙倍 EXP。"
+   "zh": "⚡ 雙倍 EXP 進行中，到 台灣時間 14:00 為止（還剩 60 分鐘）！進 Discord 語音頻道可獲得雙倍 EXP。"
   },
   "⚡ Double XP ativo até as 03:00 (faltam 90 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "⚡ 雙倍 EXP 進行中，到 03:00 為止（還剩 90 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。"
+   "zh": "⚡ 雙倍 EXP 進行中，到 台灣時間 14:00 為止（還剩 90 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。"
   },
   "⚡ Double XP ativo até as 15:00 (faltam 90 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "⚡ 雙倍 EXP 開放至 15:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
+   "zh": "⚡ 雙倍 EXP 開放至 台灣時間 02:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
   },
   "⚡ Double XP começou! Até as 03:00 a EXP vale o dobro: vincule o Discord e entre numa sala de voz do Double XP.": {
    "zh": "⚡ 雙倍 XP 開始了！03:00 前 EXP 雙倍計算：連結 Discord 並加入雙倍 XP 語音房。"
@@ -148520,7 +148520,7 @@
    "zh": "⚡ 最快"
   },
   "⚡ 雙倍 EXP ativo até as 15:00 (faltam 90 min)! Entre numa sala de voz do Discord e ganhe EXP em dobro.": {
-   "zh": "⚡ 雙倍 EXP 開放至 15:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
+   "zh": "⚡ 雙倍 EXP 開放至 台灣時間 02:00（還剩 90 分鐘）！加入 Discord 語音房間即可獲得雙倍 EXP。"
   },
   "⚡ 雙倍 EXP começou! Até as 15:00 a EXP vale o dobro: vincule o Discord e entre numa sala de voz do 雙倍 EXP.": {
    "zh": "⚡ 雙倍 EXP 已開始！15:00 前 EXP 加倍：連結 Discord 並進入雙倍 EXP 語音房。"
@@ -160544,7 +160544,7 @@
    "zh": "第 {0} / {1} 波，{2} 秒後"
   },
   "Horário de Brasília, todos os dias. Até 2 h por horário e 6 h por dia. Fone desligado (surdo) não conta; microfone mudo pode.": {
-   "zh": "每天巴西利亞時間（UTC−3）。每個時段最多 2 小時、每天最多 6 小時。關閉聆聽不算；麥克風靜音沒關係。"
+   "zh": "每天台灣時間（UTC+8）。每個時段最多 2 小時、每天最多 6 小時。關閉聆聽不算；麥克風靜音沒關係。"
   },
   "Há cavaleiros que lutam melhor sangrando. Não recomendo... mas a canção é linda.": {
    "zh": "一些騎士流血時戰鬥得更好。我不推薦……但這首歌很美。"
@@ -166979,7 +166979,7 @@
    "zh": "要開直播嗎？開啟它：大家都會看到你頭上的 {0} 特效，你的頻道也會出現在普隆德拉的「直播中」卡片上。"
   },
   "Vincule o Discord à sua conta e entre numa sala de voz <b>Double XP</b> do <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">nosso Discord</a> nos horários: <b>01h–03h, 09h–11h, 13h–15h e 20h–22h</b> (Brasília). Enquanto estiver na sala, a EXP do fim da partida dobra. Microfone mudo pode; fone desligado (surdo) não.": {
-   "zh": "將 Discord 綁定到你的帳號，並在以下時間進入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>Double XP</b> 語音房間：<b>01h–03h、09h–11h、13h–15h 與 20h–22h</b>（巴西利亞時間）。只要待在房間內，一局結束的 EXP 就會加倍。麥克風靜音可以；耳機關閉（聽不見）不行。"
+   "zh": "將 Discord 綁定到你的帳號，並在以下時間進入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>Double XP</b> 語音房間：<b>00:00–02:00、07:00–09:00、12:00–14:00 與 20:00–22:00</b>（台灣時間，UTC+8）。只要待在房間內，一局結束的 EXP 就會加倍。麥克風靜音可以；耳機關閉（聽不見）不行。"
   },
   "Você ainda não tem amigos. Clique num jogador em Prontera e use \"Adicionar amigo\".": {
    "zh": "你還沒有朋友。在普隆德拉點擊一名玩家，使用「加入好友」。"
@@ -167132,7 +167132,7 @@
    "zh": "<div class=\"dl-sec\">{0}<b>水晶地圖集</b><small>每天為 Base 99 抽選。獎品會送入倉庫。</small></div>"
   },
   "<div class=\"dxp-card\" role=\"dialog\" aria-label=\"Double XP Discord\">\n    <div class=\"dxp-big\">2×</div>\n    <b>Double XP Discord</b>\n    {0}\n    <div class=\"dxp-wins\">{1}</div>\n    <small class=\"dxp-muted\">Horário de Brasília, todos os dias. Até 2 h por horário e 6 h por dia. Fone desligado (surdo) não conta; microfone mudo pode.</small>\n    {2}\n    <div class=\"dxp-row\">{3}<a class=\"ac-btn {4}\" href=\"{5}\" target=\"_blank\" rel=\"noopener\">Abrir o Discord</a><button class=\"ac-btn ghost\" data-a=\"ok\">Fechar</button></div>\n  </div>": {
-   "zh": "<div class=\"dxp-card\" role=\"dialog\" aria-label=\"Double XP Discord\">\n    <div class=\"dxp-big\">2×</div>\n    <b>Discord 雙倍 EXP</b>\n    {0}\n    <div class=\"dxp-wins\">{1}</div>\n    <small class=\"dxp-muted\">巴西利亞時間，每天開放。每個時段最多 2 小時，每天最多 6 小時。耳機未開啟（聽不到聲音）不計；麥克風靜音可以。</small>\n    {2}\n    <div class=\"dxp-row\">{3}<a class=\"ac-btn {4}\" href=\"{5}\" target=\"_blank\" rel=\"noopener\">開啟 Discord</a><button class=\"ac-btn ghost\" data-a=\"ok\">關閉</button></div>\n  </div>"
+   "zh": "<div class=\"dxp-card\" role=\"dialog\" aria-label=\"Double XP Discord\">\n    <div class=\"dxp-big\">2×</div>\n    <b>Discord 雙倍 EXP</b>\n    {0}\n    <div class=\"dxp-wins\">{1}</div>\n    <small class=\"dxp-muted\">台灣時間（UTC+8），每天開放。每個時段最多 2 小時，每天最多 6 小時。耳機未開啟（聽不到聲音）不計；麥克風靜音可以。</small>\n    {2}\n    <div class=\"dxp-row\">{3}<a class=\"ac-btn {4}\" href=\"{5}\" target=\"_blank\" rel=\"noopener\">開啟 Discord</a><button class=\"ac-btn ghost\" data-a=\"ok\">關閉</button></div>\n  </div>"
   },
   "<div class=\"ev-top\"><b class=\"ev-t-title\">Sobrevivente</b><span class=\"ev-t-alive\"></span><span class=\"ev-t-time\"></span></div>\n    <div class=\"ev-stab\"><span>Estabilidade</span><div class=\"ev-bar\"><i></i></div><b class=\"ev-stab-n\">100</b></div>\n    <div class=\"ev-buffs\"></div>\n    <div class=\"ev-warn hidden\">CORRUPÇÃO! Volte para dentro do círculo!</div>\n    <button class=\"ev-quit\" type=\"button\">Desistir</button>": {
    "zh": "<div class=\"ev-top\"><b class=\"ev-t-title\">倖存者</b><span class=\"ev-t-alive\"></span><span class=\"ev-t-time\"></span></div>\n    <div class=\"ev-stab\"><span>穩定度</span><div class=\"ev-bar\"><i></i></div><b class=\"ev-stab-n\">100</b></div>\n    <div class=\"ev-buffs\"></div>\n    <div class=\"ev-warn hidden\">腐化！回到圓圈內！</div>\n    <button class=\"ev-quit\" type=\"button\">放棄</button>"
@@ -167432,7 +167432,7 @@
    "zh": "帶 <b>15 位朋友</b>加入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a>，即可獲得邀請者箱子。進度位於<b>我的帳號 → 邀請好友</b>。"
   },
   "Vincule o Discord à sua conta e entre numa sala de voz <b>Double XP</b> do <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">nosso Discord</a> nos horários: <b>09h–11h, 13h–15h e 20h–22h</b> (Brasília). Enquanto estiver na sala, a EXP do fim da partida dobra. Microfone mudo pode; fone desligado (surdo) não.": {
-   "zh": "將 Discord 綁定至你的帳號，並在以下時段進入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>Double XP</b> 語音房：<b>09:00–11:00、13:00–15:00 與 20:00–22:00</b>（巴西利亞時間）。只要留在房間內，對局結束時的 EXP 便會加倍。麥克風靜音可以；耳機未開啟（聽不到聲音）不行。"
+   "zh": "將 Discord 綁定至你的帳號，並在以下時段進入<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">我們的 Discord</a> 的 <b>Double XP</b> 語音房：<b>00:00–02:00、07:00–09:00 與 20:00–22:00</b>（台灣時間，UTC+8）。只要留在房間內，對局結束時的 EXP 便會加倍。麥克風靜音可以；耳機未開啟（聽不到聲音）不行。"
   },
   "Você ganha o visual exclusivo <b>{0}</b>!": {
    "zh": "你獲得了專屬外觀 <b>{0}</b>！"
