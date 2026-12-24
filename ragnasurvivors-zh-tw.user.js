@@ -19,6 +19,7 @@
   const BASE = 'https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/';
   let injected = false;
   let dictDispatched = false;
+  let lastDispatchedText = null; // round131:同一份字典不重送,bridge 不重複 parse 約5MB
   // GM 快取只讀一次：快取含約 5MB 字典字串，反覆 GM_getValue 會重複
   // 反序列化卡 document-start（round100）。後續 syncDict/dispatch/注入共用。
   let cacheObj = null;
@@ -34,7 +35,9 @@
   // 「UserScripts API Dynamic」，否則 document-start 注入可能晚於模組載入。
   function dispatchDict(dictText, onlyIfNone) {
     if (!dictText || (onlyIfNone && dictDispatched)) return;
+    if (dictText === lastDispatchedText) return; // 同一份不重送(新版文字不同仍會送)
     dictDispatched = true;
+    lastDispatchedText = dictText;
     try {
       const CE = (document.defaultView || window).CustomEvent;
       document.dispatchEvent(new CE('ragna-zhtw-dict', { detail: dictText }));
@@ -572,6 +575,11 @@
     // 改為進度感知:載入畫面文字/進度有變化就重置計時(慢網路不誤殺),
     // 連續 15 秒毫無進度才直接降到 none 重載一次,保證進得去原版。
     let lastSig = null, lastChange = Date.now();
+    // round131:分頁凍結/裝置睡眠回前景時重置計時,避免 interval 停跑後
+    // 第一 tick 因距 lastChange>15秒誤降級重載
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') lastChange = Date.now();
+    });
     const timer = setInterval(() => {
       const loading = document.getElementById('loading');
       const title = document.getElementById('title');
@@ -667,8 +675,9 @@
       });
     };
     const put = (src, zh) => {
-      if (typeof src === 'string' && src && typeof zh === 'string' && zh
-        && marksOk(src, zh) && !(src in out)) out[src] = zh;
+      // round131:存在檢查前移,marksOk 正則只跑真正要補的條目
+      if (typeof src === 'string' && src && !(src in out)
+        && typeof zh === 'string' && zh && marksOk(src, zh)) out[src] = zh;
     };
     const walk = (node, section, key) => {
       if (Array.isArray(node)) { for (const v of node) walk(v, section, key); return; }
@@ -699,14 +708,17 @@
       const hasCache = !!(cacheObj && cacheObj.runtime && cacheObj.dictText);
       let manifestText = null;
       if (hasCache) {
+        // round131:manifest 只發一次請求,競速輸了就共用同一個 promise
+        // 轉背景等,不重發第二次
+        const manifestPromise = fetchText('manifest.json').catch(() => null);
         manifestText = await Promise.race([
-          fetchText('manifest.json').catch(() => null),
+          manifestPromise,
           new Promise((r) => setTimeout(() => r(null), 1200)),
         ]);
         if (!manifestText) {
           dispatchDict(cacheObj.dictText);
           inject(cacheObj.runtime, cacheObj.dictText);
-          manifestText = await fetchText('manifest.json').catch(() => null);
+          manifestText = await manifestPromise;
           if (!manifestText) return; // 背景檢查失敗，本次快取照常運作
         }
       } else {
@@ -734,14 +746,20 @@
           mergedText = JSON.stringify(mergeDict(JSON.parse(dictText), JSON.parse(v2Text)));
         }
       } catch (e) { console.warn('[Ragna 繁中] v2 字典載入失敗，只用舊字典', e); }
-      JSON.parse(mergedText); // 確認字典是合法 JSON 才注入
+      // round131:合併路徑 mergedText 是 stringify 產物必合法,不重 parse 約5MB;
+      // 無 v2 路徑保留驗證。manifest 未列 dict.v2.json 時不抓 v2
+      // (v2 獨有 650 條已併入 dict.json,首次/更新下載少約 6.3MB)。
+      if (mergedText === dictText) JSON.parse(mergedText);
       dispatchDict(mergedText); // main 最新字典送給 import map 源頭攔截
       inject(runtime, mergedText); // 已注入快取時 inject 自動跳過，新版下次載入生效
       // 快取寫入延後，避免 5MB 序列化卡住載入當下
-      setTimeout(() => {
+      const writeCache = () => {
         try { cacheObj = { runtime, dictText: mergedText, revision: manifest.revision }; GM_setValue('zhTwCache', cacheObj); }
         catch (e) { /* 快取寫入失敗（如超過儲存上限）不影響本次翻譯 */ }
-      }, 3000);
+      };
+      // round131:約5MB 序列化延到閒置,不落在載入/局內當下
+      if (window.requestIdleCallback) requestIdleCallback(writeCache, { timeout: 10000 });
+      else setTimeout(writeCache, 3000);
     } catch (err) {
       useCache(err);
     }

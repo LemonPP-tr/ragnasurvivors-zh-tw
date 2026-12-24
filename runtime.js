@@ -178,7 +178,7 @@
     return nameZh(t);
   }
   function classListZh(s) {
-    return String(s).split(/\s*,\s*|\s+or\s+|\s+and\s+/).map((c) => CLASS_ZH[c.trim()] || nameZh(c.trim())).join('、');
+    return String(s).split(/\s*,\s*|\s+(?:or|ou|and|e)\s+/).map((c) => CLASS_ZH[c.trim()] || nameZh(c.trim())).join('、');
   }
   function slotListZh(s) {
     return String(s).split(/\s*,\s*|\s+or\s+/).map((c) => SLOT_ZH[c.trim()] || nameZh(c.trim())).join('、');
@@ -420,8 +420,72 @@
     '13:00-15:00': '00:00–02:00', '20:00-22:00': '07:00–09:00',
   };
 
+  // round131：二轉職業選擇名（Knight ou Crusader）：ui_en 只換職業名、
+  // 連接詞 ou 留下，nameZh 整串查不到。只在職業語境用，不改 nameZh
+  // 全域行為（避免含 or 的專名/玩家名被拆）。
+  function classChoiceZh(s) {
+    return String(s).trim().split(/\s+(?:ou|or)\s+/)
+      .map((p) => CLASS_ZH[p.trim()] || nameZh(p.trim())).join(' 或 ');
+  }
+
   // 含動態數字的句型
   const PATTERNS = [
+    // ===== round131：清單 __25 源頭整類（精煉活動/PvP/二轉/續玩/葉子）=====
+    // PvP 排隊公告（伺服器組裝；聊天渲染剝前綴，本體無前綴也要命中；人數動態單複數）
+    [/^(\[PvP\] |⚔ (?:Arena PvP|PvP Arena)[:：] )?([\d.,]+) (?:jogador(?:es)? (?:está|estão)|players? (?:is|are)) (?:na fila esperando rival|in the queue waiting for a rival)[!！] (?:Fale com a Valquíria da Arena em Prontera|Talk to the Arena Valkyrie in Prontera) \((?:nível|level) (\d+)\+\)[.。]$/,
+      (m, pre, n, lv) => (pre ? (pre.startsWith('[') ? '[PvP] ' : '⚔ PvP 競技場：') : '')
+        + '有 ' + n + ' 名玩家正在排隊等對手！請到普隆德拉找競技場女武神（等級 ' + lv + '+）。'],
+    // 二轉職業 EN 框架 + ou 連接詞
+    [/^(?:2nd class|2ª classe|二轉職業)[:：]\s*(.+?) ✨$/,
+      (m, cls) => '二轉職業：' + classChoiceZh(cls) + ' ✨'],
+    [/^(?:2nd class|2ª classe|二轉職業)[:：]\s*(.+?) 🔒 (?:Job|職業) (\d+) (?:e|and|與) Base (\d+)$/,
+      (m, cls, j, b) => '二轉職業：' + classChoiceZh(cls) + ' 🔒 Job ' + j + ' 與 Base ' + b],
+    [/^Become (.+?)\? Your Job goes back to 1 and climbs to 50 again\. It can't be undone\.$/,
+      (m, cls) => '要成為 ' + classChoiceZh(cls) + ' 嗎？你的 Job 等級會回到 1，再重新升到 50。無法復原。'],
+    [/^Knight ou Crusader$/, '騎士 或 十字軍'],
+    // 屬性說明半翻版：PT/EN 標籤 + 已中文說明（round69 por/de 守衛擋掉的形態）
+    [/^(Força|Agilidade|Vitalidade|Inteligência|Destreza|Sorte|Strength|Agility|Vitality|Intelligence|Dexterity|Luck)[:：]\s*(?=.*[\u4e00-\u9fff])(.+)$/,
+      (m, label, desc) => ({ 'Força': '力量', 'Agilidade': '敏捷', 'Vitalidade': '體力',
+        'Inteligência': '智力', 'Destreza': '靈巧', 'Sorte': '幸運', Strength: '力量',
+        Agility: '敏捷', Vitality: '體力', Intelligence: '智力', Dexterity: '靈巧',
+        Luck: '幸運' }[label]) + '：' + desc],
+    // 續玩卡：停止時間 + 難度上限（原文/EN/半翻組合式）
+    [/^(?:Parou|Stopped|已停止)\s+(?:agora há pouco|just now|剛剛|(?:há\s+)?(\d+)\s*(min|h)(?:\s*(?:atrás|ago))?|(\d+)\s*(分鐘|小時)前)(?:\s*·\s*(?:dificuldade|difficulty|難度)\s+(?:até|up to)\s+(\d+)%)?$/,
+      (m, n, unit, n2, unit2, diff) => '已停止 '
+        + (n ? n + ' ' + (unit === 'h' ? '小時' : '分鐘') + '前'
+           : n2 ? n2 + ' ' + unit2 + '前' : '剛剛')
+        + (diff ? ' · 難度最高 ' + diff + '%' : '')],
+    [/^(?:·\s*)?(?:dificuldade|difficulty|難度)\s+(?:até|up to)\s+(\d+)%$/,
+      (m, diff) => '難度最高 ' + diff + '%'],
+    // 紀錄時間（+擊殺段）
+    [/^(?:Recorde|Record)[:：]\s*(\d+:\d{2}(?::\d{2})?)(?:\s*·\s*([\d.,]+) (?:abates|kills|次擊殺))?$/,
+      (m, t, kills) => '紀錄：' + t + (kills ? ' · ' + kills + ' 次擊殺' : '')],
+    // 續玩卡 fragment（<b> 切碎的文字節點，原文/EN/半翻；保留開頭標點語境）
+    [/^(\.\s*)?(?:Se descartar, a partida termina sem EXP, zeny nem loot|If you discard it, the run ends with no EXP, zeny or loot|如果丟棄它，本局將結束，沒有 EXP、Zeny 或戰利品)[.。]?$/,
+      (m, dot) => (dot ? '。' : '') + '如果丟棄它，本局將結束，沒有 EXP、Zeny 或戰利品。'],
+    [/^[:：]\s*(?:mesmo tempo, nível, habilidades, relíquias e o (?:loot|掉落物) que (?:já tinha|已經有) pegado\. Os (?:monstros|怪物) em volta começam do zero(?: 了)?|same time, level, skills, relics and the loot you had already picked up\. The monsters around start from scratch)[.。]?$/,
+      '：相同的時間、等級、技能、遺物與你已拾取的掉落物。周圍的怪物從頭開始。'],
+    // 大小模式值（title 屬性；模式值先被子字串翻中文後整串對不到字典）
+    [/^(?:Tamanho|Size|大小)[:：]\s*(Completo|Compacto|Mínimo|Full|Compact|Minimal|完整|精簡|最小)\s*\((?:Tab troca|Tab|Tab 切換)\)$/,
+      (m, mode) => '大小：' + ({ Completo: '完整', Compacto: '精簡', 'Mínimo': '最小',
+        Full: '完整', Compact: '精簡', Minimal: '最小' }[mode] || mode) + '（Tab 切換）'],
+    // 葉子用完 fragment（價格在 <b> 節點，fragment 到 for/por 為止）
+    [/^(?:Your (\d+) leaves for today are used up\. Buy one in the Shop for|Suas (\d+) folhas de hoje acabaram\. Compre uma na Loja por)$/,
+      (m, a, b) => '你今天的 ' + (a || b) + ' 片葉子用完了。在商店買一片，價格'],
+    // VIP 葉子重置半翻版（倒數時長非時鐘，不做台灣時間換算；客製 Double XP 不受影響）
+    [/^VIP 每天多得 \+(\d+) 片葉子。\s*它們將在 (\d+) h (\d+) min 重置（巴西利亞時間午夜）。$/,
+      'VIP 每天多得 +$1 片葉子。將於 $2 小時 $3 分鐘後重置（巴西利亞時間午夜）。'],
+    // 封存確認千分位（Seal=封存動詞非海豹寶寶；價格 2,250/2.250 不可被 \d+ 截斷）
+    [/^(?:Seal|Selar) (.+?)[?？]\s*(?:You put|Você põe|Você paga) ([\d.,]+) (?:Tribute into it now|de Tributo nele agora|de Tributo agora) and the item comes back locked, in red, in every Ritual of yours for ([\d.,]+), until you take it[.。]$/,
+      (m, item, a, b) => '要封存 ' + announceItemZh(item) + ' 嗎？你現在投入 ' + a
+        + ' 貢品，道具會在你的每次儀式中以紅色鎖定狀態回來，價格 ' + b + '，直到你拿走它。'],
+    [/^Selar (.+?)[?？]\s*Você (?:põe|paga) ([\d.,]+) de Tributo (?:nele )?agora e o item volta travado, em vermelho, em todo Ritual seu por ([\d.,]+), até você levar[.。]$/,
+      (m, item, a, b) => '要封存 ' + announceItemZh(item) + ' 嗎？你現在投入 ' + a
+        + ' 貢品，道具會在你的每次儀式中以紅色鎖定狀態回來，價格 ' + b + '，直到你拿走它。'],
+    // HP 括號尾 fragment
+    [/^(?:of )?max HP per second\)$/, '最大 HP／秒）'],
+    [/^HP per second\)$/, 'HP／秒）'],
+
 
     // ===== round82：市場截圖（清單按鈕應為上架/抽獎說明）+ 清單 __22 =====
     // 抽獎說明整句（EN/葡文/半翻譯；實際句比字典範本多 1st 數字，數字範本對不到）
@@ -527,7 +591,7 @@
     [/^(?:Quest|任務) turned in! \+(\d+) z (?:e|與) (.+)$/,
       (m,n,r)=>'任務已交付！+'+n+' z 與 '+announceItemZh(r.replace(/^(Raro|Rara|Épico|Comum) /,x=>({ 'Raro':'稀有 ','Rara':'稀有 ','Épico':'史詩 ','Comum':'普通 '}[x]||x)))],
     // 獲得道具（You got: Bow (Raro) / 你獲得了: Bow (稀有)）
-    [/^(?:You got|你獲得了)[:：]\s*(.+?)(?: \((Raro|Rara|Épico|Comum|Rare|Epic|Common|稀有|史詩|普通)\))?$/,
+    [/^(?:You got|Você pegou|你獲得了)[:：]\s*(.+?)(?: \((Raro|Rara|Épico|Épica|Comum|Lendário|Lendária|Rare|Epic|Common|Legendary|稀有|史詩|普通|傳說)\))?$/,
       (m,item,r)=>'你獲得了：'+announceItemZh(item)+(r?'（'+nameZh(r)+'）':'')],
     // 遺物出現/疊層（英文/葡文/半翻譯）
     [/^(?:A |出現了 )?(rara|épica|epica|comum|rare|epic|common) (?:relic appeared|遺物)[:：]\s*(.+?)[!！]$/,
@@ -574,8 +638,8 @@
       '劍士武器。歌曲會隨武器上市場與交易，並可用移除歌曲按鈕取出。'],
     [/^要把 (.+?) 鑲嵌進 (.+?) 嗎？武器可以帶著它上市場和交易。 To take it out later: Remove Song button on the weapon \(free\)[.。]$/,
       '要把 $1 鑲嵌進 $2 嗎？武器可以帶著它上市場和交易。之後要取出：用武器上的移除歌曲按鈕（免費）。'],
-    [/^(?:Tremor|震動)[!！] Stand (?:in|在) (?:the )?gap between the rings[.。]$/,
-      '震動！站在圓環之間的空隙。'],
+    [/^(Tremor|Pisão Sísmico|震動|地震踐踏)[!！]\s*(?:Fique no espaço entre os anéis|Stand (?:in|在) (?:the )?gap between the rings|站在圓環之間的空隙)[.。]?$/,
+      (m, name) => ({ Tremor: '震動', 'Pisão Sísmico': '地震踐踏' }[name] || name) + '！站在圓環之間的空隙。'],
     [/^♪ (?:Apples of Idun|伊登的蘋果（複數）)[:：] (?:heals|每秒治療最大 HP 的) ([\d.,]+)%?(?: of max HP per second)?$/,
       '♪ 伊登的蘋果：每秒治療最大 HP 的 $1%'],
     [/^♪ Now: (.+?)[!！](?: \((.+))?$/, (m,song,rest)=>'♪ 現在：'+nameZh(song)+'！'+(rest?'（'+effectZh(rest.replace(/\)$/,''))+'）':'')],
@@ -592,7 +656,7 @@
       '需要 $1 個攜帶用孵蛋器（$2 Ragna 點數）或 $3 個冒險攜帶用孵蛋器（$4 冒險點數）·'],
     [/^from this (?:character|角色)[.。] Your (\d+) are (?:bound|綁定) \(they came from purifying or (?:dismantling|拆解)\)[.。] Get (?:tradable|可交易) (.+?) in expeditions, on the (?:Market|市場) or by purifying (?:tradable|可交易) (?:rough ore|粗糙 ore) down (?:here|在這裡)[.。]$/,
       (m,n,mat)=>'（此角色的）。你的 '+n+' 個是綁定的（來自淨化或拆解）。可透過遠征、市場取得可交易的'+nameZh(mat)+'，或在下方淨化可交易的粗礦石取得。'],
-    [/^★ (?:Build|配裝)[:：]\s*(.+?) Nv (\d+)$/, (m,a,n)=>'★ 構築：'+nameZh(a)+' Lv '+n],
+    [/^★ (?:Build|配裝)[:：]\s*(.+?) (?:Nv|Lv) (\d+)$/, (m,a,n)=>'★ 構築：'+nameZh(a)+' Lv '+n],
     [/^★ Builds?$/, '★ 構築'],
 
     // ===== round77：未翻譯清單 __18 新字串（293 條）源頭組裝句 =====
@@ -750,7 +814,8 @@
         return DICT[pt + ': ' + norm] || DICT[m] || m;
       }],
     // 帳號句型：email 原樣保留，不進字典
-    [/^Conectado como (\S+@\S+)$/, '以 $1 登入中'],
+    [/^(?:Conectado como|Logged in as) (\S+@\S+)$/, '以 $1 登入中'],
+    [/^(?:My account|Minha conta) \((\S+@\S+)\)$/, '我的帳號 ($1)'],
     [/^Minha conta \((\S+@\S+)\)$/, '我的帳號 ($1)'],
     // round66：蛋掉落/稀有度/帶寵/站著不動組裝句（原文與半翻譯版）
     // round70：charsheet.js 葡文原版組裝句（O ovo (...) cai de: / Levando: / 稀有度標籤），
@@ -1422,13 +1487,13 @@
     [/^Job 50 in Act 2! Become a (.+?) again: open Character \(C\), Job tab, and click "Become (.+?)"\.$/,
       (m, a, b) => '第二幕 Job 50！再次成為 ' + nameZh(a) + '：開啟角色（C）、職業分頁，點擊「成為 ' + nameZh(b) + '」。'],
     [/^Job 50! You can now become a (.+?): open Character \(C\), Job tab, and choose\.$/,
-      (m, cls) => 'Job 50！你現在可以成為 ' + nameZh(cls) + '：開啟角色（C）、Job 分頁，然後選擇。'],
+      (m, cls) => 'Job 50！你現在可以成為 ' + classChoiceZh(cls) + '：開啟角色（C）、Job 分頁，然後選擇。'],
     [/^Job 50! You can now become a (.+?): open Character \(C\), Job tab, and click "Become (.+?)"\.$/,
       (m, a, b) => '職業 50！你現在可以成為 ' + nameZh(a) + '：開啟角色 (C)，職業分頁，並點擊「成為 ' + nameZh(b) + '」。'],
     [/^Place the (\d+) remaining Job points in the Job tab before becoming a (.+?)\.$/,
-      (m, n, cls) => '成為 ' + nameZh(cls) + ' 前，先把剩下的 ' + n + ' 點職業點數分配到職業分頁。'],
+      (m, n, cls) => '成為 ' + classChoiceZh(cls) + ' 前，先把剩下的 ' + n + ' 點職業點數分配到職業分頁。'],
     [/^Place the 1 remaining Job point in the Job tab before becoming a (.+?)\.$/,
-      (m, cls) => '成為 ' + nameZh(cls) + ' 前，先把剩下的 1 點職業點數分配到職業分頁。'],
+      (m, cls) => '成為 ' + classChoiceZh(cls) + ' 前，先把剩下的 1 點職業點數分配到職業分頁。'],
     [/^✦ Full bond with (.+?)! The pet aura now shines on your character\.$/,
       (m, pet) => '✦ 與 ' + nameZh(pet) + ' 羈絆全滿！寵物光環現在在你的角色身上發光。'],
     [/^Your (.+?) is already at max level \(5\): you can't hatch this egg\.$/,
@@ -1516,6 +1581,13 @@
   function collectMissing(s) {
     if (s.length < 3 || s.length > 1000) return;
     if (MISSING.has(s)) return; // round102:已收過的先擋,harvest/重掃不重跑整串檢查
+    // round131：已是正確顯示/徽章/計數/帳號框架，不進未翻譯清單
+    if (/^\d+ FPS$/i.test(s)) return; // HUD 幀數計數
+    if (/^\/[a-z$]+ · (?:.*[\u4e00-\u9fff].*|Ok|Zeny)$/i.test(s)) return; // 表情指令列（說明已中文）
+    if (/^[\[♛\s]*VIP[\]\s]*$/.test(s)) return; // VIP 徽章
+    if (/^· (?:Base Lv|Job Lv|Job|Lv \d+|Base \d+)$/.test(s)) return; // 等級片段
+    if (/^[+-][\d.,]+% (?:HP|SP)$/.test(s)) return; // 效果數值列，已是正確顯示
+    if (/^(?:Conectado como|Logged in as|Minha conta|My account|以|我的帳號)[^\n]*\S+@\S+\.\S+/.test(s)) return; // 帳號框架+email，email 永不入清單/字典
     if (!/[A-Za-zÀ-ÿ]{2,}/.test(s)) return; // 至少 2 個拉丁字母，跳過純數字/符號
     // round77：已是中文譯文、只剩慣用縮寫（AGI/DEX/HP/Base/Job/Lv/MVP…）的
     // 字串不收集——源頭攔截/子字串翻好的數值列被重掃時曾整批誤收進清單。
@@ -1525,7 +1597,7 @@
       // 玩家名永遠不翻、不收集，整句不進未翻譯清單
       if (/^.+? 在.+獲得了.+[!！]$/.test(s) || /^.+? 獲得了.+[!！]$/.test(s)) return;
       const KEPT = new Set(['Base', 'Job', 'EXP', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss',
-        'Ragna', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF',
+        'Ragna', 'Survivors', 'Zeny', 'zeny', 'PvP', 'NPC', 'INT', 'STR', 'VIT', 'AGI', 'DEX', 'LUK', 'ATK', 'MATK', 'DEF', 'MDEF',
         'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'DPS', 'XP', 'AI', 'PC', 'HUD', 'Enter', 'Esc', 'z']);
       const foreign = (s.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => !KEPT.has(w));
       if (!foreign.length) return;
@@ -1583,38 +1655,45 @@
   // 更會把原文子字串再展開一次、中文越接越長無限迴圈。譯文若同時是字典
   // key 且另有譯法（AGI→AGI 敏捷），不列入，原文照常翻譯。
   const ALREADY_TRANSLATED = new Set();
-  for (const v of Object.values(DICT)) {
+  // round80 打字機對話：逐字顯示時文字是完整句的前綴，整串對不到字典，
+  // 子字串又會切碎成半翻譯。長字典句建前綴索引，命中就回傳譯文的
+  // 對應比例前綴（中文逐字顯示）；收集器也不收這類前綴。
+  const LONG_PREFIX_INDEX = new Map();
+  // round131 載入最佳化：ALREADY/SUBSTRING/LONG_PREFIX 三索引合併單趟
+  // 全字典掃描（原三趟約 180ms，inject 當下同步阻塞載入畫面）。
+  // 條件與推入順序與原三迴圈逐項等價。
+  for (const [k, v] of Object.entries(DICT)) {
     if (typeof v === 'string' && v && !(v in DICT && DICT[v] !== v)) ALREADY_TRANSLATED.add(v);
-  }
-  for (const k of Object.keys(DICT)) {
+    if (k.length >= 40 && typeof v === 'string' && /[\u4e00-\u9fff]/.test(v)
+      && !/\{\d+\}|\{[a-z]+\}/.test(k)) { // round82：44 字全句（失落之歌）也要索引
+      const head = k.slice(0, 8);
+      if (!LONG_PREFIX_INDEX.has(head)) LONG_PREFIX_INDEX.set(head, []);
+      LONG_PREFIX_INDEX.get(head).push([k, v]);
+    }
     if (k.length < 4 || k.length > 60) continue;
     if (SUBSTRING_BLOCK.has(k)) continue; // 通用短詞不做子字串替換，避免 +10% Good. 變 +10% 好。
     if (/\{\d+\}/.test(k)) continue; // 數字範本條目不做子字串替換
     // 譯文包含原文的條目（雙語搜尋關鍵字）只整串命中，不做子字串展開，
     // 否則譯文裡的原文片段會被再換成整條譯文、每翻一次多接一段中文。
-    if (DICT[k] !== k && typeof DICT[k] === 'string' && DICT[k].includes(k)) continue;
+    if (v !== k && typeof v === 'string' && v.includes(k)) continue;
     const first = (k.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/) || [])[0];
     if (!first) continue;
     if (!SUBSTRING_INDEX.has(first)) SUBSTRING_INDEX.set(first, []);
     SUBSTRING_INDEX.get(first).push([
       new RegExp('(?<![A-Za-zÀ-ÿ0-9_])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ0-9_])', 'g'),
-      DICT[k], k.length,
+      v, k.length,
     ]);
   }
   for (const rules of SUBSTRING_INDEX.values()) rules.sort((a, b) => b[2] - a[2]);
-
-  // round80 打字機對話：逐字顯示時文字是完整句的前綴，整串對不到字典，
-  // 子字串又會切碎成半翻譯。長字典句建前綴索引，命中就回傳譯文的
-  // 對應比例前綴（中文逐字顯示）；收集器也不收這類前綴。
-  const LONG_PREFIX_INDEX = new Map();
-  for (const [k, v] of Object.entries(DICT)) {
-    if (k.length < 40 || typeof v !== 'string' || !/[\u4e00-\u9fff]/.test(v)) continue; // round82：44 字全句（失落之歌）也要索引
-    if (/\{\d+\}|\{[a-z]+\}/.test(k)) continue;
-    const head = k.slice(0, 8);
-    if (!LONG_PREFIX_INDEX.has(head)) LONG_PREFIX_INDEX.set(head, []);
-    LONG_PREFIX_INDEX.get(head).push([k, v]);
-  }
+  // round131：短標題打字機前綴（全長<20，長字典句索引收不到）；
+  // 只認完整標題的精確前綴，不降低全域門檻（防玩家名誤判）。
+  const SHORT_PREFIX_ZH = { '♪ The Lost Son': '♪ 失落之子' };
   function longPrefixZh(s) {
+    for (const [full, zh] of Object.entries(SHORT_PREFIX_ZH)) {
+      if (s.length >= 3 && s.length < full.length && full.startsWith(s)) {
+        return zh.slice(0, Math.max(1, Math.ceil(zh.length * s.length / full.length)));
+      }
+    }
     // round81：短字串/單詞不是打字機前綴——玩家名 Frizsaber 曾被當成
     // 公告長句（Frizsaber conseguiu…）的前綴翻成中文前綴
     if (s.length < 20 || !s.includes(' ')) return null;
@@ -1668,7 +1747,7 @@
   // #chat-log 每行 div.cl，玩家訊息 <b>名字</b>: 內容，系統公告帶
   // cl-gdrop/cl-gevent/cl-gpromo/cl-gpvp/cl-adm 類別；公會聊天
   // .g-wlist .g-msg。
-  const CHAT_SYSTEM_CLS = ['cl-adm', 'cl-gdrop', 'cl-gevent', 'cl-gpromo', 'cl-gpvp'];
+  const CHAT_SYSTEM_CLS = ['cl-adm', 'cl-gdrop', 'cl-gevent', 'cl-gpromo', 'cl-gpvp', 'cl-grefino']; // round131:精煉活動公告
   function isChatProtectedTextNode(node) {
     const p = node.parentNode;
     if (!p || p.nodeType !== Node.ELEMENT_NODE) return false;
@@ -1680,6 +1759,11 @@
       if (!b) return false;
       if (p === b) return true; // 玩家名字永遠不動
       if (p === line) return true; // 訊息本體維持原文不翻
+      // round131：玩家文字包在 <span data-notr>（atlas CU），巢狀節點同樣保護；
+      // 道具連結 <a class="cl-item"> 不在 data-notr 內，照常字典翻譯。
+      // 只在 chat-log 非系統行認 data-notr（系統行上方已放行），
+      // 全域認會擋掉 atlaswin 等需要翻譯的 data-notr 節點。
+      if (p.closest && p.closest('[data-notr]')) return true;
       return false; // 訊息內道具連結等巢狀元素照常字典翻譯
     }
     const g = p.closest && p.closest('.g-wlist .g-msg');
