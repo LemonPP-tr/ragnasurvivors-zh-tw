@@ -6,9 +6,6 @@
 // 聊天系統公告照常字典/句型翻譯。
 (function () {
   'use strict';
-  // 緋紅之樹法陣放大旗標 runtime 一注入就設（round97），不等面板建立；
-  // atlas patch 本身直接讀 localStorage，此旗標僅供診斷/相容舊 loader。
-  try { window.__zhTwMagicScale = localStorage.getItem('zhTwMagicBig2') === '0' ? 1 : 3; } catch (e) { window.__zhTwMagicScale = 3; }
   // 字典相容：舊扁平格式直接用；v2 分類格式（_format:2）攤平主原文→zh。
   const DICT = (() => {
     const raw = window.__ragnaZhTwDict || {};
@@ -3824,31 +3821,6 @@
     autoOpenChk.addEventListener('change', () => {
       brState.autoOpen = autoOpenChk.checked;
       brSave();
-    });
-    // 緋紅之樹法陣純顯示放大3倍（round96）：只改畫面 size，不改判定半徑
-    const rowMagic = document.createElement('label');
-    const magicChk = document.createElement('input');
-    magicChk.type = 'checkbox';
-    magicChk.checked = localStorage.getItem('zhTwMagicBig2') !== '0'; // 預設開啟；舊鍵 zhTwMagicBig 不再讀（預設關時期可能存成 '0'）
-    window.__zhTwMagicScale = magicChk.checked ? 3 : 1;
-    magicChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
-    rowMagic.appendChild(magicChk);
-    rowMagic.appendChild(document.createTextNode(' 緋紅之樹法陣放大3倍（僅顯示）'));
-    panel.appendChild(rowMagic);
-    const magicStatus = document.createElement('div');
-    magicStatus.style.cssText = 'opacity:.85;font-size:12px';
-    const magicDiag = () => {
-      const hook = String(window.__bodyHook || '');
-      const intercepted = /atlas:[^,]*:magic[1-9]/.test(hook);
-      magicStatus.textContent = '法陣放大：' + (magicChk.checked ? '開' : '關') +
-        ' · 攔截：' + (intercepted ? '已攔截' : '未攔截（需 Dynamic API 並點油猴更新）');
-    };
-    magicDiag();
-    panel.appendChild(magicStatus);
-    panel.appendChild(document.createElement('br'));
-    magicChk.addEventListener('change', () => {
-      window.__zhTwMagicScale = magicChk.checked ? 3 : 1;
-      try { localStorage.setItem('zhTwMagicBig2', magicChk.checked ? '1' : '0'); magicDiag(); } catch (e) {}
     });
     panel.appendChild(note);
     panel.appendChild(status);

@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.15
+// @version      1.3.7.16
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -401,7 +401,7 @@
       }
       return { code: out, wrapped, substituted };
     }
-    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']; // atlas 先 patch：同步抓檔逾時跳過後段時，法陣放大與 atlas 翻譯不被 main 擠掉（round97）
+    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']; // atlas 先 patch：同步抓檔逾時跳過後段時，atlas 翻譯不被 main 擠掉
     const patched = [];
     try {
       const indexMatch = home.match(/\/assets\/index-[\w-]+\.js/);
@@ -418,8 +418,7 @@
       for (const prefix of BODY_PREFIXES) {
         // 同步抓檔總時限：慢網路時不要白卡載入，逾時就跳過剩餘本體攔截，
         // 已 patch 的照用，其餘退回 runtime 畫面替換（沒開動態 API 也適用）
-        // atlas 已預抓在手，不受逾時跳過（round98：預抓本身吃掉時限時，
-        // atlas 被跳過＝法陣 patch 永遠沒進去，實機沒放大）
+        // atlas 已預抓在手，不受逾時跳過
         if (prefix !== 'atlas' && Date.now() - hookStarted > 4000) {
           console.warn('[Ragna 繁中] 本體攔截同步抓檔逾時，跳過 ' + prefix + ' 之後檔案');
           break;
@@ -433,26 +432,13 @@
           try { r = patchModuleCode(body); }
           catch (e) {
             // atlas 翻譯 patch 失敗時退回未翻譯原碼（相對路徑已改寫），
-            // 法陣放大照樣套用，不讓整檔攔截陪葬（round98）
+            // 不讓整檔攔截陪葬
             if (prefix !== 'atlas') throw e;
-            console.warn('[Ragna 繁中] atlas 翻譯 patch 失敗，退回原碼+法陣放大', e && e.message);
+            console.warn('[Ragna 繁中] atlas 翻譯 patch 失敗，退回原碼', e && e.message);
             r = { code: body, wrapped: 0, substituted: 0 };
           }
-          // 緋紅之樹紅色法陣純顯示放大（round96-98）：只改 magic 圖層 size，
-          // 不碰 this.rad（貢品判定/生怪半徑）。在 patchModuleCode 之後套用，
-          // 注入字串不被翻譯掃描改寫。倍率儀式建立當下讀 localStorage 新鍵
-          // zhTwMagicBig2（預設開、存 '0' 才關；舊鍵 zhTwMagicBig 在預設關
-          // 時期可能被存成 '0'，不再讀它，避免擋住預設開）。
-          let magicHits = 0;
-          if (prefix === 'atlas') {
-            r.code = r.code.replace(/this\.magic\.size=this\.rad\*([\w$]+)\*\.92/g, (m0, v) => {
-              magicHits++;
-              return 'this.magic.size=this.rad*' + v + "*.92*(localStorage.getItem('zhTwMagicBig2')==='0'?1:3)";
-            });
-            if (!magicHits) console.warn('[Ragna 繁中] 法陣放大 patch 未命中 atlas（結構已改版）');
-          }
           imports[location.origin + filePath] = URL.createObjectURL(new Blob([ZH_GUARD + r.code], { type: 'text/javascript' }));
-          patched.push(prefix + ':' + r.substituted + '+' + r.wrapped + (prefix === 'atlas' ? ':magic' + magicHits : ''));
+          patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
         } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
       }
     } catch (e) { console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message); }
