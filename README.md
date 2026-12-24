@@ -2,7 +2,7 @@
 
 RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁體中文翻譯，以油猴（Tampermonkey）userscript 套用。作者：米米。
 
-**目前版本：1.3.7.18**
+**目前版本：1.3.7.19**
 
 ## 安裝
 
@@ -31,6 +31,10 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - `runtime.js`：翻譯引擎與懶人模式
 - `dict.json`／`dict.v2.json`：翻譯字典
 - `manifest.json`：版本與檔案驗證清單
+
+## 1.3.7.19 更新
+
+- 修抽獎兩欄卡載入中、販售道具凍結：runtime 不再攔截 fetch/XHR（抽獎/販售資料鏈原樣直通）、點擊補掃只掃可見面板不掃全頁、翻譯回音先擋不重跑、面板顯示源頭攔截診斷
 
 ## 1.3.7.18 更新
 

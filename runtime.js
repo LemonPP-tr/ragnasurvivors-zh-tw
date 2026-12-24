@@ -1941,87 +1941,11 @@
   }
   window.__zhTwItemsIntercept = { stats: itemsStats, isItemsUrl, translateItemsData };
 
-  if (window.fetch && !window.fetch.__zhTwPatched) {
-    const origFetch = window.fetch;
-    const patched = function (...args) {
-      const url = typeof args[0] === 'string' ? args[0]
-        : (args[0] && args[0].url) || '';
-      const p = origFetch.apply(this, args);
-      if (isItemsUrl(url)) {
-        // 源頭替換：讀 clone、換中文、回傳新 Response；失敗退回原回應
-        return p.then(async (res) => {
-          try {
-            if (!res.ok) return res;
-            const data = JSON.parse(await res.clone().text());
-            const zh = translateItemsData(data);
-            if (!zh) return res;
-            itemsStats.fetch++;
-            const headers = new Headers(res.headers);
-            headers.delete('content-length');
-            headers.delete('content-encoding');
-            headers.set('content-type', 'application/json; charset=utf-8');
-            return new Response(JSON.stringify(zh), {
-              status: res.status, statusText: res.statusText, headers,
-            });
-          } catch (e) { itemsStats.failed++; return res; }
-        });
-      }
-      p.then((res) => {
-        try {
-          const type = (res.headers && res.headers.get('content-type')) || '';
-          const len = Number((res.headers && res.headers.get('content-length')) || 0);
-          if (/json|text/.test(type) && !(len > 262144) && !isDataUrl(url)) {
-            const clone = res.clone();
-            harvestIdle(() => clone.text().then(harvestText).catch(() => {}));
-          }
-        } catch (e) { /* ignore */ }
-      }).catch(() => {});
-      return p;
-    };
-    patched.__zhTwPatched = true;
-    window.fetch = patched;
-  }
-  if (window.XMLHttpRequest && !XMLHttpRequest.prototype.__zhTwPatched) {
-    XMLHttpRequest.prototype.__zhTwPatched = true;
-    const origOpen = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function (...args) {
-      const url = args[1];
-      if (isItemsUrl(url)) {
-        // XHR 源頭替換（盡力而為）：readyState 4 時以 defineProperty 遮蔽
-        // response/responseText；我們的監聽在 open 時註冊，通常早於遊戲
-        // 的處理器。遮蔽失敗就維持原文，不擋載入。
-        this.addEventListener('readystatechange', () => {
-          if (this.readyState !== 4 || this.__zhTwItemsDone) return;
-          this.__zhTwItemsDone = true;
-          try {
-            const raw = (!this.responseType || this.responseType === 'text')
-              ? this.responseText : JSON.stringify(this.response);
-            const zh = translateItemsData(JSON.parse(raw));
-            if (!zh) return;
-            const text = JSON.stringify(zh);
-            Object.defineProperty(this, 'responseText', { configurable: true, get: () => text });
-            Object.defineProperty(this, 'response', {
-              configurable: true,
-              get: () => (this.responseType === 'json' ? zh : text),
-            });
-            itemsStats.xhr++;
-          } catch (e) { itemsStats.failed++; /* 維持原文 */ }
-        });
-      } else if (!isDataUrl(url)) {
-        this.addEventListener('load', () => {
-          const xhr = this;
-          harvestIdle(() => {
-            try {
-              if (!xhr.responseType || xhr.responseType === 'text') harvestText(xhr.responseText);
-              else if (xhr.responseType === 'json') harvest(xhr.response, 0);
-            } catch (e) { /* ignore */ }
-          });
-        });
-      }
-      return origOpen.apply(this, args);
-    };
-  }
-
+  // round103:不再攔截 fetch/XHR。抽獎 /api/rifa、販售 charsheet 都先
+  // await items/loot 資料鏈;runtime clone+parse+new Response 與 bridge
+  // __zh.items 雙重處理搶主執行緒/改回應,是兩畫面卡載入/凍結共同鏈。
+  // items-en 源頭翻譯由 loader bridge patch2 負責;無 Dynamic 時 DOM 補翻。
+  // 遊戲所有 fetch/XHR(含 /api/rifa)原樣直通,promise 不被我們延遲。
   // 1) DOM 文字替換
   // 輸入框裡玩家填的名字/ID 絕對不翻譯、不改動：永遠不碰 input/textarea 的
   // value，也不翻它們與 contenteditable 內部的文字；只翻 placeholder/title/
@@ -2080,9 +2004,9 @@
         }
         return;
       }
+      if (isOwnEcho(cur, WRITTEN_TEXT.get(node))) return; // round103:先擋回音,不重跑 translate
       const t = translate(cur);
       if (t === cur) return;
-      if (isOwnEcho(cur, WRITTEN_TEXT.get(node))) return;
       node.nodeValue = t;
       WRITTEN_TEXT.set(node, t);
       return;
@@ -2096,10 +2020,10 @@
     for (const attr of TRANSLATED_ATTRS) {
       const v = node.getAttribute && node.getAttribute(attr);
       if (v && /[A-Za-z\u00c0-\u00ff]/.test(v)) {
+        const written = WRITTEN_ATTR.get(node) || {};
+        if (isOwnEcho(v, written[attr])) continue; // round103:先擋回音
         const t = translate(v);
         if (t === v) continue;
-        const written = WRITTEN_ATTR.get(node) || {};
-        if (isOwnEcho(v, written[attr])) continue;
         node.setAttribute(attr, t);
         written[attr] = t;
         WRITTEN_ATTR.set(node, written);
@@ -3853,6 +3777,11 @@
       brSave();
     });
     panel.appendChild(note);
+    const hookNote = document.createElement('div');
+    hookNote.style.cssText = 'opacity:.8';
+    hookNote.textContent = '源頭攔截：' + ((window.__bodyHook && window.__bodyHook !== 'fallback')
+      ? '已啟用' : '未啟用（商人等專用流程需 Tampermonkey 內容腳本 API 動態）');
+    panel.appendChild(hookNote);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
@@ -4513,7 +4442,14 @@
         if (m.type === 'attributes') translateNode(m.target); // placeholder 等標籤屬性後到也要翻
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
-      antibotScan(); // 快速檢查出現/換新題時標怪物英文名
+      // round103:antibot 只在新增節點含檢查面板時掃,不每批 query
+      for (const m of mutations) {
+        let hit = false;
+        if (m.addedNodes) for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && (n.classList?.contains('antibot') || n.querySelector?.('.antibot-opt'))) { hit = true; break; }
+        }
+        if (hit) { antibotScan(); break; }
+      }
       // FPS:局內HUD每幀變動都觸發observer,背包相關變動才掃保留清單;
       // 開背包靠click監聽、結算出現靠1秒定時器,閘門不影響功能。
       let brTouch = false;
@@ -4536,6 +4472,12 @@
     // WASD keydown 到多個目標，之前全被這裡接住、每幀全頁掃描，畫面非常卡；
     // 使用者按住 WASD/方向鍵移動與按鍵 repeat 也不開面板，一併略過。
     // 補掃再加節流合併：250ms 內只排一輪，rAF 也可取消，不重複掃。
+    // round103:補掃只掃可見面板,不再全頁 translateNode(body)。
+    // 販售/抽獎開啟當下全頁掃描(含聊天/物品欄 title)搶主執行緒凍結。
+    const rescanPanels = () => {
+      document.querySelectorAll('#rifa:not(.hidden),#charsheet:not(.hidden),#dialog:not(.hidden),.uidlg,#bag:not(.hidden)')
+        .forEach((el) => translateNode(el, { skipHidden: true }));
+    };
     let burstTimers = [];
     let burstRaf = 0;
     let burstLastAt = 0;
@@ -4547,10 +4489,10 @@
       burstLastAt = now;
       burstTimers.forEach(clearTimeout); burstTimers = [];
       if (burstRaf) cancelAnimationFrame(burstRaf);
-      burstRaf = requestAnimationFrame(() => { burstRaf = 0; if (document.body) translateNode(document.body, { skipHidden: true }); });
+      burstRaf = requestAnimationFrame(() => { burstRaf = 0; rescanPanels(); });
       // round100:全頁補掃由 rAF+60+180 三次減為 rAF+180 兩次，
       // MutationObserver 已即時處理新增節點，補掃只是保險。
-      burstTimers.push(setTimeout(() => { if (document.body) translateNode(document.body, { skipHidden: true }); }, 180));
+      burstTimers.push(setTimeout(rescanPanels, 180));
     };
     document.addEventListener('pointerdown', burstRescan, true);
     document.addEventListener('keydown', burstRescan, true);
