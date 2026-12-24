@@ -11,7 +11,7 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 簡單講：
 
 1. 安裝 [Tampermonkey](https://www.tampermonkey.net/)
-2. Tampermonkey 設定模式改「進階」，內容腳本 API 改「使用者腳本 API 動態」，拉到最下面按儲存
+2. 建議開啟源頭攔截：Tampermonkey 設定模式改「進階」，內容腳本 API 改「使用者腳本 API 動態」，拉到最下面按儲存。沒開也能用，會自動改走畫面替換翻譯，只是第一次點開可能先閃原文、漏翻較多
 3. 點這個連結安裝腳本：https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 4. 開遊戲重新整理，就是繁體中文；之後翻譯更新會自動同步，不用重裝
 
@@ -31,6 +31,11 @@ RO 同人網頁遊戲 [Ragna Survivors](https://ragnasurvivors.online/) 的繁�
 - `runtime.js`：翻譯引擎與懶人模式
 - `dict.json`／`dict.v2.json`：翻譯字典
 - `manifest.json`：版本與檔案驗證清單
+
+## 常見問題
+
+- 卡在載入中：把油猴腳本更新到 1.3.7.2 以上再重新整理。1.3.7.2 修正了字典變大後載入逾時被誤判重載的問題
+- 沒開「使用者腳本 API 動態」：能正常進遊戲，翻譯走畫面替換，第一次點開可能閃原文、組裝句漏翻較多；開了翻譯最完整
 
 ## 說明
 
