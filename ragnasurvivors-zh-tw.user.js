@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.13
+// @version      1.3.7.14
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -401,7 +401,7 @@
       }
       return { code: out, wrapped, substituted };
     }
-    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
+    const BODY_PREFIXES = hookLevel === 'i18n' ? [] : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']; // atlas 先 patch：同步抓檔逾時跳過後段時，法陣放大與 atlas 翻譯不被 main 擠掉（round97）
     const patched = [];
     try {
       const indexMatch = home.match(/\/assets\/index-[\w-]+\.js/);
@@ -427,15 +427,21 @@
         try {
           let body = (prefix === 'atlas' && atlasCode) ? atlasCode : read(filePath);
           body = body.replaceAll('"./', '"' + location.origin + '/assets/');
-          // 緋紅之樹紅色法陣純顯示放大（round96）：只改 magic 圖層 size，
-          // 不碰 this.rad（貢品判定/生怪半徑），開關由 runtime 設 window 旗標
+          // 緋紅之樹紅色法陣純顯示放大（round96/97）：只改 magic 圖層 size，
+          // 不碰 this.rad（貢品判定/生怪半徑）。倍率在儀式建立當下直接讀
+          // localStorage（預設開、存 '0' 才關），不依賴 runtime 面板建立
+          // 時機設 window 旗標——實機沒放大即此溝通鏈斷掉（round97）。
+          let magicHits = 0;
           if (prefix === 'atlas') {
-            body = body.replace(/this\.magic\.size=this\.rad\*([\w$]+)\*\.92/,
-              'this.magic.size=this.rad*$1*.92*(window.__zhTwMagicScale||1)');
+            body = body.replace(/this\.magic\.size=this\.rad\*([\w$]+)\*\.92/g, (m0, v) => {
+              magicHits++;
+              return 'this.magic.size=this.rad*' + v + "*.92*(localStorage.getItem('zhTwMagicBig')==='0'?1:3)";
+            });
+            if (!magicHits) console.warn('[Ragna 繁中] 法陣放大 patch 未命中 atlas（結構已改版）');
           }
           const r = patchModuleCode(body);
           imports[location.origin + filePath] = URL.createObjectURL(new Blob([ZH_GUARD + r.code], { type: 'text/javascript' }));
-          patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
+          patched.push(prefix + ':' + r.substituted + '+' + r.wrapped + (prefix === 'atlas' ? ':magic' + magicHits : ''));
         } catch (e) { console.warn('[Ragna 繁中] 本體攔截跳過 ' + prefix, e && e.message); }
       }
     } catch (e) { console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message); }

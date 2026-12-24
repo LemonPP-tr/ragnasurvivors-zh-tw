@@ -6,6 +6,9 @@
 // 聊天系統公告照常字典/句型翻譯。
 (function () {
   'use strict';
+  // 緋紅之樹法陣放大旗標 runtime 一注入就設（round97），不等面板建立；
+  // atlas patch 本身直接讀 localStorage，此旗標僅供診斷/相容舊 loader。
+  try { window.__zhTwMagicScale = localStorage.getItem('zhTwMagicBig') === '0' ? 1 : 3; } catch (e) { window.__zhTwMagicScale = 3; }
   // 字典相容：舊扁平格式直接用；v2 分類格式（_format:2）攤平主原文→zh。
   const DICT = (() => {
     const raw = window.__ragnaZhTwDict || {};
@@ -4434,8 +4437,20 @@
       setTimeout(done, 3000); // 保險:校正卡住也要關回去還原
     }, 50);
   }
+  let brBtnEl = null;
+  function brLabelBtn() {
+    if (!brBtnEl || !brBtnEl.isConnected) brBtnEl = document.getElementById('bag-btn');
+    if (!brBtnEl || brBtnEl.querySelector('[data-zh-tw-bag-label]')) return;
+    const lab = document.createElement('span');
+    lab.setAttribute('data-zh-tw-ui', '1');
+    lab.setAttribute('data-zh-tw-bag-label', '1');
+    lab.textContent = '有物品篩選';
+    lab.style.cssText = 'display:block;font-size:11px;line-height:1.2;pointer-events:none';
+    brBtnEl.appendChild(lab);
+  }
   function brScan() {
     if (!document.body) return;
+    brLabelBtn();
     if (!brBagEl || !brBagEl.isConnected) brBagEl = document.getElementById('bag');
     const now = Date.now();
     if (brBagEl && !brBagEl.classList.contains('hidden')) {
