@@ -3889,6 +3889,145 @@
   };
   // === 懶人模式結束 ===
 
+  // === antibot 快速檢查怪物英文名標籤（round89）===
+  // 格子 canvas 無怪物 id；用遊戲自己的 sprite 圖集把題目池 14 隻
+  // 以相同公式畫參考圖做像素比對，認出才標英文名。只標名字，
+  // 絕不自動點擊/作答；認不出不標、不猜。
+  const AB_POOL = [
+    ['poring', 'Poring'], ['lunatic', 'Lunatic'], ['fabre', 'Fabre'],
+    ['rocker', 'Rocker'], ['drops', 'Drops'], ['poporing', 'Poporing'],
+    ['spore', 'Spore'], ['hornet', 'Hornet'], ['smokie', 'Smokie'],
+    ['yoyo', 'Yoyo'], ['creamy', 'Creamy'], ['mandragora', 'Mandragora'],
+    ['skeleton', 'Skeleton'], ['zombie', 'Zombie'],
+  ];
+  let abAtlasPromise = null;
+  const abRefCache = new Map(); // size -> [{name, data}]
+  function abLoadAtlas() {
+    if (abAtlasPromise) return abAtlasPromise;
+    const tryLoad = async (suffix) => {
+      const [jr, ir] = await Promise.all([
+        fetch('/sprites/_thumbs.json' + suffix),
+        fetch('/sprites/_thumbs.png' + suffix),
+      ]);
+      if (!jr.ok || !ir.ok) throw new Error('atlas http');
+      const meta = await jr.json();
+      if (!meta || !meta.t) throw new Error('atlas meta');
+      const img = await createImageBitmap(await ir.blob());
+      return { img, t: meta.t };
+    };
+    abAtlasPromise = tryLoad('?v=de2e7733a46a')
+      .catch(() => tryLoad(''))
+      .catch(() => { abAtlasPromise = null; return null; });
+    return abAtlasPromise;
+  }
+  // 與遊戲 charsheet Bn 相同畫法：84*dpr canvas、scale 公式、無平滑
+  function abDrawRef(atlas, id, size) {
+    const cell = atlas.t[id];
+    if (!cell) return null;
+    const [x, y, w, h, ox, oy] = cell;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    let l = Math.min(size * 0.9 / w, size * 0.9 / h, 6 * dpr);
+    if (l >= 1.5) l = Math.floor(l * 2) / 2;
+    const ctx = c.getContext('2d');
+    const dx = Math.round((size - w * l) / 2 + ox * l);
+    const dy = Math.round((size - h * l) / 2 + oy * l);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(atlas.img, x, y, w, h, dx - ox * l, dy - oy * l, w * l, h * l);
+    return ctx.getImageData(0, 0, size, size).data;
+  }
+  async function abRefs(size) {
+    if (abRefCache.has(size)) return abRefCache.get(size);
+    const atlas = await abLoadAtlas();
+    if (!atlas) return null;
+    const refs = [];
+    for (const [id, name] of AB_POOL) {
+      const data = abDrawRef(atlas, id, size);
+      if (data) refs.push({ name, data });
+    }
+    abRefCache.set(size, refs);
+    return refs;
+  }
+  function abMatch(canvas, refs) {
+    const size = canvas.width;
+    if (!size || canvas.height !== size) return null;
+    let data;
+    try { data = canvas.getContext('2d').getImageData(0, 0, size, size).data; }
+    catch (e) { return null; }
+    let best = null, second = Infinity;
+    for (const ref of refs) {
+      if (ref.data.length !== data.length) continue;
+      let diff = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (Math.abs(data[i] - ref.data[i]) > 24 ||
+            Math.abs(data[i + 1] - ref.data[i + 1]) > 24 ||
+            Math.abs(data[i + 2] - ref.data[i + 2]) > 24 ||
+            Math.abs(data[i + 3] - ref.data[i + 3]) > 24) diff++;
+      }
+      const ratio = diff / (size * size);
+      if (!best || ratio < best.ratio) { second = best ? best.ratio : second; best = { name: ref.name, ratio }; }
+      else if (ratio < second) second = ratio;
+    }
+    // 精確命中才標：最佳差異極小且與第二名差距明顯
+    if (best && best.ratio < 0.01 && second > best.ratio + 0.02) return best.name;
+    return null;
+  }
+  function abLabel(btn, name, idx) {
+    if (btn.querySelector('[data-zh-tw-ab-label]')) return;
+    const cellW = btn.clientWidth || 110;
+    // 字體明顯：粗體盡量大，量測後縮到不超過格子寬度
+    let fs = 22;
+    const meas = document.createElement('canvas').getContext('2d');
+    const fits = (px) => {
+      meas.font = '900 ' + px + 'px Nunito, Arial, sans-serif';
+      return meas.measureText(name).width + 14 <= cellW;
+    };
+    while (fs > 13 && !fits(fs)) fs -= 1;
+    const lab = document.createElement('span');
+    lab.setAttribute('data-zh-tw-ui', '1');
+    lab.setAttribute('data-zh-tw-ab-label', name);
+    lab.textContent = name;
+    const firstRow = idx < 3;
+    lab.style.cssText =
+      'position:absolute;left:50%;transform:translateX(-50%);' +
+      (firstRow ? 'top:-15px;' : 'bottom:-15px;') +
+      'z-index:5;pointer-events:none;white-space:nowrap;' +
+      'font:900 ' + fs + 'px Nunito, Arial, sans-serif;line-height:1.15;' +
+      'color:#fff;background:rgba(90,40,160,.92);border:2px solid #fff;' +
+      'border-radius:999px;padding:1px 8px;box-shadow:0 1px 4px rgba(0,0,0,.45);' +
+      'text-shadow:0 1px 2px rgba(0,0,0,.6)';
+    if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+    btn.style.overflow = 'visible';
+    btn.appendChild(lab);
+  }
+  let abScanning = false;
+  async function antibotScan() {
+    if (abScanning || !document.body) return;
+    const opts = document.querySelectorAll('.antibot .antibot-opt');
+    if (!opts.length) return;
+    abScanning = true;
+    try {
+      const pending = [];
+      opts.forEach((btn, idx) => {
+        if (btn.dataset.zhTwAb) return;
+        const canvas = btn.querySelector('canvas.spr') || btn.querySelector('canvas');
+        if (canvas && canvas.width) pending.push({ btn, idx, canvas });
+      });
+      if (!pending.length) return;
+      const refs = await abRefs(pending[0].canvas.width);
+      if (!refs) return;
+      for (const { btn, idx, canvas } of pending) {
+        if (!btn.isConnected || btn.dataset.zhTwAb) continue;
+        const name = abMatch(canvas, refs);
+        btn.dataset.zhTwAb = name || 'unknown';
+        if (name) abLabel(btn, name, idx);
+      }
+    } catch (e) { /* 標籤失敗不影響驗證本身 */ }
+    finally { abScanning = false; }
+  }
+  // === antibot 標籤結束 ===
+
   function startDom() {
     if (!document.body) return;
     // 右下角橫列（右邊留 64px 避開遊戲右側一排按鍵）：未翻譯按鈕在懶人模式左邊，
@@ -3906,6 +4045,7 @@
     bar.appendChild(amBuildUi());
     document.body.appendChild(bar);
     translateNode(document.body);
+    antibotScan();
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === 'characterData') {
@@ -3917,6 +4057,7 @@
         if (m.type === 'attributes') translateNode(m.target); // placeholder 等標籤屬性後到也要翻
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
+      antibotScan(); // 快速檢查出現/換新題時標怪物英文名
     }).observe(document.body, {
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
