@@ -3822,6 +3822,21 @@
       brState.autoOpen = autoOpenChk.checked;
       brSave();
     });
+    // 緋紅之樹法陣純顯示放大3倍（round96）：只改畫面 size，不改判定半徑
+    const rowMagic = document.createElement('label');
+    const magicChk = document.createElement('input');
+    magicChk.type = 'checkbox';
+    magicChk.checked = localStorage.getItem('zhTwMagicBig') !== '0'; // 預設開啟；已存關閉('0')者尊重舊值
+    window.__zhTwMagicScale = magicChk.checked ? 3 : 1;
+    magicChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowMagic.appendChild(magicChk);
+    rowMagic.appendChild(document.createTextNode(' 緋紅之樹法陣放大3倍（僅顯示）'));
+    panel.appendChild(rowMagic);
+    panel.appendChild(document.createElement('br'));
+    magicChk.addEventListener('change', () => {
+      window.__zhTwMagicScale = magicChk.checked ? 3 : 1;
+      try { localStorage.setItem('zhTwMagicBig', magicChk.checked ? '1' : '0'); } catch (e) {}
+    });
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);

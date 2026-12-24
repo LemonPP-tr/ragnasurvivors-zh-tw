@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.12
+// @version      1.3.7.13
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -427,6 +427,12 @@
         try {
           let body = (prefix === 'atlas' && atlasCode) ? atlasCode : read(filePath);
           body = body.replaceAll('"./', '"' + location.origin + '/assets/');
+          // 緋紅之樹紅色法陣純顯示放大（round96）：只改 magic 圖層 size，
+          // 不碰 this.rad（貢品判定/生怪半徑），開關由 runtime 設 window 旗標
+          if (prefix === 'atlas') {
+            body = body.replace(/this\.magic\.size=this\.rad\*([\w$]+)\*\.92/,
+              'this.magic.size=this.rad*$1*.92*(window.__zhTwMagicScale||1)');
+          }
           const r = patchModuleCode(body);
           imports[location.origin + filePath] = URL.createObjectURL(new Blob([ZH_GUARD + r.code], { type: 'text/javascript' }));
           patched.push(prefix + ':' + r.substituted + '+' + r.wrapped);
