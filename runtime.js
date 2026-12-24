@@ -4262,6 +4262,24 @@
     };
     step(0);
   }
+  // round121 死亡結算:查線上 atlas JS 證實遊戲規則鎖定——
+  // Dt.outcome==="death" 時 G_()/vg() 點擊切換直接 no-op,
+  // Z_() commit 只帶出 deathKey 一件(★已保留,沒設★則從已選取
+  // ve 隨機抽一件),其餘格子 lock。死亡畫面無法靠點選篩選抓取
+  // 第2~7格,硬改 deathKey/commit 是繞過死亡懲罰,不做。
+  // 能做且該做:保留清單搜尋/改指定/匯出匯入在死亡畫面照常可用
+  // (下一局進局自動選取與勝利結算照清單抓取;沒設★時死亡隨機
+  // 池就是已選取清單,局內先選好指定道具也有助於隨機抽到指定),
+  // 並明示規則,避免看起來像篩選壞掉。校正點擊在死亡畫面跳過,
+  // 不做無效點擊。
+  function brIsDeathSettlement(root) {
+    if (!root) return false;
+    if (root.querySelector('.bag-slot.lock')) return true;
+    const rule = root.querySelector('.bag-rule');
+    const t = rule ? (rule.textContent || '') : '';
+    return t.includes('你死了') || t.includes('Você morreu');
+  }
+  let brUiEdit = null; // 結算 box 被遊戲 mr() innerHTML 洗掉重建時,還原搜尋輸入
   // UI 插在 .bag-panel 內、#bag-body 外：遊戲 mr() 每次重渲染都
   // innerHTML 洗掉 bag-body，插裡面會被洗掉（round91 根因之一）。
   // 每一關開背包都出現：判不到關卡也建 UI，附關卡下拉手選。
@@ -4313,6 +4331,15 @@
     head.appendChild(title);
     head.appendChild(sel);
     box.appendChild(head);
+    if (settlement && brIsDeathSettlement(bag)) {
+      const note = document.createElement('div');
+      note.setAttribute('data-zh-tw-ui', '1');
+      note.setAttribute('data-zh-tw-br-death-note', '1');
+      note.textContent = '死亡結算：遊戲只帶出★已保留（沒設★隨機抽1件），其餘格子鎖定不能選。' +
+        '保留清單在此可搜尋改指定、匯出/匯入，下一局與勝利結算照清單篩選抓取。';
+      note.style.cssText = 'color:#7a5aa8;font-size:12px;line-height:1.5;padding:0 0 6px';
+      box.appendChild(note);
+    }
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px';
     box.appendChild(grid);
@@ -4407,7 +4434,9 @@
       for (const el of panel.querySelectorAll('div,p,span')) {
         if (el.closest('[data-zh-tw-br]')) continue;
         const t = el.textContent || '';
-        if ((t.includes('選擇要帶走') || t.includes('留在關卡')) &&
+        if ((t.includes('選擇要帶走') || t.includes('留在關卡') ||
+             t.includes('你死了') || t.includes('留在後面') ||
+             t.includes('Você morreu')) &&
             (!anchor || t.length < (anchor.textContent || '').length)) anchor = el;
       }
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor.nextSibling);
@@ -4444,7 +4473,11 @@
         input.style.setProperty('cursor', 'text', 'important');
         const list = document.createElement('div');
         list.style.cssText = 'position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #b79ced;border-radius:6px;display:none;max-height:180px;overflow:auto';
+        input.addEventListener('focus', () => {
+          brUiEdit = { map: map[0], idx, value: input.value, at: Date.now() };
+        });
         input.addEventListener('input', () => {
+          brUiEdit = { map: map[0], idx, value: input.value, at: Date.now() };
           const hits = brSearch(pool, input.value);
           list.innerHTML = '';
           list.style.display = hits.length ? 'block' : 'none';
@@ -4477,6 +4510,20 @@
         cell.appendChild(list);
         grid.appendChild(cell);
       });
+      // box 被 mr() 洗掉重建:還原剛才打到一半的搜尋字與焦點,
+      // 結算/死亡畫面搜尋篩選不因重渲染中斷(round121)
+      if (brUiEdit && brUiEdit.map === map[0] &&
+          Date.now() - brUiEdit.at < 5000 &&
+          !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName || ''))) {
+        const inputs = grid.querySelectorAll('input');
+        const target = inputs[brUiEdit.idx];
+        if (target) {
+          target.value = brUiEdit.value;
+          target.focus();
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+      brUiEdit = null;
     });
   }
   function brCapacity(root) {
@@ -4583,6 +4630,8 @@
     if (!brResEl || !brResEl.isConnected) brResEl = document.getElementById('res-bag');
     if (brResEl && !brResEl.closest('.hidden')) {
       brBuildUi(brResEl, { settlement: true }); // 結算也顯示6格+匯出匯入(round114)
+      // 死亡結算遊戲鎖定只帶出1件,點選校正無效,跳過不做無效點擊(round121)
+      if (brIsDeathSettlement(brResEl)) return;
       // 結算畫面只在出現時校正一次：舊版每 500ms 重校正，使用者
       // 手選非指定道具（或取消指定）立刻被校正點回去，像被鎖住。
       // 列表還沒渲染（無 bag-it）時不標記，等下一輪掃描。
@@ -4598,7 +4647,7 @@
     brResCorrectedEl = null; // 結算關閉,下一場重新校正一次
     brMaybeAuto(now); // 局內背包關著:節流自動開→校正→關
   }
-  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto, exportLine: brExportLine, parseTxt: brParseReserveTxt };
+  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto, exportLine: brExportLine, parseTxt: brParseReserveTxt, isDeath: brIsDeathSettlement };
   // === 背包保留清單結束 ===
 
   function startDom() {
