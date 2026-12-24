@@ -469,6 +469,42 @@
       .map((p) => CLASS_ZH[p.trim()] || nameZh(p.trim())).join(' 或 ');
   }
 
+
+  // round138：首領喊話組裝句（charsheet shout:`${name}: ${skill}!`，Pixi
+  // 文字）。源頭由 loader bridge shoutZh 同表翻譯；這裡供無 Dynamic 時
+  // DOM/toast 畫面替換。Eclipse 喊話是技能「日蝕」，字典 Eclipse 是
+  // 怪物藍瘋兔，分類不可混，故技能專表優先於字典。名字/技能任一未知
+  // 原樣返回，不誤吞玩家名與「Elite: 怪物名!」公告。
+  const BOSS_SHOUT_ZH = {
+    'Salto da Tormenta': '風暴跳躍', 'Mergulho': '俯衝', 'Salto Sombrio': '暗影跳躍',
+    'Salto Glacial': '冰霜跳躍', 'Salto Pesado': '沉重跳躍', 'Queda Flamejante': '烈焰墜落',
+    'Pulo em Cadeia': '連鎖跳躍', 'Pulos de Assombração': '幽魂跳躍',
+    'Salto do Cavaleiro': '騎士跳躍', 'Salto de Lava': '熔岩跳躍', 'Pisão': '重踏',
+    'Salto Lunar': '月之跳躍', 'Rasante': '掠擊', 'Investida Glacial': '冰霜衝鋒',
+    'Investida em Zigue-zague': '之字形衝鋒', 'Investida': '衝鋒', 'Corrida de Lava': '熔岩奔跑',
+    'Gancho Sombrio': '暗影之鉤', 'Linguada': '舌擊', 'Correntes': '鎖鏈', 'Grilhão': '鐐銬',
+    'Talismã': '護符', 'Passo Sombrio': '暗影步伐', 'Passo Pálido': '蒼白步伐',
+    'Chamado Lunar': '月之呼喚', 'Chuva de Brasas': '火燼之雨', 'Corrupção Total': '全面腐化',
+    'Cortina de Fumaça': '煙幕', 'Eclipse': '日蝕', 'Golpe Giratório': '旋轉斬擊',
+    'Ilusões': '幻象', 'Lambida': '長舌舔擊', 'Marca do Cavaleiro': '騎士印記',
+    'Mergulho no Lodo': '泥沼俯衝', 'Muralha de Mandrágoras': '曼陀羅魔花牆',
+    'Nova Ígnea': '烈焰新星', 'Revoada': '蝠群飛襲', 'Rugido': '咆哮', 'Sombras': '影分身',
+    'Teleporte': '瞬間移動', 'Tempestade de Raios': '雷爆術', 'Uivo': '嚎叫', 'Vendaval': '狂風',
+    'Voo': '飛行', 'Tremor': '震動', 'Pisão Sísmico': '地震踐踏',
+    'Chamado da Ninhada': '巢群呼喚', 'Despertar dos Mortos': '死者崛起',
+    'Sopro Necrótico': '死靈吐息', 'Sopro de Lava': '熔岩吐息', 'Coração Exposto': '心臟暴露',
+  };
+  function bossShoutZh(name, skill, bangs) {
+    const n = String(name).trim();
+    if (['Elite', 'Campeão do Ato', 'Ninhada do Dragão', 'Ruínas do Laboratório'].includes(n)) return null;
+    let sk = String(skill).trim(), triple = false;
+    if (sk.endsWith(' Triplo')) { triple = true; sk = sk.slice(0, -7); }
+    const nameOut = DICT[n] || (/^[\u4e00-\u9fff]/.test(n) ? n : null);
+    if (!nameOut || !BOSS_SHOUT_ZH[sk]) return null;
+    return nameOut + '：' + BOSS_SHOUT_ZH[sk] + (triple ? '・三連' : '')
+      + (bangs === '!!' || bangs === '！！' ? '！！' : '！');
+  }
+
   // 含動態數字的句型
   const PATTERNS = [
     // ===== round131：清單 __25 源頭整類（精煉活動/PvP/二轉/續玩/葉子）=====
@@ -681,6 +717,12 @@
       '要把 $1 鑲嵌進 $2 嗎？武器可以帶著它上市場和交易。之後要取出：用武器上的移除歌曲按鈕（免費）。'],
     [/^(Tremor|Pisão Sísmico|震動|地震踐踏)[!！]\s*(?:Fique no espaço entre os anéis|Stand (?:in|在) (?:the )?gap between the rings|站在圓環之間的空隙)[.。]?$/,
       (m, name) => ({ Tremor: '震動', 'Pisão Sísmico': '地震踐踏' }[name] || name) + '！站在圓環之間的空隙。'],
+    // round138 首領喊話（截圖 Pé-de-Trovão: Tremor!）；技能專表限定，
+    // 名字未知原樣返回。遊蕩頭目類型 Investidor=Charger 衝鋒者（非投資者）
+    [/^(.+?)[:：] ((?:Investida\ em\ Zigue\-zague|Muralha\ de\ Mandrágoras|Pulos\ de\ Assombração|Despertar\ dos\ Mortos|Tempestade\ de\ Raios|Salto\ do\ Cavaleiro|Marca\ do\ Cavaleiro|Chamado\ da\ Ninhada|Salto\ da\ Tormenta|Investida\ Glacial|Cortina\ de\ Fumaça|Queda\ Flamejante|Mergulho\ no\ Lodo|Corrida\ de\ Lava|Chuva\ de\ Brasas|Corrupção\ Total|Golpe\ Giratório|Sopro\ Necrótico|Coração\ Exposto|Pulo\ em\ Cadeia|Gancho\ Sombrio|Salto\ Sombrio|Salto\ Glacial|Salto\ de\ Lava|Passo\ Sombrio|Chamado\ Lunar|Pisão\ Sísmico|Sopro\ de\ Lava|Salto\ Pesado|Passo\ Pálido|Salto\ Lunar|Nova\ Ígnea|Investida|Correntes|Teleporte|Mergulho|Linguada|Vendaval|Rasante|Grilhão|Talismã|Eclipse|Ilusões|Lambida|Revoada|Sombras|Rugido|Tremor|Pisão|Uivo|Voo)(?: Triplo)?)(!!?|！！?)$/,
+      (m, name, skill, bangs) => bossShoutZh(name, skill, bangs) || m],
+    [/^(.+?) ficou furioso!$/,
+      (m, name) => (DICT[name.trim()] ? DICT[name.trim()] + ' 憤怒了！' : m)],
     [/^♪ (?:Apples of Idun|伊登的蘋果（複數）)[:：] (?:heals|每秒治療最大 HP 的) ([\d.,]+)%?(?: of max HP per second)?$/,
       '♪ 伊登的蘋果：每秒治療最大 HP 的 $1%'],
     [/^♪ Now: (.+?)[!！](?: \((.+))?$/, (m,song,rest)=>'♪ 現在：'+nameZh(song)+'！'+(rest?'（'+effectZh(rest.replace(/\)$/,''))+'）':'')],
@@ -4265,7 +4307,7 @@
   // 校正點：背包視窗開啟時 + 結算畫面（commit 前），最終帶出結果
   // 與背景即時校正相同。校正方式：點 bag-it 切換（遊戲自己的邏輯），
   // 非指定自動塞入的移出、指定道具選入、未指定格不干涉。
-  const BR_MAPS = [["prt_fild08", "Campos de Prontera", "普隆德拉原野", ["poring", "lunatic", "fabre", "drops", "rocker", "chonchon", "poporing", "mastering_mvp", "eclipse_mini", "toad_mini", "dragon_fly_mini", "vocal_mini"]], ["pay_fild08", "Floresta de Payon", "斐揚森林", ["wilow", "spore", "pupa", "worm_tail", "snake", "poporing", "wolf", "angeling_mvp", "vagabond_wolf_mini", "ghostring_mini", "deviling_mini", "toad_mini", "drainliar_mini"]], ["prt_fild07", "Colinas de Prontera", "普隆德拉丘陵", ["rocker", "creamy", "poporing", "mandragora", "yoyo", "smokie", "choco", "golden_bug_mvp", "vocal_mini", "toad_mini", "mastering_mini", "eclipse_mini", "munak_mini"]], ["pay_dun03", "Caverna de Payon", "斐揚洞窟", ["zombie", "skeleton", "munak", "archer_skeleton", "whisper_", "bon_gun", "sohee", "moonlight_mvp", "nine_tail_mini", "whisper_boss_mini", "skeleton_general_mini", "cat_o_nine_tail_mini", "munak_mini", "horong_mini"]], ["pay_fild07", "Floresta do Pé Grande", "大腳怪森林", ["wilow", "eggyra", "poporing", "elder_wilow", "horn", "smokie", "bigfoot", "eddga_mvp", "greatest_general_mini", "dokebi_mini", "dragon_tail_mini", "nine_tail_mini", "bigfoot_mini", "toad_mini"]], ["gef_fild10", "Cidade dos Orcs", "獸人之城", ["orc_baby", "ork_warrior", "orc_lady", "goblin_1", "kobold_1", "orc_archer", "high_orc", "orc_lord_mvp", "rotar_zairo_mini", "goblin_leader_mini", "kobold_leader_mini", "horong_mini", "bigfoot_mini"]], ["orcsdun01", "Caverna dos Orcs", "獸人洞窟", ["orc_zombie", "farmiliar", "drainliar", "orc_skeleton", "zenorc", "orc_archer", "high_orc", "ork_hero_mvp", "high_orc_mini", "goblin_leader_mini", "orc_lord_mini", "bigfoot_mini", "munak_mini"]], ["iz_dun04", "Fundo de Byalan", "海底洞窟深處", ["sword_fish", "phen", "marc", "marse", "obeaune", "strouf", "merman", "drake_mvp", "deviace_mini", "kapha_mini", "merman_mini", "gryphon_mini", "drainliar_mini"]], ["cmd_fild03", "Praia dos Anolians", "虎蜥人海灘", ["alligator", "pest", "galapago", "fur_seal", "see_otter", "mobster", "anolian", "baphomet_mvp", "mutant_dragon_mini", "medusa_mini", "stalactic_golem_mini", "anolian_mini", "gryphon_mini", "owl_baron_mini"]], ["in_sphinx4", "Esfinge", "史芬克斯", ["matyr", "marduk", "requiem", "side_winder", "minorous", "mimic", "pasana", "pharaoh_mvp", "isis_mini", "ancient_mummy_mini", "anubis_mini", "owl_baron_mini", "gryphon_mini"]], ["gl_knt01", "Cavaleiros de Glast Heim", "克雷斯特漢姆騎士", ["carat", "raydric_archer", "raydric", "dark_frame", "rideword", "wander_man", "khalitzburg", "dark_lord_mvp", "tirfing_mini", "mysteltainn_mini", "knight_of_abyss_mini", "bloody_knight_mini", "owl_baron_mini", "dark_illusion_mini"]], ["nif_fild01", "Campos de Niflheim", "尼芙菲姆原野", ["lude", "quve", "hylozoist", "disguise", "gibbet", "dullahan", "bloody_murderer", "lord_of_death_mvp", "executioner_mini", "loli_ruri_mini", "dark_priest_mini", "dark_illusion_mini", "owl_baron_mini"]], ["abyss_03", "Lago do Abismo", "深淵之湖", ["novus", "novus_", "ancient_mimic", "ferus_", "ferus", "acidus_", "acidus", "detale_mvp", "ferus_mini", "acidus_mini", "hydro_mini", "dark_illusion_mini", "garm_mini"]], ["jupe_core", "Núcleo de Juperos", "朱佩羅斯核心", ["venatu_1", "venatu_4", "venatu_3", "venatu_2", "dimik_1", "dimik_3", "archdam", "apocalips_h_mvp", "apocalips_mini", "dimik_4_mini", "dimik_2_mini", "garm_mini", "dark_illusion_mini"]], ["odin_tem01", "Templo de Odin", "奧丁神殿", ["deathword", "solace", "retribution", "shelter", "observation", "frus", "skogul", "randgris_mvp", "skeggiold_mini", "skeggiold__mini", "g_randgris_mini", "garm_mini", "dark_illusion_mini"]], ["thor_v03", "Vulcão de Thor", "托爾火山", ["magmaring", "knocker", "kaho", "imp", "lava_golem", "kasa", "salamander", "ifrit_mvp", "byorgue_mini", "lava_golem_mini", "kasa_mini", "salamander_mini", "garm_mini", "dark_illusion_mini"]]];
+  const BR_MAPS = [["prt_fild08", "Campos de Prontera", "普隆德拉原野", ["poring", "lunatic", "fabre", "drops", "rocker", "chonchon", "poporing", "mastering_mvp", "eclipse_mini", "toad_mini", "dragon_fly_mini", "vocal_mini"]], ["pay_fild08", "Floresta de Payon", "斐揚森林", ["wilow", "spore", "pupa", "worm_tail", "snake", "poporing", "wolf", "angeling_mvp", "vagabond_wolf_mini", "ghostring_mini", "deviling_mini", "toad_mini", "drainliar_mini"]], ["prt_fild07", "Colinas de Prontera", "普隆德拉丘陵", ["rocker", "creamy", "poporing", "mandragora", "yoyo", "smokie", "choco", "golden_bug_mvp", "vocal_mini", "toad_mini", "mastering_mini", "eclipse_mini", "munak_mini"]], ["pay_dun03", "Caverna de Payon", "斐揚洞窟", ["zombie", "skeleton", "munak", "archer_skeleton", "whisper_", "bon_gun", "sohee", "moonlight_mvp", "nine_tail_mini", "whisper_boss_mini", "skeleton_general_mini", "cat_o_nine_tail_mini", "munak_mini", "horong_mini"]], ["pay_fild07", "Floresta do Pé Grande", "大腳熊森林", ["wilow", "eggyra", "poporing", "elder_wilow", "horn", "smokie", "bigfoot", "eddga_mvp", "greatest_general_mini", "dokebi_mini", "dragon_tail_mini", "nine_tail_mini", "bigfoot_mini", "toad_mini"]], ["gef_fild10", "Cidade dos Orcs", "獸人之城", ["orc_baby", "ork_warrior", "orc_lady", "goblin_1", "kobold_1", "orc_archer", "high_orc", "orc_lord_mvp", "rotar_zairo_mini", "goblin_leader_mini", "kobold_leader_mini", "horong_mini", "bigfoot_mini"]], ["orcsdun01", "Caverna dos Orcs", "獸人洞窟", ["orc_zombie", "farmiliar", "drainliar", "orc_skeleton", "zenorc", "orc_archer", "high_orc", "ork_hero_mvp", "high_orc_mini", "goblin_leader_mini", "orc_lord_mini", "bigfoot_mini", "munak_mini"]], ["iz_dun04", "Fundo de Byalan", "海底洞窟深處", ["sword_fish", "phen", "marc", "marse", "obeaune", "strouf", "merman", "drake_mvp", "deviace_mini", "kapha_mini", "merman_mini", "gryphon_mini", "drainliar_mini"]], ["cmd_fild03", "Praia dos Anolians", "虎蜥人海灘", ["alligator", "pest", "galapago", "fur_seal", "see_otter", "mobster", "anolian", "baphomet_mvp", "mutant_dragon_mini", "medusa_mini", "stalactic_golem_mini", "anolian_mini", "gryphon_mini", "owl_baron_mini"]], ["in_sphinx4", "Esfinge", "史芬克斯", ["matyr", "marduk", "requiem", "side_winder", "minorous", "mimic", "pasana", "pharaoh_mvp", "isis_mini", "ancient_mummy_mini", "anubis_mini", "owl_baron_mini", "gryphon_mini"]], ["gl_knt01", "Cavaleiros de Glast Heim", "克雷斯特漢姆騎士", ["carat", "raydric_archer", "raydric", "dark_frame", "rideword", "wander_man", "khalitzburg", "dark_lord_mvp", "tirfing_mini", "mysteltainn_mini", "knight_of_abyss_mini", "bloody_knight_mini", "owl_baron_mini", "dark_illusion_mini"]], ["nif_fild01", "Campos de Niflheim", "尼芙菲姆原野", ["lude", "quve", "hylozoist", "disguise", "gibbet", "dullahan", "bloody_murderer", "lord_of_death_mvp", "executioner_mini", "loli_ruri_mini", "dark_priest_mini", "dark_illusion_mini", "owl_baron_mini"]], ["abyss_03", "Lago do Abismo", "深淵之湖", ["novus", "novus_", "ancient_mimic", "ferus_", "ferus", "acidus_", "acidus", "detale_mvp", "ferus_mini", "acidus_mini", "hydro_mini", "dark_illusion_mini", "garm_mini"]], ["jupe_core", "Núcleo de Juperos", "朱佩羅斯核心", ["venatu_1", "venatu_4", "venatu_3", "venatu_2", "dimik_1", "dimik_3", "archdam", "apocalips_h_mvp", "apocalips_mini", "dimik_4_mini", "dimik_2_mini", "garm_mini", "dark_illusion_mini"]], ["odin_tem01", "Templo de Odin", "奧丁神殿", ["deathword", "solace", "retribution", "shelter", "observation", "frus", "skogul", "randgris_mvp", "skeggiold_mini", "skeggiold__mini", "g_randgris_mini", "garm_mini", "dark_illusion_mini"]], ["thor_v03", "Vulcão de Thor", "托爾火山", ["magmaring", "knocker", "kaho", "imp", "lava_golem", "kasa", "salamander", "ifrit_mvp", "byorgue_mini", "lava_golem_mini", "kasa_mini", "salamander_mini", "garm_mini", "dark_illusion_mini"]]];
   const BR_COMMON = [984, 985, 756, 757, 1010, 1011, 999, 998]; // 濃縮礦7619/7620非關卡掉落,不入搜尋池
   const brState = (() => {
     try {
@@ -4413,7 +4455,9 @@
   }
   function brFindMapByName(s) {
     const t = String(s || '').trim();
-    return BR_MAPS.find((m) => m[0] === t || m[2] === t || m[1] === t) || null;
+    // round139:關卡名統一大腳熊森林,舊匯出 TXT 的大腳怪森林仍可匯入
+    return BR_MAPS.find((m) => m[0] === t || m[2] === t || m[1] === t ||
+      (BR_MAP_ALIAS[m[0]] || []).includes(t)) || null;
   }
   function brMatchPoolItem(pool, s) {
     const t = String(s || '').trim();
@@ -4477,7 +4521,8 @@
   // 字典各寫法全入別名比對(核對16關:大腳熊/獸人地下/深淵湖/
   // 獸人村莊/斐揚洞穴)。
   const BR_MAP_ALIAS = {
-    pay_fild07: ['大腳熊森林'], orcsdun01: ['獸人地下洞窟', '獸人地下城'],
+    pay_fild07: ['大腳怪森林'], // round139 統一前舊寫法,舊快取 HUD 仍判到
+    orcsdun01: ['獸人地下洞窟', '獸人地下城'],
     abyss_03: ['深淵湖'], gef_fild10: ['獸人村莊', '獸人村落'],
     pay_dun03: ['斐揚洞穴'],
   };

@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.34
+// @version      1.3.8
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -144,11 +144,53 @@
         }
         return (out || t) + suffix;
       };
+      // round138:首領喊話組裝句(charsheet shout:`${name}: ${skill}!`,
+      // Pixi 文字 DOM 替換碰不到)。name 是 name: 內部欄位不源頭翻、
+      // skill 字面量在範本 ${} 內掃描器跳過,整串在這裡翻:名字查字典、
+      // 技能用專表(Eclipse 喊話是技能「日蝕」,字典 Eclipse 是怪物
+      // 藍瘋兔,分類不可混;Sombras 喊話是影分身)。名字/技能任一未知
+      // 原樣返回,不誤吞玩家名或「Elite: 怪物名!」公告。
+      const SHOUT_SKILL = {
+        'Salto da Tormenta': '風暴跳躍', 'Mergulho': '俯衝', 'Salto Sombrio': '暗影跳躍',
+        'Salto Glacial': '冰霜跳躍', 'Salto Pesado': '沉重跳躍', 'Queda Flamejante': '烈焰墜落',
+        'Pulo em Cadeia': '連鎖跳躍', 'Pulos de Assombração': '幽魂跳躍',
+        'Salto do Cavaleiro': '騎士跳躍', 'Salto de Lava': '熔岩跳躍', 'Pisão': '重踏',
+        'Salto Lunar': '月之跳躍', 'Rasante': '掠擊', 'Investida Glacial': '冰霜衝鋒',
+        'Investida em Zigue-zague': '之字形衝鋒', 'Investida': '衝鋒', 'Corrida de Lava': '熔岩奔跑',
+        'Gancho Sombrio': '暗影之鉤', 'Linguada': '舌擊', 'Correntes': '鎖鏈', 'Grilhão': '鐐銬',
+        'Talismã': '護符', 'Passo Sombrio': '暗影步伐', 'Passo Pálido': '蒼白步伐',
+        'Chamado Lunar': '月之呼喚', 'Chuva de Brasas': '火燼之雨', 'Corrupção Total': '全面腐化',
+        'Cortina de Fumaça': '煙幕', 'Eclipse': '日蝕', 'Golpe Giratório': '旋轉斬擊',
+        'Ilusões': '幻象', 'Lambida': '長舌舔擊', 'Marca do Cavaleiro': '騎士印記',
+        'Mergulho no Lodo': '泥沼俯衝', 'Muralha de Mandrágoras': '曼陀羅魔花牆',
+        'Nova Ígnea': '烈焰新星', 'Revoada': '蝠群飛襲', 'Rugido': '咆哮', 'Sombras': '影分身',
+        'Teleporte': '瞬間移動', 'Tempestade de Raios': '雷爆術', 'Uivo': '嚎叫', 'Vendaval': '狂風',
+        'Voo': '飛行', 'Tremor': '震動', 'Pisão Sísmico': '地震踐踏',
+        'Chamado da Ninhada': '巢群呼喚', 'Despertar dos Mortos': '死者崛起',
+        'Sopro Necrótico': '死靈吐息', 'Sopro de Lava': '熔岩吐息', 'Coração Exposto': '心臟暴露',
+      };
+      const shoutZh = (text) => {
+        const enr = text.match(/^(.+?) ficou furioso!$/);
+        if (enr && dict[enr[1].trim()]) return dict[enr[1].trim()] + ' 憤怒了！';
+        const m = text.match(/^(.+?): (.+?)(!!?)$/);
+        if (!m) return null;
+        const name = m[1].trim();
+        if (['Elite', 'Campeão do Ato', 'Ninhada do Dragão', 'Ruínas do Laboratório'].includes(name)) return null;
+        let skill = m[2].trim(), triple = false;
+        if (skill.endsWith(' Triplo')) { triple = true; skill = skill.slice(0, -7); }
+        const nameOut = dict[name] || (/^[\u4e00-\u9fff]/.test(name) ? name : null);
+        if (!nameOut || !SHOUT_SKILL[skill]) return null;
+        return nameOut + '：' + SHOUT_SKILL[skill] + (triple ? '・三連' : '') + (m[3] === '!!' ? '！！' : '！');
+      };
       const t = (text) => {
         if (typeof text !== 'string' || !text) return text;
         if (tCache.has(text)) return tCache.get(text);
         if (!dictReady) return text; // 字典未到：不快取，之後呼叫再翻
         let out = zh(text);
+        if (out === text) {
+          const shout = shoutZh(text);
+          if (shout) out = shout;
+        }
         if (out === text) {
           const ann = text.match(/^(.+?) (?:conseguiu|ganhou|pegou|recebeu|obteve|conquistou|achou|encontrou|dropou) (.+?) em (.+?)[!。]?$/);
           if (ann) out = ann[1] + ' 在' + (dict[ann[3].trim()] || ann[3]) + '獲得了' + itemZh(ann[2]) + '！';
@@ -476,7 +518,11 @@
         if (c === '`') {
           const tpl = scanTemplate(src, i);
           const end = tpl.end;
-          if (!skipContext(end) && human(tpl.statics) && !/^[a-z][\w]*(\.[a-z][\w]*)+\.?\s*$/.test(tpl.statics.trim())) {
+          // round138:喊話範本靜態段只有「: !」/「: !!」無字母,human 判否
+          // 整串不包 __zh.t,組裝後 Pixi 喊話漏葡文;此形狀強制包,bridge
+          // shoutZh 只翻已知首領名+喊話技能,其餘原樣返回不誤吞。
+          const shoutTpl = /^\s*:\s*!+\s*$/.test(tpl.statics);
+          if (!skipContext(end) && (human(tpl.statics) || shoutTpl) && !/^[a-z][\w]*(\.[a-z][\w]*)+\.?\s*$/.test(tpl.statics.trim())) {
             parts.push(src.slice(segStart, i), ' window.__zh.t(' + src.slice(i, end) + ')'); // round106 同上,防 returnwindow
             wrapped++; segStart = end;
           }
