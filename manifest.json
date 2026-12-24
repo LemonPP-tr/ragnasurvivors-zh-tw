@@ -1,10 +1,10 @@
 {
  "schema": 1,
- "revision": "1.3.7.22",
+ "revision": "1.3.7.23",
  "files": {
   "runtime.js": {
-   "sha256": "34391ae407677b7f68a0f1c41fe40e82b544a339e0444197767c6eb2ebb7c5fe",
-   "bytes": 301937
+   "sha256": "aceac9d7c516fa3c3e4176d1746dc1aa8372e0805a9734b1dd19a9ca8e2691de",
+   "bytes": 273885
   },
   "dict.json": {
    "sha256": "b2a83df4439633ef2ea7334f71953960287c3e112d173b279a6dbd1a29793394",

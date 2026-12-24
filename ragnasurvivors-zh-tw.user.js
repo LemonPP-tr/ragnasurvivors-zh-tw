@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.22
+// @version      1.3.7.23
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -234,15 +234,17 @@
     // round107 使用者決定改策略:本體 JS 全部不 patch,只攔語言檔
     // (i18n,含 items.json 道具檔),顯示靠 runtime 畫面替換。源頭
     // patch 本體多次翻壞內部字串(charsheet 卡抽獎/販售/C、main
-    // 黏連卡構築),穩定優先。面板逐檔勾選保留供驗證:勾選寫
-    // localStorage zhTwPatchOn 逗號清單,預設空=全未勾;舊
-    // zhTwPatchCharsheet=1 視為 charsheet 明確開啟。i18n 仍可用
-    // zhTwPatchOff 含 i18n 關閉(診斷)。
-    let patchOff = new Set();
-    try { patchOff = new Set((localStorage.getItem('zhTwPatchOff') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
-    let patchOn = new Set();
-    try { patchOn = new Set((localStorage.getItem('zhTwPatchOn') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
-    try { if (localStorage.getItem('zhTwPatchCharsheet') === '1') patchOn.add('charsheet'); } catch (e) { /* 忽略 */ }
+    // 黏連卡構築),穩定優先。
+    // round108 使用者指定面板不顯示逐檔勾選列:舊勾選存檔一併清除
+    // 且不再讀取,避免 charsheet 等舊勾選在隱藏狀態下繼續 patch,
+    // 也避免舊 zhTwPatchOff 把 i18n 攔截關掉卻無處重開。
+    const patchOff = new Set();
+    const patchOn = new Set();
+    try {
+      localStorage.removeItem('zhTwPatchOff');
+      localStorage.removeItem('zhTwPatchOn');
+      localStorage.removeItem('zhTwPatchCharsheet');
+    } catch (e) { /* 忽略 */ }
     window.__zhTwPatchOff = [...patchOff];
     window.__zhTwPatchOn = [...patchOn];
     const imports = {};
@@ -482,9 +484,8 @@
       parts.push(src.slice(segStart));
       return { code: parts.join(''), wrapped, substituted };
     }
-    // round107:預設不 patch 本體;只有面板明確勾選(zhTwPatchOn)的檔
-    // 才 patch 供驗證。無勾選時整段跳過,連探索用的同步抓檔都不做,
-    // 開局更快也不擋遊戲載入。
+    // round107/108:本體固定不 patch(patchOn 恆空),整段跳過,
+    // 連探索用的同步抓檔都不做,開局更快也不擋遊戲載入。
     const BODY_PREFIXES = hookLevel === 'i18n' ? []
       : ['atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index']
         .filter((p) => patchOn.has(p));
