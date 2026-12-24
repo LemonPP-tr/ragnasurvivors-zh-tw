@@ -395,6 +395,31 @@
       .replace(/Atlas do Cristal/g, '水晶地圖集'));
   }
 
+  // Double XP 時段改顯示台灣時間（round88）：巴西利亞 UTC-3 → 台灣 UTC+8，快 11 小時。
+  // 01–03→12–14、09–11→20–22、13–15→00–02、20–22→07–09。
+  function dxpTaiwanTime(hhmm) {
+    const m = String(hhmm).match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return hhmm;
+    const h = (parseInt(m[1], 10) + 11) % 24;
+    return String(h).padStart(2, '0') + ':' + m[2];
+  }
+  // 動態結束時間的 Double XP 公告：字典範本會原樣填巴西時間，必須先攔截換算。
+  function dxpEventZh(t) {
+    let m = t.match(/^(?:\[Evento\]\s*)?⚡ (?:Double XP|雙倍 EXP) começou! Até as (\d{1,2}:\d{2}) a EXP vale o dobro: vincule o Discord e entre numa sala de voz do (?:Double XP|雙倍 EXP)[.。]$/);
+    if (m) return (t.startsWith('[Evento]') ? '[活動] ' : '') + '⚡ 雙倍 EXP 開始了！到台灣時間 ' + dxpTaiwanTime(m[1]) + ' 為止 EXP 雙倍：綁定 Discord 並加入雙倍 EXP 語音房間。';
+    m = t.match(/^(?:\[Evento\]\s*)?⚡ (?:Double XP|雙倍 EXP) ativo até as (\d{1,2}:\d{2}) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro[.。]$/);
+    if (m) return (t.startsWith('[Evento]') ? '[活動] ' : '') + '⚡ 雙倍 EXP 進行中，到台灣時間 ' + dxpTaiwanTime(m[1]) + ' 為止（還剩 ' + m[2] + ' 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。';
+    return null;
+  }
+  // dxp 卡片時段小標籤（chips）：只換 .dxp-card/.dxp-wins 內的四個時段，
+  // 不影響其他畫面的時間顯示。
+  const DXP_CHIP_ZH = {
+    '01:00–03:00': '12:00–14:00', '09:00–11:00': '20:00–22:00',
+    '13:00–15:00': '00:00–02:00', '20:00–22:00': '07:00–09:00',
+    '01:00-03:00': '12:00–14:00', '09:00-11:00': '20:00–22:00',
+    '13:00-15:00': '00:00–02:00', '20:00-22:00': '07:00–09:00',
+  };
+
   // 含動態數字的句型
   const PATTERNS = [
 
@@ -516,9 +541,9 @@
     [/^♪ (?:Chapter accepted|Capítulo aceito)[:：]/, '♪ 已接受章節：'],
     // 雙倍 EXP 葡文公告
     [/^⚡ Double XP começou! Até as (\d+:\d+) a EXP vale o dobro: vincule o Discord e entre numa sala de voz do Double XP[.。]$/,
-      '⚡ 雙倍 EXP 開始了！到 $1 為止 EXP 雙倍：綁定 Discord 並加入雙倍 EXP 語音房間。'],
+      (m,t)=>'⚡ 雙倍 EXP 開始了！到台灣時間 '+dxpTaiwanTime(t)+' 為止 EXP 雙倍：綁定 Discord 並加入雙倍 EXP 語音房間。'],
     [/^⚡ Double XP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro[.。]$/,
-      '⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+      (m,t,n)=>'⚡ 雙倍 EXP 進行中，到台灣時間 '+dxpTaiwanTime(t)+' 為止（還剩 '+n+' 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
     // 數值/標籤片段
     [/^\(?(?:inactive|未啟用)[:：] (?:the|該) piece is ([+-]\d+)\)?$/, '（未啟用：該裝備為 $1）'],
     [/^([+-]\d+) bonus$/, '$1 加成'],
@@ -989,11 +1014,11 @@
     [/^(Swordman|Mage|Archer|Acolyte|Merchant|Thief|Knight|Crusader|Wizard|Sage|Hunter|Bard|Dancer|Priest|Monk|Blacksmith|Alchemist|Assassin|Rogue|Super Novice|Ninja|Gunslinger|Taekwon|Occultist|Necromancer) · Base (\d+) · Job (\d+)$/,
       (m, cls, b, j) => ({ Swordman: '劍士', Swordsman: '劍士', Mage: '法師', Archer: '弓箭手', Acolyte: '服事', Merchant: '商人', Thief: '盜賊', Knight: '騎士', Crusader: '十字軍', Wizard: '巫師', Sage: '賢者', Hunter: '獵人', Bard: '吟遊詩人', Dancer: '舞孃', Priest: '祭司', Monk: '武僧', Blacksmith: '鐵匠', Alchemist: '煉金術師', Assassin: '刺客', Rogue: '流氓', 'Super Novice': '超級初心者', Ninja: '忍者', Gunslinger: '槍手', Taekwon: '跆拳道', Occultist: '秘術師', Necromancer: '死靈法師' }[cls] || cls) + ' · Base ' + b + ' · Job ' + j],
     [/^\[Evento\] ⚡ Double XP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
-      '[活動] ⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+      (m,t,n)=>'[活動] ⚡ 雙倍 EXP 進行中，到台灣時間 '+dxpTaiwanTime(t)+' 為止（還剩 '+n+' 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
     [/^\[Evento\] ⚡ 雙倍 EXP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
-      '[活動] ⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+      (m,t,n)=>'[活動] ⚡ 雙倍 EXP 進行中，到台灣時間 '+dxpTaiwanTime(t)+' 為止（還剩 '+n+' 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
     [/^⚡ (?:Double|雙倍) XP ativo até as (\d+:\d+) \(faltam (\d+) min\)! Entre numa sala de voz do Discord e ganhe EXP em dobro\.$/,
-      '⚡ 雙倍 EXP 進行中，到 $1 為止（還剩 $2 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
+      (m,t,n)=>'⚡ 雙倍 EXP 進行中，到台灣時間 '+dxpTaiwanTime(t)+' 為止（還剩 '+n+' 分鐘）！加入 Discord 語音房間，獲得雙倍 EXP。'],
     [/^\[Evento\] 🎟 Grande Rifa: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da Sorte em Prontera\.$/,
       '[活動] 🎟 大抽獎：$1 分鐘後開獎！已售出 $2 張票券。去普隆德拉找幸運抽獎小姐。'],
     [/^\[Evento\] 🎟 大抽獎: o sorteio é em (\d+) min! (\d+) bilhetes vendidos\. Fale com a Rifeira da 運氣 em 普隆德拉\.$/,
@@ -1729,6 +1754,8 @@
 
   function translateUncached(text) {
     const trimmed = text.trim();
+    const dxp = dxpEventZh(trimmed); // Double XP 動態結束時間先換台灣時間（round88）
+    if (dxp) return text.replace(trimmed, () => dxp);
     if (DICT[trimmed]) return text.replace(trimmed, () => DICT[trimmed]);
     if (ALREADY_TRANSLATED.has(trimmed)) return text; // 已是譯文，不重翻（防迴圈/漂移）
     // 範本譯文填入數字後的形態（畫面實際顯示）同理：數字正規化後若正是
@@ -2018,6 +2045,16 @@
       if (isPlayerNameNode(node)) return; // 玩家名字永遠不動
       if (isChatProtectedTextNode(node)) return; // 玩家聊天內容/名字不進通用管線
       const cur = node.nodeValue;
+      // Double XP 卡片時段標籤改台灣時間（round88）：只限 dxp 卡片內
+      const chip = DXP_CHIP_ZH[(cur || '').trim()];
+      if (chip && p && p.closest && p.closest('.dxp-card, .dxp-wins')) {
+        const t = cur.replace(cur.trim(), chip);
+        if (t !== cur && !isOwnEcho(cur, WRITTEN_TEXT.get(node))) {
+          node.nodeValue = t;
+          WRITTEN_TEXT.set(node, t);
+        }
+        return;
+      }
       const t = translate(cur);
       if (t === cur) return;
       if (isOwnEcho(cur, WRITTEN_TEXT.get(node))) return;
