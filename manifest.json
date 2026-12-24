@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "revision": "1.3.7.1",
+ "revision": "1.3.7.2",
  "files": {
   "runtime.js": {
    "sha256": "b6c65c194ce7ca983b15fd7b45a8f10341def3aa169d158a5c526dc03f018e29",
