@@ -3,8 +3,8 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.4
-// @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串以 Google 機翻備援）
+// @version      1.3.7.5
+// @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
 // @run-at       document-start
@@ -12,7 +12,6 @@
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @connect      raw.githubusercontent.com
-// @connect      translate.googleapis.com
 // ==/UserScript==
 
 (function () {
@@ -529,64 +528,6 @@
     console.error('[Ragna 繁中] 無可用快取，本次維持原文');
   }
 
-
-  // 機翻備援通道：runtime 在頁面 context 無法跨域 fetch Google 翻譯，
-  // 改由載入器用 GM_xmlhttpRequest 代打，經 CustomEvent 橋接回傳。
-  // 節流：同時最多 3 個請求、每個完成後間隔 250ms；失敗回 null 維持原文。
-  let mtActive = 0;
-  const mtJobQueue = [];
-  function gmTranslate(text) {
-    return new Promise((resolve) => {
-      const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-TW&dt=t&q='
-        + encodeURIComponent(text);
-      GM_xmlhttpRequest({
-        method: 'GET',
-        url,
-        timeout: 10000,
-        onload: (r) => {
-          try {
-            if (r.status !== 200) return resolve(null);
-            const data = JSON.parse(r.responseText);
-            const out = (data[0] || []).map((seg) => seg[0] || '').join('');
-            resolve(out || null);
-          } catch (e) { resolve(null); }
-        },
-        onerror: () => resolve(null),
-        ontimeout: () => resolve(null),
-      });
-    });
-  }
-  function mtPump() {
-    while (mtActive < 6 && mtJobQueue.length) {
-      const job = mtJobQueue.shift();
-      mtActive++;
-      gmTranslate(job.text).then((r) => {
-        mtActive--;
-        job.resolve(r);
-        setTimeout(mtPump, 100);
-      });
-    }
-  }
-  function mtFetch(text) {
-    return new Promise((resolve) => {
-      mtJobQueue.push({ text, resolve });
-      mtPump();
-    });
-  }
-  document.addEventListener('ragna-zhtw-mt-request', (e) => {
-    let payload;
-    try { payload = JSON.parse(e.detail); } catch (err) { return; }
-    const texts = Array.isArray(payload.texts) ? payload.texts.slice(0, 20) : [];
-    Promise.all(texts.map((t) => (typeof t === 'string' && t.length <= 500 ? mtFetch(t) : Promise.resolve(null))))
-      .then((results) => {
-        try {
-          const CE = (document.defaultView || window).CustomEvent;
-          document.dispatchEvent(new CE('ragna-zhtw-mt-response', {
-            detail: JSON.stringify({ id: payload.id, results }),
-          }));
-        } catch (err) { /* 回傳失敗就維持原文 */ }
-      });
-  });
 
   // v2 分類字典合併：舊扁平字典為底，v2 各段主原文有填 zh 的補上/覆蓋。
   // 只對應主原文（ui_en/chars.other/hardcoded/templates/collected 用 key、

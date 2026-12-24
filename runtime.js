@@ -1,9 +1,9 @@
 // Ragna Survivors 繁體中文翻譯 runtime（由載入器注入，字典來自 dict.json）
 // 譯名原則：RO 台版慣用譯名優先，其次 rAthenaCN 譯名簡轉繁；
 // 非 RO 名詞用遊戲既有譯法與台灣 MMO/倖存者玩家慣用語。
-// 優先序：字典 > 句型 > 子字串。Google 機翻預設關閉（round85，1.3.7.3）：
-// 玩家在懶人模式面板開啟「聊天室機翻」後，也僅限聊天室玩家聊天內容，
-// 其他文字一律不送機翻；沒開啟就是預設方式，零機翻請求、不影響載入。
+// 優先序：字典 > 句型 > 子字串。不使用任何外部翻譯服務（round87 使用者要求整個撤掉）：
+// 字典沒翻到的只收集進未翻譯清單等正式補譯；聊天玩家內容維持原文不翻，
+// 聊天系統公告照常字典/句型翻譯。
 (function () {
   'use strict';
   // 字典相容：舊扁平格式直接用；v2 分類格式（_format:2）攤平主原文→zh。
@@ -29,9 +29,9 @@
     }
     return out;
   })();
-  // 葡文常用詞/標籤詞表（round72）：機翻資格與玩家名保護的判讀依據。
+  // 葡文常用詞/標籤詞表（round72）：玩家名保護與未翻譯收集的判讀依據。
   // 單詞/Title Case/冒號標籤/全大寫標題只要含葡文常用詞就不是玩家名，
-  // 放行機翻與收集；無葡文詞的名字樣式維持不翻、不收集。
+  // 放行收集；無葡文詞的名字樣式維持不翻、不收集。
   const PT_LABELS = new Set(['dano', 'classe', 'raridade', 'nível', 'nivel', 'ataque', 'defesa',
     'velocidade', 'duração', 'duracao', 'custo', 'preço', 'preco', 'quantidade', 'recompensa',
     'missão', 'missões', 'missao', 'missoes', 'personagem', 'conta', 'loja', 'mercado',
@@ -80,7 +80,7 @@
     return ptTokens(s).some((w) => PT_COMMON.has(w.toLowerCase()));
   }
   // 強葡文殘留：小寫/全大寫/帶重音的葡文詞 1 個即算；Title Case 需 2 個
-  // 或標籤詞，避免把玩家名（如 Forte Silva）誤判成葡文殘留送機翻。
+  // 或標籤詞，避免把玩家名（如 Forte Silva）誤判成葡文殘留。
   function hasStrongPtResidue(s) {
     let titleCount = 0;
     for (const w of ptTokens(s)) {
@@ -745,7 +745,7 @@
     [/^(?:帶上|拍攝)[:：](.+?) · Lv (\d+)$/, (m, a, n) => '攜帶中：' + nameZh(a) + ' · Lv ' + n],
     // round71：轉生條件組裝句（chars.js H0：Falta + 零件以 ' e ' 連接；源頭攔截先把
     // ui_en 框架翻成中文、零件仍葡文，整串對不到字典而半翻譯）原文/英文/半翻譯全覆蓋，
-    // 字典句型即時命中，不等機翻、不用點第二次
+    // 字典句型即時命中，不用點第二次
     [/^(?:Falta|Still need to|還需要) ?(.+?)[.。]$/, (m, rest) => {
       const part = (p) => {
         p = p.trim();
@@ -1161,7 +1161,7 @@
     [/^Each climb starts on floor (\d+)\. Your record is carved on the tower board, in the courtyard\.$/, '每次攀登都從第 $1 層開始。你的紀錄會刻在塔庭院的塔之告示板上。'],
     [/^(?:NO|No) (?:RECORD|紀錄|record) (?:YET|yet)$/, '尚無紀錄'],
     [/^Not (?:cleared|已通關) yet\.?$/, '尚未通關。'],
-    // 葡文/英文縮寫標籤（藥水卡片 +15% vel. 這類短片段，機翻常回傳原文）
+    // 葡文/英文縮寫標籤（藥水卡片 +15% vel. 這類短片段）
     [/^([+-]?[\d.,]+%)\s*(?:vel\.?|spd\.?|speed|velocidade)$/i, '$1 速度'],
     [/^([+-]?[\d.,]+%)\s*vel\.? de ataque$/i, '$1 攻擊速度'],
     [/^([+-]?[\d.,]+%)\s*vel\.? de movimento$/i, '$1 移動速度'],
@@ -1549,7 +1549,7 @@
     'Horn', 'Explosion', 'Dagger', 'Katar', 'Mace', 'Shield', 'Shoes', 'Whip',
     'Fury', 'Sprint', 'Tracking', 'Faith', 'List', 'Anunciar']); // round82：List 上架動詞/清單名詞同形，只整串翻
   // 已是譯文的整串文字不再重翻（冪等）：源頭攔截先換好的中文、或我們寫進
-  // DOM 的譯文被 MutationObserver/機翻重掃送回來時，若再跑子字串/句型，
+  // DOM 的譯文被 MutationObserver 重掃送回來時，若再跑子字串/句型，
   // 殘留的專名/縮寫會被二次改寫（EXP→經驗值、Safari→狩獵之旅），雙語
   // 搜尋關鍵字條目（譯文=原文+中文關鍵字，如 troca trade…→原文+交易 協商）
   // 更會把原文子字串再展開一次、中文越接越長無限迴圈。譯文若同時是字典
@@ -1620,337 +1620,27 @@
     const toks = s.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_]*/g) || [];
     return [...new Set(toks.filter(isIdLikeToken))];
   }
-  // 送機翻前把 ID 樣式詞遮罩成佔位符，回來再還原；佔位符遺失就整條丟棄，
-  // 絕不讓機翻音譯玩家名字（如 POIL 被翻成波伊爾）。
-  function maskIdTokens(s) {
-    const tokens = idLikeTokens(s);
-    let masked = s;
-    tokens.forEach((tok, i) => {
-      masked = masked.replace(new RegExp('(?<![A-Za-zÀ-ÿ0-9_])' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ0-9_])', 'g'), 'Zqx' + i + 'zqx');
-    });
-    return { masked, tokens };
-  }
-  function unmaskIdTokens(s, tokens) {
-    let ok = true;
-    const out = s.replace(/Zqx\s*(\d+)\s*zqx/gi, (m, i) => {
-      const tok = tokens[Number(i)];
-      if (tok === undefined) { ok = false; return m; }
-      return tok;
-    });
-    if (/zqx/i.test(out)) ok = false;
-    tokens.forEach((tok) => { if (!out.includes(tok)) ok = false; });
-    return ok ? out : null;
-  }
-  // 聊天機翻結果嚴格驗證（round85 使用者規則：有缺字就不翻譯）。
-  // 數字/百分比、佔位符、emoji、玩家 ID 樣式詞任一遺失或數量不符，
-  // 或譯文異常縮水、仍殘留大量外文，整條拒收，維持原文。
-  function mtCountMap(list) {
-    const m = new Map();
-    list.forEach((x) => m.set(x, (m.get(x) || 0) + 1));
-    return m;
-  }
-  function mtSameMultiset(a, b) {
-    if (a.length !== b.length) return false;
-    const m = mtCountMap(a);
-    for (const x of b) {
-      const n = m.get(x) || 0;
-      if (!n) return false;
-      m.set(x, n - 1);
-    }
-    return true;
-  }
-  function mtResultOk(orig, value) {
-    if (typeof value !== 'string' || !value.trim() || value.trim() === orig.trim()) return false;
-    if (!/[\u4e00-\u9fff]/.test(value)) return false;
-    if (value.includes('\uFFFD') || /zqx/i.test(value)) return false;
-    // 數字與百分比不可缺、不可多（小數逗號/點視為同值，其餘逐字比對）
-    const nums = (s) => (s.match(/\d+(?:[.,]\d+)?%?/g) || []).map((x) => x.replace(',', '.'));
-    if (!mtSameMultiset(nums(orig), nums(value))) return false;
-    // 佔位符不可缺
-    const ph = (s) => s.match(/\{[^{}]+\}|\[\[[^\]]+\]\]|%[sd]/g) || [];
-    if (!mtSameMultiset(ph(orig), ph(value))) return false;
-    // emoji 不可缺
-    const emo = (s) => s.match(/\p{Extended_Pictographic}/gu) || [];
-    if (!mtSameMultiset(emo(orig), emo(value))) return false;
-    // 玩家 ID 樣式詞必須完整保留
-    if (!idLikeTokens(orig).every((tok) => value.includes(tok))) return false;
-    // 異常縮水視為缺字（中文通常約原文 3-5 成，低於 2 成拒收）
-    if (orig.trim().length >= 10 && value.trim().length < orig.trim().length * 0.2) return false;
-    // 仍殘留大量外文＝沒翻完，拒收（ID 樣式詞與慣用縮寫不算殘留）
-    const KEPT = new Set(['Base', 'Job', 'EXP', 'Zeny', 'VIP', 'Pix', 'Discord', 'Twitch', 'MVP', 'BOSS', 'Boss', 'Ragna', 'NPC', 'HP', 'SP', 'Lv', 'OK', 'FPS', 'RO', 'PC', 'AI', 'Enter', 'Esc', 'kkk', 'kkkk']);
-    const residue = (value.match(/[A-Za-zÀ-ÿ]{3,}/g) || [])
-      .filter((w) => !KEPT.has(w) && !isIdLikeToken(w));
-    if (residue.length >= 2) return false;
-    return true;
-  }
-  function mtCacheUsable(key, value) {
-    return chatMtEligible(key) && mtResultOk(key, value);
-  }
-
-  // Google 機翻（round85，1.3.7.3 使用者規則）：
-  // 1) 預設關閉，玩家在懶人模式面板開啟「聊天室機翻」才啟用，選擇記在
-  //    localStorage；沒開啟零機翻請求，遊戲走預設字典/句型/子字串。
-  // 2) 開啟後也僅限聊天室玩家聊天內容（見 chatScan 的 DOM 辨識），
-  //    UI/說明/公告/市集/排行榜等一律不送機翻。
-  // 3) 全程非同步節流、佇列與每日上限保守，絕不阻塞載入與遊玩。
-  // 舊版全域機翻快取（V3 以前）全部清除，避免舊結果套到非聊天文字。
-  const MT_CACHE_KEY = 'zhTwChatMtCacheV1';
+  // 舊版外部翻譯已整個撤掉（round87）：載入時清掉舊快取與開關設定，
+  // 不再發出任何外部翻譯請求。
   try {
-    localStorage.removeItem('zhTwMtCache');
-    localStorage.removeItem('zhTwMtCacheV2');
-    localStorage.removeItem('zhTwMtCacheV3');
+    ['zhTwMtCache', 'zhTwMtCacheV2', 'zhTwMtCacheV3', 'zhTwChatMtCacheV1',
+      'zhTwChatMt', 'zhTwMtDaily'].forEach((k) => localStorage.removeItem(k));
   } catch (e) { /* ignore */ }
-  const CHAT_MT_KEY = 'zhTwChatMt';
-  let chatMtEnabled = false;
-  try { chatMtEnabled = localStorage.getItem(CHAT_MT_KEY) === '1'; } catch (e) { chatMtEnabled = false; }
-  const MT_DAILY_KEY = 'zhTwMtDaily';
-  const MT_DAILY_MAX = 600; // 每日聊天機翻上限（保守限流）
-  const MT_SESSION_MAX = 300;
-  const MT_QUEUE_MAX = 60;
-  let mtCache = {};
-  try { mtCache = JSON.parse(localStorage.getItem(MT_CACHE_KEY) || '{}') || {}; } catch (e) { mtCache = {}; }
-  const mtPending = new Set();
-  const mtQueue = [];
-  const mtRequests = new Map();
-  let mtTimer = null;
-  let mtReqId = 0;
-  let mtSessionCount = 0;
-  let mtEnqueueCount = 0; // translate() 用：本次翻譯有新排入機翻就不快取待機翻結果
-  let mtSaveTimer = null;
-  let mtDomTimer = null;
 
-  // 聊天訊息是否值得送機翻：只判內容本身，是否為聊天由 chatScan 的
-  // DOM 結構辨識把關（辨識不到寧可不翻，不誤送非聊天文字）。
-  function chatMtEligible(s) {
-    if (typeof s !== 'string') return false;
-    const t = s.trim();
-    if (t.length < 2 || t.length > 300) return false;
-    if (!/[A-Za-zÀ-ÿ]{2,}/.test(t)) return false; // 沒有外文不用翻
-    if (/^\//.test(t)) return false; // 指令不翻
-    if (/https?:\/\/|www\./.test(t)) return false; // 含網址不送
-    if (/^[\d\s.,:%+\-/()×x]+$/i.test(t)) return false; // 純數值
-    // 已以中文為主就不翻（玩家打中文）
-    const zh = (t.match(/[\u4e00-\u9fff]/g) || []).length;
-    const foreignLetters = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length;
-    if (zh > 0 && foreignLetters <= zh) return false;
-    // 整條只有玩家 ID/名字樣式不翻
-    const words = t.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_]*/g) || [];
-    if (words.length && words.every((w) => isIdLikeToken(w))) return false;
-    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.-]*$/.test(t) && !hasPtWord(t)) return false; // 單詞非葡文多半是名字
-    return true;
-  }
-
-  // 句型/範本命中後的葡文殘留檢查：只收集進未翻譯清單等正式補譯，
-  // 不再送機翻（機翻僅限聊天內容，round85）。
+  // 句型/範本命中後的葡文殘留檢查：只收集進未翻譯清單等正式補譯。
   function checkPatternResidue(orig, out) {
     if (!out || out === orig || !hasStrongPtResidue(out)) return false;
     collectMissing(orig);
     return true;
   }
 
-  // 載入後逐條驗證機翻快取：含玩家 ID 樣式且譯文沒保留名字的條目清除
-  {
-    let dropped = 0;
-    for (const k of Object.keys(mtCache)) {
-      if (!mtCacheUsable(k, mtCache[k])) { delete mtCache[k]; dropped++; }
-    }
-    if (dropped) {
-      try { localStorage.setItem(MT_CACHE_KEY, JSON.stringify(mtCache)); } catch (e) { /* ignore */ }
-    }
-  }
-
-  function mtDailyCount() {
-    try {
-      const d = JSON.parse(localStorage.getItem(MT_DAILY_KEY) || '{}');
-      const today = new Date().toISOString().slice(0, 10);
-      return d.date === today ? (d.count || 0) : 0;
-    } catch (e) { return 0; }
-  }
-  function mtDailyAdd(n) {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      localStorage.setItem(MT_DAILY_KEY, JSON.stringify({ date: today, count: mtDailyCount() + n }));
-    } catch (e) { /* ignore */ }
-  }
-
-  function mtSaveCache() {
-    clearTimeout(mtSaveTimer);
-    mtSaveTimer = setTimeout(() => {
-      try {
-        const keys = Object.keys(mtCache);
-        if (keys.length > 3000) {
-          const trimmed = {};
-          keys.slice(-3000).forEach((k) => { trimmed[k] = mtCache[k]; });
-          mtCache = trimmed;
-        }
-        localStorage.setItem(MT_CACHE_KEY, JSON.stringify(mtCache));
-      } catch (e) {
-        // 超出配額就砍半再試一次，失敗也不影響遊戲
-        try {
-          const keys = Object.keys(mtCache);
-          const trimmed = {};
-          keys.slice(-Math.floor(keys.length / 2)).forEach((k) => { trimmed[k] = mtCache[k]; });
-          mtCache = trimmed;
-          localStorage.setItem(MT_CACHE_KEY, JSON.stringify(mtCache));
-        } catch (e2) { /* ignore */ }
-      }
-    }, 1000);
-  }
-
-  // 只有聊天模組能排入機翻；開關沒開直接擋下，零請求。
-  function mtEnqueueChat(s) {
-    if (!chatMtEnabled) return;
-    if (!chatMtEligible(s)) return;
-    if (mtCache[s] || mtPending.has(s)) return;
-    if (mtQueue.length >= MT_QUEUE_MAX) return; // 聊天量大也限流，超額直接放棄不積壓
-    if (mtSessionCount >= MT_SESSION_MAX) return;
-    if (mtDailyCount() + mtQueue.length >= MT_DAILY_MAX) return;
-    const { masked, tokens } = maskIdTokens(s); // 玩家名字/ID 遮罩後才送機翻
-    mtPending.add(s);
-    mtEnqueueCount++;
-    mtQueue.push({ orig: s, send: masked, tokens });
-    // 節流合併但不重置已排程的計時器：聊天一直進來時若每次重置，
-    // flush 會被餓死永遠送不出去（round86）。
-    if (!mtTimer) mtTimer = setTimeout(() => { mtTimer = null; mtFlush(); }, 600);
-  }
-
-  function mtFlush() {
-    if (!chatMtEnabled) { // 關閉狀態清掉待送佇列，絕不送出
-      mtQueue.forEach((item) => mtPending.delete(item.orig));
-      mtQueue.length = 0;
-      return;
-    }
-    if (!mtQueue.length) return;
-    const batch = mtQueue.splice(0, 10);
-    mtSessionCount += batch.length;
-    mtDailyAdd(batch.length);
-    const id = ++mtReqId;
-    mtRequests.set(id, batch);
-    setTimeout(() => { // 載入器沒回應就放棄這批，不重試、不阻塞
-      if (mtRequests.delete(id)) batch.forEach((item) => mtPending.delete(item.orig));
-    }, 20000);
-    try {
-      document.dispatchEvent(new CustomEvent('ragna-zhtw-mt-request', {
-        detail: JSON.stringify({ id, texts: batch.map((item) => item.send) }),
-      }));
-    } catch (e) {
-      mtRequests.delete(id);
-      batch.forEach((item) => mtPending.delete(item.orig));
-    }
-    if (mtQueue.length && !mtTimer) {
-      mtTimer = setTimeout(() => { mtTimer = null; mtFlush(); }, 1200);
-    }
-  }
-
-  document.addEventListener('ragna-zhtw-mt-response', (e) => {
-    let payload;
-    try { payload = JSON.parse(e.detail); } catch (err) { return; }
-    const batch = mtRequests.get(payload.id);
-    if (!batch) return;
-    mtRequests.delete(payload.id);
-    let changed = false;
-    batch.forEach((item, i) => {
-      mtPending.delete(item.orig);
-      const raw = payload.results && payload.results[i];
-      const r = (typeof raw === 'string' && raw) ? unmaskIdTokens(raw, item.tokens) : null;
-      // 缺字/遮罩遺失/殘留大量外文整條拒收，維持原文，不重試灌爆上限
-      if (r && mtResultOk(item.orig, r)) {
-        mtCache[item.orig] = r;
-        changed = true;
-      }
-    });
-    if (!changed || !chatMtEnabled) return;
-    mtSaveCache();
-    chatScanNow(); // 回應一到立即套用聊天區，不等排程、不全頁重掃
-  });
-
-  // === 聊天室機翻（僅限玩家聊天內容，預設關閉）===
-  // 辨識依據（main JS 源頭，round83 快照）：
-  // - 聊天室 #chat-log 內每行 div.cl.cl-{local|global|venda}；
-  //   玩家訊息 html = <b>名字</b>: 內容（自己是 <b class="me">，
-  //   ADM 是 <b class="adm">）；系統公告帶 cl-gdrop/cl-gevent/
-  //   cl-gpromo/cl-gpvp/cl-adm 類別或 <i> 系統字，維持字典/句型翻譯。
-  // - 公會聊天 .g-wlist .g-msg（自己 .me）= <b>名字</b><span>內容</span><small>時間</small>。
-  // 結構對不上就寧可不翻，絕不誤送非聊天文字。
-  const CHAT_SYSTEM_CLS = ['cl-adm', 'cl-gdrop', 'cl-gevent', 'cl-gpromo', 'cl-gpvp'];
-  function chatPlayerLine(el) {
-    if (!el || !el.classList) return null;
-    if (CHAT_SYSTEM_CLS.some((c) => el.classList.contains(c))) return null;
-    // 辨識以使用者格式為準：前面玩家名字、後面說的話（<b>名字</b>: 內容）。
-    // 頻道 class（cl-local/global/venda）是加分證據，但不再是必要條件，
-    // 避免頻道 class 變動時整批不翻；系統公告類別仍排除（round86）。
-    const b = el.querySelector(':scope > b');
-    if (!b || b.classList.contains('adm') || b.classList.contains('me')) return null; // ADM/自己不翻
-    // 名字後必須緊跟「: 內容」直接文字節點，才認定玩家訊息
-    let node = b.nextSibling;
-    while (node && node.nodeType !== Node.TEXT_NODE) node = node.nextSibling;
-    if (!node || !/^:\s*\S/.test(node.nodeValue || '')) return null;
-    return { nameEl: b, textNode: node };
-  }
-  function chatApplyToTextNode(node, prefixRe) {
-    const cur = node.nodeValue || '';
-    const m = cur.match(prefixRe);
-    const body = (m ? cur.slice(m[0].length) : cur).trim();
-    if (!body) return;
-    const cached = mtCache[body];
-    if (cached && mtResultOk(body, cached)) {
-      const next = (m ? m[0] : '') + cached;
-      if (next !== cur) node.nodeValue = next;
-      return;
-    }
-    if (cached) delete mtCache[body]; // 不合格快取清掉，不套用
-    mtEnqueueChat(body);
-  }
-  let chatScanTimer = null;
-  let chatScanBusy = false;
-  let chatMtInterval = null;
-  // 立即掃描聊天區：套用快取譯文 + 新訊息排入機翻。
-  // 遊戲每次新訊息都整區重繪 #chat-log innerHTML，已套譯文會被洗掉，
-  // 靠這裡在變動當下同步重套快取，新訊息不用重整/重勾就自動翻。
-  function chatScanNow() {
-    if (!chatMtEnabled || !document.body || chatScanBusy) return;
-    chatScanBusy = true;
-    try {
-      document.querySelectorAll('#chat-log .cl').forEach((el) => {
-        const line = chatPlayerLine(el);
-        if (line) chatApplyToTextNode(line.textNode, /^:\s*/);
-      });
-      document.querySelectorAll('.g-wlist .g-msg:not(.me)').forEach((el) => {
-        const span = el.querySelector(':scope > span');
-        const b = el.querySelector(':scope > b');
-        if (!span || !b) return;
-        span.childNodes.forEach((n) => {
-          if (n.nodeType === Node.TEXT_NODE) chatApplyToTextNode(n, /^\s*/);
-        });
-      });
-    } catch (e) { /* 聊天辨識失敗就跳過，不影響遊戲 */ }
-    chatScanBusy = false;
-  }
-  function chatScan() {
-    if (!chatMtEnabled || !document.body) return; // 沒開啟完全不動作、零請求
-    // 保證執行、不重置：舊版每次全頁 DOM 變動都 clearTimeout 重排 150ms，
-    // 遊戲畫面持續變動（座標/計時/HUD）時掃描被餓死永不執行，勾了也不翻
-    // （round86 根源）。已排程就等它跑，最多 150ms 後一定掃。
-    if (chatScanTimer) return;
-    chatScanTimer = setTimeout(() => { chatScanTimer = null; chatScanNow(); }, 150);
-  }
-  function setChatMtEnabled(on) {
-    chatMtEnabled = !!on;
-    try { localStorage.setItem(CHAT_MT_KEY, chatMtEnabled ? '1' : '0'); } catch (e) { /* ignore */ }
-    if (chatMtEnabled) {
-      chatScanNow(); // 開啟當下立即補翻畫面上既有聊天訊息
-      if (!chatMtInterval && typeof setInterval === 'function') chatMtInterval = setInterval(chatScanNow, 3000); // 保底週期掃描
-    } else { // 關閉立即清佇列，不再送出任何機翻
-      clearTimeout(mtTimer); mtTimer = null;
-      if (chatMtInterval) { if (typeof clearInterval === 'function') clearInterval(chatMtInterval); chatMtInterval = null; }
-      mtQueue.forEach((item) => mtPending.delete(item.orig));
-      mtQueue.length = 0;
-    }
-  }
-  // 載入時若上次已開啟，週期保底掃描也要啟動（面板勾選狀態同步顯示）
-  if (chatMtEnabled && typeof setInterval === 'function') chatMtInterval = setInterval(chatScanNow, 3000);
   // 聊天玩家訊息/名字節點保護：通用字典/子字串管線不碰玩家聊天內容與
-  // 名字（公告行不在此列，照常字典翻譯）；自己打的字同樣不碰。
+  // 名字，玩家聊天維持原文、不進未翻譯清單（公告行不在此列，照常字典
+  // 翻譯）；自己打的字同樣不碰。辨識依據（main JS 源頭）：聊天室
+  // #chat-log 每行 div.cl，玩家訊息 <b>名字</b>: 內容，系統公告帶
+  // cl-gdrop/cl-gevent/cl-gpromo/cl-gpvp/cl-adm 類別；公會聊天
+  // .g-wlist .g-msg。
+  const CHAT_SYSTEM_CLS = ['cl-adm', 'cl-gdrop', 'cl-gevent', 'cl-gpromo', 'cl-gpvp'];
   function isChatProtectedTextNode(node) {
     const p = node.parentNode;
     if (!p || p.nodeType !== Node.ELEMENT_NODE) return false;
@@ -1961,28 +1651,18 @@
       const b = line.querySelector(':scope > b');
       if (!b) return false;
       if (p === b) return true; // 玩家名字永遠不動
-      if (p === line) return true; // 訊息本體只走聊天機翻（開啟時）
+      if (p === line) return true; // 訊息本體維持原文不翻
       return false; // 訊息內道具連結等巢狀元素照常字典翻譯
     }
     const g = p.closest && p.closest('.g-wlist .g-msg');
     if (g) return true; // 公會聊天名字/內容/時間都不進通用管線
     return false;
   }
-  window.__zhTwChatMt = {
-    enabled: () => chatMtEnabled,
-    setEnabled: setChatMtEnabled,
-    scan: chatScan,
-    eligible: chatMtEligible,
-    resultOk: mtResultOk,
-    queueLength: () => mtQueue.length,
-    sessionCount: () => mtSessionCount,
-  };
-
   // 數字正規化範本比對（通用解法）：含動態數字（等級/數量/百分比/時間/千分位）
   // 的長說明，整句 key 會因數字不同對不到。查字典前把數字抽換成 {0}{1}…
   // 佔位符，用範本 key 查字典（dict.json 同時存範本條目），命中後把原數字
   // 依佔位符編號填回譯文（譯文數字順序不同也正確；重複數字各佔一個編號）。
-  // 範本對不到或填回失敗就退回原流程（子字串/機翻）。
+  // 範本對不到或填回失敗就退回原流程（子字串）。
   const NUM_RE = /\d+:\d{2}(?::\d{2})?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\d+/g;
   function normalizeNumbers(s) {
     const nums = [];
@@ -2009,7 +1689,7 @@
   }
 
 
-  // 非文字字串（檔名/路徑/CSS/色碼/ID/指令/時區/公式）不翻譯、不收集、不機翻，
+  // 非文字字串（檔名/路徑/CSS/色碼/ID/指令/時區/公式）不翻譯、不收集，
   // 避免子字串替換改壞 black_hammer.bmp 這類檔名
   function isNonText(s) {
     const t = s.trim();
@@ -2027,7 +1707,7 @@
 
   // 玩家名字樣式短語（round81）：2-5 個 Title Case 詞、至少一詞不是字典
   // 遊戲詞也不是葡文常用詞（如 Friz Knight Sword）——名字獨立存在，
-  // 不做子字串替換、不送機翻、不收集。字典精確命中（Bard Icarus 等
+  // 不做子字串替換、不收集。字典精確命中（Bard Icarus 等
   // NPC/道具名）與句型命中在呼叫端先處理，不受影響；全是字典詞的
   // UI 標題（Battle Pass）照常翻譯。
   function isPlayerNamePhrase(s) {
@@ -2055,7 +1735,7 @@
     // 某條譯文範本，代表已翻好，不再二次改寫殘留的 EXP/Safari 等詞。
     if (/\d/.test(trimmed) && ALREADY_TRANSLATED.has(normalizeNumbers(trimmed).template)) return text;
     // 句型/範本命中後做葡文殘留檢查：有殘留只收集進未翻譯清單等正式
-    // 補譯，不送機翻（機翻僅限聊天內容，round85）
+    // 補譯（round85）
     const finishPattern = (done) => {
       checkPatternResidue(trimmed, done);
       return text.replace(trimmed, () => done);
@@ -2104,7 +1784,7 @@
       }
     }
     if (isNonText(trimmed)) return text;
-    // 玩家名字樣式短語：不子字串、不機翻、不收集，原樣保留（round81）
+    // 玩家名字樣式短語：不子字串、不收集，原樣保留（round81）
     if (isPlayerNamePhrase(trimmed)) return text;
     // 子字串替換前先保護玩家 ID 樣式詞，避免名字裡的詞被換掉
     const idTokens = idLikeTokens(text);
@@ -2132,7 +1812,7 @@
     out = out.replace(/\uE000(\d+)\uE001/g, (m, i) => placeholders[Number(i)]);
     out = out.replace(/\uE100(\d+)\uE101/g, (m, i) => idTokens[Number(i)]);
     if (out !== text) {
-      // 半翻譯殘留外文只收集進未翻譯清單，不送機翻（round85）
+      // 半翻譯殘留外文只收集進未翻譯清單（round85）
       if (/[A-Za-zÀ-ÿ]{2,}/.test(out)) collectMissing(trimmed);
       return out;
     }
@@ -2303,22 +1983,18 @@
   // aria-label/alt 這類畫面標籤屬性（創角畫面 Name 欄位的 placeholder 照翻）。
   const TRANSLATED_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   // 迴圈防護：記住每個節點/屬性上次由我們寫入的譯文。MutationObserver
-  // 回音或機翻完成後的全頁重掃把同一節點再送進來時，現值就是我們寫的
-  // 譯文，不再寫入——否則譯文包含原文（雙語關鍵字）或殘留外文詞的條目
-  // 會被反覆重翻、越接越長或來回跳。例外：機翻結果回來要把半翻譯升級
-  // 成完整譯文時放行。遊戲把節點更新成新原文（現值≠上次譯文）照常翻譯，
+  // 回音或全頁重掃把同一節點再送進來時，現值就是我們寫的譯文，不再
+  // 寫入——否則譯文包含原文（雙語關鍵字）或殘留外文詞的條目會被反覆
+  // 重翻、越接越長或來回跳。遊戲把節點更新成新原文（現值≠上次譯文）照常翻譯，
   // 動態數字/內容更新不受影響。
   const WRITTEN_TEXT = new WeakMap();
   const WRITTEN_ATTR = new WeakMap();
   function isOwnEcho(current, lastWritten) {
     return lastWritten !== undefined && current.trim() === lastWritten.trim();
   }
-  function isMtUpgrade() {
-    return false; // 機翻僅限聊天且由 chatScan 直接套用，通用管線不再升級
-  }
   // 玩家名字節點結構保護（round81）：角色選擇卡/個人檔案是
   // 「名字」+「職業 · Base N · Job N」結構，名字節點獨立存在，
-  // 不進字典/子字串/機翻/收集，永遠原樣。只認 Base+Job 同現的
+  // 不進字典/子字串/收集，永遠原樣。只認 Base+Job 同現的
   // 小卡片祖先（文字 < 160 字），不誤傷技能卡（只有 Lv）等 UI。
   function isPlayerNameNode(node) {
     const t = (node.nodeValue || '').trim();
@@ -2344,7 +2020,7 @@
       const cur = node.nodeValue;
       const t = translate(cur);
       if (t === cur) return;
-      if (isOwnEcho(cur, WRITTEN_TEXT.get(node)) && !isMtUpgrade(cur, t)) return;
+      if (isOwnEcho(cur, WRITTEN_TEXT.get(node))) return;
       node.nodeValue = t;
       WRITTEN_TEXT.set(node, t);
       return;
@@ -2357,7 +2033,7 @@
         const t = translate(v);
         if (t === v) continue;
         const written = WRITTEN_ATTR.get(node) || {};
-        if (isOwnEcho(v, written[attr]) && !isMtUpgrade(v, t)) continue;
+        if (isOwnEcho(v, written[attr])) continue;
         node.setAttribute(attr, t);
         written[attr] = t;
         WRITTEN_ATTR.set(node, written);
@@ -4084,19 +3760,11 @@
     panel.appendChild(document.createElement('br'));
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
-    const rowChatMt = document.createElement('label');
-    const chatMtChk = document.createElement('input');
-    chatMtChk.type = 'checkbox'; chatMtChk.checked = chatMtEnabled; // 預設不勾
-    chatMtChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
-    rowChatMt.appendChild(chatMtChk);
-    rowChatMt.appendChild(document.createTextNode(' 聊天室機翻（Google，僅聊天內容）'));
-    panel.appendChild(rowChatMt);
-    panel.appendChild(document.createElement('br'));
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk, chatMtChk };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, pickupChk, colorChks, chestChk, redChk };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -4147,9 +3815,6 @@
       am.redTarget = null; am.redScanAt = 0; // 立即依新勾選重掃
       if (!am.avoidRed && am.enabled && am.target && am.target.redZone) am.target = null;
       amStatus();
-    });
-    chatMtChk.addEventListener('change', () => {
-      setChatMtEnabled(chatMtChk.checked); // 記住選擇；關閉立即停送
     });
     Object.entries(colorChks).forEach(([key, c]) => c.addEventListener('change', () => {
       am.pickupColors[key] = c.checked;
@@ -4205,13 +3870,6 @@
     document.body.appendChild(bar);
     translateNode(document.body);
     new MutationObserver((mutations) => {
-      // 聊天區變動（新訊息整區重繪）當下同步掃：快取譯文重套、新訊息排入，
-      // 不等排程，新訊息即時自動翻譯（round86）。沒開啟時立即返回、零請求。
-      if (chatMtEnabled && mutations.some((m) => {
-        const t = m.target;
-        const el = t && t.nodeType === Node.ELEMENT_NODE ? t : t && t.parentElement;
-        return el && el.closest && el.closest('#chat-log, .g-wlist');
-      })) chatScanNow();
       for (const m of mutations) {
         if (m.type === 'characterData') {
           // 輸入框/可編輯區內的文字是玩家輸入的，不翻
@@ -4222,7 +3880,6 @@
         if (m.type === 'attributes') translateNode(m.target); // placeholder 等標籤屬性後到也要翻
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
-      chatScan(); // 沒開啟聊天機翻時立即返回、零請求
     }).observe(document.body, {
       childList: true, subtree: true, characterData: true,
       attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
