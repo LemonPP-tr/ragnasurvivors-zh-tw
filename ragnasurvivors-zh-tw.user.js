@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.23
+// @version      1.3.7.24
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -79,7 +79,7 @@
       let dictReady = false; // 就緒旗標：t() 熱路徑不可用 Object.keys(dict) 判斷（4.5 萬鍵每次建陣列會凍結畫面）
       let resolveReady;
       const ready = new Promise((r) => { resolveReady = r; });
-      setTimeout(() => resolveReady(null), 3000); // 字典太慢不擋遊戲，退回畫面替換（round100 由 5 秒縮短）
+      setTimeout(() => resolveReady(null), 1500); // round109:字典太慢不擋遊戲載入,退回畫面替換(有快取時字典立即送達,不受影響)
       document.addEventListener('ragna-zhtw-dict', (e) => {
         try { dict = JSON.parse(e.detail) || {}; } catch (err) { dict = {}; }
         dictReady = Object.keys(dict).length > 0;
@@ -113,11 +113,16 @@
         }
         return text;
       };
-      const walk = (node, depth) => {
+      // round109:循環參照防護。無 visited 時循環物件在 depth 12 內指數
+      // 膨脹,applySafe/items walk 會凍結主執行緒、遊戲卡載入畫面。
+      const walk = (node, depth, seen, budget) => {
         if (!node || typeof node !== 'object' || depth > 12) return;
+        seen = seen || new WeakSet(); budget = budget || { n: 300000 };
+        if (seen.has(node) || budget.n-- <= 0) return;
+        seen.add(node);
         for (const [k, v] of Object.entries(node)) {
           if (typeof v === 'string') node[k] = zh(v);
-          else walk(v, depth + 1);
+          else walk(v, depth + 1, seen, budget);
         }
       };
 
@@ -173,7 +178,7 @@
         async items(json) {
           // items.json 不等字典太久：2 秒未到先回原文，畫面替換補翻，
           // 不讓依賴道具資料的畫面（抽獎/市場）卡在載入中（round100）
-          await Promise.race([ready, new Promise((r) => setTimeout(r, 2000))]);
+          await Promise.race([ready, new Promise((r) => setTimeout(r, 1000))]); // round109:道具檔不等字典卡載入
           try {
             walk(json, 0);
             // 同英文不同分類：道具名依 ID 覆蓋（扁平字典放 UI/怪物/技能名）
@@ -204,11 +209,22 @@
       }
       return xhr.responseText;
     };
-    const home = read('/');
-    const m = home.match(/\/assets\/i18n-[\w-]+\.js/);
-    if (!m) throw new Error('首頁找不到 i18n 檔名');
-    const path = m[0];
-    let code = read(path);
+    // round109:同步 XHR 無法設逾時,少抓一次就少一個卡點。i18n 檔名
+    // 快取在 localStorage,命中就跳過同步抓首頁;檔名改版抓不到(404)
+    // 再退回抓首頁找新檔名。兩次都失敗就拋錯退回畫面替換,不卡載入。
+    let path = null, code = null, home = '';
+    try { path = localStorage.getItem('zhTwI18nPath') || null; } catch (e) { path = null; }
+    if (path && /^\/assets\/i18n-[\w-]+\.js$/.test(path)) {
+      try { code = read(path); } catch (e) { code = null; path = null; }
+    }
+    if (!code) {
+      home = read('/');
+      const m = home.match(/\/assets\/i18n-[\w-]+\.js/);
+      if (!m) throw new Error('首頁找不到 i18n 檔名');
+      path = m[0];
+      code = read(path);
+      try { localStorage.setItem('zhTwI18nPath', path); } catch (e) { /* 忽略 */ }
+    }
     code = code.replaceAll('"./', '"' + location.origin + '/assets/');
     // patch 1：翻譯檔載入完、遊戲套用前換中文（精確字串優先，正則泛化備援；
     // 變數名若改版不同，applySafe 的 try/catch 會吞掉 ReferenceError 不擋遊戲）
@@ -261,8 +277,10 @@
     // 直接代入譯文；沒有就包 window.__zh.t，字典到齊後函式執行時翻），再以
     // import map 導向 patch 版。任一檔失敗只跳過該檔，遊戲照常載入原版。
     let syncDict = {};
+    // round109:本體 patch 預設全關,syncDict 用不到。原本無條件在
+    // document-start JSON.parse 約 5MB 快取字典,白卡載入,改為需要才解析。
     try {
-      if (cacheObj && cacheObj.dictText) syncDict = JSON.parse(cacheObj.dictText) || {};
+      if (patchOn.size && cacheObj && cacheObj.dictText) syncDict = JSON.parse(cacheObj.dictText) || {};
     } catch (e) { syncDict = {}; }
     const PT_WORDS = new Set('de da do das dos em no na nos nas para com sem por pelo pela ao aos um uma que ou se não você seu sua este esta isso já só mais muito quando onde como também são está pode novo nova fechar abrir voltar comprar vender entrar sair jogar conta personagem itens nível dano vida ataque defesa velocidade'.split(' '));
     const PT_LABELS = new Set(['FECHAR', 'VOLTAR', 'ABRIR', 'NOVO', 'COMPRAR', 'VENDER', 'JOGAR', 'ENTRAR', 'SAIR', 'CONFIRMAR', 'CANCELAR', 'Fechar', 'Voltar', 'Abrir', 'Comprar', 'Vender', 'Jogar', 'Entrar', 'Sair', 'Confirmar', 'Cancelar']);
@@ -547,14 +565,17 @@
     window.__i18nHook = 'fallback';
     console.warn('[Ragna 繁中] import map 攔截失敗，退回畫面替換：', e && e.message);
   }
-  // 載入 watchdog：攔截若讓遊戲卡在載入畫面（模組崩掉/競速輸掉），45 秒後自動
-  // 降一級（full→i18n→none）重載，最多兩次，保證遊戲進得去；翻譯退回畫面替換。
-  // 門檻不可太短：慢網路＋資產 404 重試時遊戲本來就可能載入超過 20 秒，
-  // 太早重載會讓載入永遠重來、看起來像卡死（round84）。載入成功就清降級狀態。
+  // 載入 watchdog（round109 進度感知版，見下）：攔截若讓遊戲卡在載入
+  // 畫面，連續無進度就降級為不攔截重載一次，保證遊戲進得去；
+  // 翻譯退回畫面替換。載入成功就清降級狀態。
   (function loadingWatchdog() {
     const level = window.__zhTwHookLevel || 'full';
     if (level === 'none') return;
-    const started = Date.now();
+    // round109:舊版等 45 秒、full->i18n->none 降兩次重載,但本體 patch
+    // 已預設全關,full 與 i18n 實際相同,等於卡 90 秒才降到不攔截。
+    // 改為進度感知:載入畫面文字/進度有變化就重置計時(慢網路不誤殺),
+    // 連續 15 秒毫無進度才直接降到 none 重載一次,保證進得去原版。
+    let lastSig = null, lastChange = Date.now();
     const timer = setInterval(() => {
       const loading = document.getElementById('loading');
       const title = document.getElementById('title');
@@ -565,18 +586,21 @@
         try { sessionStorage.removeItem('zhTwHookLevel'); sessionStorage.removeItem('zhTwWatchdogReloads'); } catch (e) { /* 忽略 */ }
         return;
       }
-      if (!loading && document.readyState === 'complete' && Date.now() - started >= 45000) { clearInterval(timer); return; }
-      if (Date.now() - started < 45000 || document.readyState !== 'complete' || document.visibilityState !== 'visible') return;
+      if (!loading || !shown(loading)) return; // 載入元素還沒出現,不計時
+      if (document.visibilityState !== 'visible') { lastChange = Date.now(); return; } // 背景分頁不誤判
+      const sig = (loading.textContent || '').trim().slice(0, 200);
+      if (sig !== lastSig) { lastSig = sig; lastChange = Date.now(); return; }
+      if (Date.now() - lastChange < 15000) return;
       clearInterval(timer);
       try {
         const reloads = Number(sessionStorage.getItem('zhTwWatchdogReloads') || 0);
-        if (reloads >= 2) return;
+        if (reloads >= 1) return; // 只降級重載一次,避免重載迴圈
         sessionStorage.setItem('zhTwWatchdogReloads', String(reloads + 1));
-        sessionStorage.setItem('zhTwHookLevel', level === 'full' ? 'i18n' : 'none');
+        sessionStorage.setItem('zhTwHookLevel', 'none');
       } catch (e) { return; }
-      console.warn('[Ragna 繁中] 載入卡住，降級攔截層級重載');
+      console.warn('[Ragna 繁中] 載入 15 秒無進度,降級為不攔截重載');
       location.reload();
-    }, 2000);
+    }, 1000);
   })();
   // 立刻送 GM 快取字典給源頭攔截：bridge ready 不必等 GitHub 下載，
   // i18n applySafe 不會卡在 ready 逾時；最新版抓到後會再 dispatch 覆蓋。

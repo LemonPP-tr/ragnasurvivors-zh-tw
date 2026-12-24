@@ -1550,9 +1550,11 @@
     MISSING.add(s);
     updateMissingBtn();
     clearTimeout(saveTimer);
+    // round109:清單可達上萬條,每秒整份 stringify 寫入會卡主執行緒
+    // (載入畫面期間收集最密集),改 5 秒合併寫入一次。
     saveTimer = setTimeout(() => {
       try { localStorage.setItem('zhTwMissing', JSON.stringify([...MISSING])); } catch (e) { /* ignore */ }
-    }, 1000);
+    }, 5000);
   }
   window.__zhTwMissing = MISSING;
   window.__zhTwExport = function () {
@@ -3952,7 +3954,17 @@
     bar.appendChild(btn);
     bar.appendChild(amBuildUi());
     document.body.appendChild(bar);
-    translateNode(document.body);
+    // round109:開局全頁掃描改分片閒置執行。原本同步 translateNode(body)
+    // 掃全部隱藏面板,慢裝置上與遊戲載入搶主執行緒、載入畫面像卡住。
+    // Observer 在下方同一 tick 註冊,新節點即時翻譯不受影響;靜態節點
+    // 分片補掃完成前點開面板,點擊補掃(rescanPanels)也會翻。
+    const scanQueue = [...document.body.childNodes];
+    const scanSlice = () => {
+      const t0 = Date.now();
+      while (scanQueue.length && Date.now() - t0 < 8) translateNode(scanQueue.shift());
+      if (scanQueue.length) setTimeout(scanSlice, 0);
+    };
+    setTimeout(scanSlice, 0);
     antibotScan();
     brScan();
     // 點局內右側背包按鈕（7/7）只切 #bag 的 hidden class，列表已渲染過時
