@@ -3810,6 +3810,18 @@
       brSave();
       if (brState.enabled) brScan();
     });
+    const rowAutoOpen = document.createElement('label');
+    const autoOpenChk = document.createElement('input');
+    autoOpenChk.type = 'checkbox'; autoOpenChk.checked = brState.autoOpen !== false;
+    autoOpenChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowAutoOpen.appendChild(autoOpenChk);
+    rowAutoOpen.appendChild(document.createTextNode(' 背包進局自動選取'));
+    panel.appendChild(rowAutoOpen);
+    panel.appendChild(document.createElement('br'));
+    autoOpenChk.addEventListener('change', () => {
+      brState.autoOpen = autoOpenChk.checked;
+      brSave();
+    });
     panel.appendChild(note);
     panel.appendChild(status);
     wrap.appendChild(panel);
@@ -4053,8 +4065,8 @@
   const brState = (() => {
     try {
       const s = JSON.parse(localStorage.getItem('zhTwBagReserve') || '{}');
-      return { enabled: s.enabled !== false, maps: s.maps || {}, lastMap: s.lastMap || null };
-    } catch (e) { return { enabled: true, maps: {}, lastMap: null }; }
+      return { enabled: s.enabled !== false, autoOpen: s.autoOpen !== false, maps: s.maps || {}, lastMap: s.lastMap || null };
+    } catch (e) { return { enabled: true, autoOpen: true, maps: {}, lastMap: null }; }
   })();
   function brSave() {
     try { localStorage.setItem('zhTwBagReserve', JSON.stringify(brState)); } catch (e) {}
@@ -4196,28 +4208,29 @@
     }).filter((i) => i.id !== null || i.key.startsWith('e'));
   }
   let brCorrecting = false;
-  function brCorrect(root, capacity) {
-    if (!brState.enabled || brCorrecting) return;
+  function brCorrect(root, capacity, onDone) {
+    const finish = () => { brCorrecting = false; if (onDone) onDone(); };
+    if (!brState.enabled || brCorrecting) { if (onDone) onDone(); return; }
     const map = brCorrectMap();
-    if (!map) return;
+    if (!map) { if (onDone) onDone(); return; }
     const reserve = brReserve(map[0]);
-    if (!reserve.some(Boolean)) return;
+    if (!reserve.some(Boolean)) { if (onDone) onDone(); return; }
     const items = brBagItems(root);
     const clicks = brPlan(items, capacity, reserve);
-    if (!clicks.length) return;
+    if (!clicks.length) { if (onDone) onDone(); return; }
     brCorrecting = true;
     let lastSig = '';
     const step = (n) => {
-      if (n > 20 || !root.isConnected) { brCorrecting = false; return; }
+      if (n > 20 || !root.isConnected) { finish(); return; }
       const cur = brBagItems(root);
       const plan = brPlan(cur, capacity, reserve);
-      if (!plan.length) { brCorrecting = false; return; }
+      if (!plan.length) { finish(); return; }
       // 點了沒變化(結算已鎖定/背包滿)就停,不要重複點同一格20次
       const sig = plan.join(',') + '|' + cur.filter((i) => i.selected).map((i) => i.key).join(',');
-      if (sig === lastSig) { brCorrecting = false; return; }
+      if (sig === lastSig) { finish(); return; }
       lastSig = sig;
       const target = cur.find((i) => i.key === plan[0]);
-      if (!target) { brCorrecting = false; return; }
+      if (!target) { finish(); return; }
       target.el.click(); // 遊戲 G_ 切換選取並重渲染
       setTimeout(() => step(n + 1), 60);
     };
@@ -4345,6 +4358,67 @@
   // 檢查,不query DOM、不讀layout(getClientRects會強制reflow,舊版每次
   // MutationObserver批次都呼叫,是局內掉幀主因)。
   let brBagEl = null, brResEl = null, brLastCorrectAt = 0;
+  // 進局自動選取（round95）：使用者要求進局內就選好、不手動開背包。
+  // 查線上 atlas JS：K_() 開背包會 Di.paused=true（gg 標記），Cc() 關閉
+  // 時解除暫停；$_() 有升級卡/補給/暫停/結算/倒下/放棄確認時 K_ 直接
+  // 不開。做法：隱藏 #bag 視覺（visibility）→ 點 bag-btn 開 → 校正 →
+  // 點 bag-x 關 → 還原視覺。畫面不閃爍，遊戲只短暫暫停（無校正約
+  // 0.1 秒、有校正每點 60ms）。觸發：bag-btn 簽名（數字/more/full/
+  // localStorage 選取）變化且距上次 >=5 秒，或 20 秒低頻保底；使用者
+  // 已開背包、其他視窗開著、打字中、分頁背景時不觸發。FPS：只在
+  // 1 秒定時 brScan 裡做便宜檢查，觸發才工作。
+  let brAutoBusy = false, brAutoLastAt = 0, brAutoLastSig = null, brAutoSeenAt = 0;
+  const BR_BLOCKERS = '#levelup:not(.hidden),#supply:not(.hidden),#pause:not(.hidden),' +
+    '#result:not(.hidden),#fallen:not(.hidden),#quitconf:not(.hidden),.antibot:not(.hidden)';
+  function brAutoSig(btn) {
+    let sel = '';
+    try { sel = (JSON.parse(localStorage.getItem('ragna-survivors:bag') || '{}').sel || []).join(','); } catch (e) {}
+    return (btn.textContent || '').trim() + '|' +
+      (btn.classList.contains('more') ? 'm' : '') +
+      (btn.classList.contains('full') ? 'f' : '') + '|' + sel;
+  }
+  function brMaybeAuto(now) {
+    if (!brState.enabled || brState.autoOpen === false || brAutoBusy || brCorrecting) return;
+    if (document.hidden) return;
+    const ae = document.activeElement;
+    if (ae && (/INPUT|TEXTAREA/.test(ae.tagName || '') || ae.isContentEditable)) return;
+    const btn = document.getElementById('bag-btn');
+    const hud = document.getElementById('field-hud');
+    if (!btn || !hud || hud.classList.contains('hidden')) { brAutoSeenAt = 0; return; }
+    if (!brBagEl || !brBagEl.isConnected) brBagEl = document.getElementById('bag');
+    if (!brBagEl || !brBagEl.classList.contains('hidden')) return; // 使用者已開,不搶
+    const map = brCorrectMap();
+    if (!map || !brReserve(map[0]).some(Boolean)) return;
+    if (document.querySelector(BR_BLOCKERS)) return;
+    if (!brAutoSeenAt) { brAutoSeenAt = now; return; } // 進局先等2秒穩定
+    if (now - brAutoSeenAt < 2000) return;
+    const sig = brAutoSig(btn);
+    const changed = sig !== brAutoLastSig;
+    if (!(changed && now - brAutoLastAt >= 5000) && now - brAutoLastAt < 20000) return;
+    brAutoBusy = true;
+    brAutoLastAt = now;
+    const bag = brBagEl;
+    const prevVis = bag.style.visibility || '';
+    bag.style.visibility = 'hidden';
+    let closed = false;
+    const done = () => {
+      if (closed) return;
+      closed = true;
+      const x = bag.querySelector('.bag-x');
+      if (x && !bag.classList.contains('hidden')) x.click(); // Cc() 解除暫停
+      bag.style.visibility = prevVis;
+      brAutoLastSig = brAutoSig(btn);
+      brAutoBusy = false;
+    };
+    btn.click(); // K_():暫停+渲染列表
+    setTimeout(() => {
+      if (bag.classList.contains('hidden')) { done(); return; } // 遊戲拒開(結算/死亡等)
+      brBuildUi(bag);
+      const body = document.getElementById('bag-body') || bag;
+      brCorrect(body, brCapacity(body), done);
+      setTimeout(done, 3000); // 保險:校正卡住也要關回去還原
+    }, 50);
+  }
   function brScan() {
     if (!document.body) return;
     if (!brBagEl || !brBagEl.isConnected) brBagEl = document.getElementById('bag');
@@ -4362,9 +4436,11 @@
     if (brResEl && !brResEl.closest('.hidden') && now - brLastCorrectAt >= 500) {
       brLastCorrectAt = now;
       if (brResEl.getClientRects().length) brCorrect(brResEl, brCapacity(brResEl));
+      return;
     }
+    brMaybeAuto(now); // 局內背包關著:節流自動開→校正→關
   }
-  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS };
+  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto };
   // === 背包保留清單結束 ===
 
   function startDom() {
