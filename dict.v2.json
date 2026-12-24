@@ -5098,7 +5098,7 @@
   },
   "Com o <b>Ferreiro</b>, ao lado da Capitã das Expedições. As chances são as do Ragnarok: armadura é segura até +4 e arma até +7 (nível 1), +6 (nível 2), +5 (nível 3) ou +4 (nível 4); depois a chance cai. Se falhar, volta 1 nível, e item Raro ou melhor pode <b>quebrar</b> (conserta na aba Consertar com outro item igual). Arma usa Fracon, Emveretarcon ou Oridecon; armadura usa Elunium. <b>Oridecon/Elunium Enriquecido</b> dá mais chance e a <b>Bênção do Ferreiro</b> impede voltar ou quebrar (Passe, Caixa do Sobrevivente e, a Bênção, na Loja).": {
    "en": "With the <b>Blacksmith</b>, next to the Expedition Captain. The chances are Ragnarok's: armor is safe up to +4 and weapons up to +7 (level 1), +6 (level 2), +5 (level 3) or +4 (level 4); after that the chance drops. If it fails, it goes down 1 level, and Rare or better items can <b>break</b> (repair them in the Repair tab with another identical item). Weapons use Phracon, Emveretarcon or Oridecon; armor uses Elunium. <b>Enriched Oridecon/Elunium</b> gives a better chance and the <b>Blacksmith Blessing</b> prevents going down or breaking (Pass, Survivor Box and, the Blessing, in the Shop).",
-   "zh": "找遠征隊隊長旁邊的<b>鐵匠</b>。機率跟 RO 一樣：防具到 +4 安全，武器到 +7（1 級）、+6（2 級）、+5（3 級）或 +4（4 級）安全；之後機率下降。失敗會掉 1 級，稀有或更好的道具可能<b>損壞</b>（在修理分頁用另一件相同道具修）。武器用鐵礦石、強化武器金屬-級數二或神之金屬；防具用鋁。<b>濃縮神之金屬／濃縮鋁</b>提高機率，<b>鐵匠的祝福</b>防止掉級或損壞（通行證、生存者禮盒有，祝福在商店）。"
+   "zh": "找遠征隊隊長旁邊的<b>鐵匠</b>。機率跟 RO 一樣：防具到 +4 安全，武器到 +7（1 級）、+6（2 級）、+5（3 級）或 +4（4 級）安全；之後機率下降。失敗會掉 1 級，稀有或更好的道具可能<b>損壞</b>（在修理分頁用另一件相同道具修）。武器用強化武器金屬-級數一、強化武器金屬-級數二或神之金屬；防具用鋁。<b>濃縮神之金屬／濃縮鋁</b>提高機率，<b>鐵匠的祝福</b>防止掉級或損壞（通行證、生存者禮盒有，祝福在商店）。"
   },
   "Com o Anel dos Nibelungos na minha música, você bate muito mais forte. Obrigado, aventureiro. As Canções Perdidas estão completas.": {
    "en": "With the Ring of the Nibelungen in my music, you hit much harder. Thank you, adventurer. The Lost Songs are complete.",
@@ -58690,7 +58690,7 @@
     "zh": "神之金屬"
    },
    "Fracon": {
-    "zh": "鐵礦石"
+    "zh": "強化武器金屬-級數一"
    },
    "Emveretarcon": {
     "zh": "強化武器金屬-級數二"
@@ -66075,7 +66075,7 @@
    "zh": "先在 Job 分頁投入缺少的 {0} 點 Job 點數，才能轉職為 {0}。"
   },
   "Com o <b>Ferreiro</b>, ao lado da Capitã das Expedições. As chances são as do Ragnarok: armadura é segura até +{0} e arma até +{1} (nível {2}), +{3} (nível {4}), +{5} (nível {6}) ou +{7} (nível {8}); depois a chance cai. Se falhar, volta {9} nível, e item Raro ou melhor pode <b>quebrar</b> (conserta na aba Consertar com outro item igual). Arma usa Fracon, Emveretarcon ou Oridecon; armadura usa Elunium. <b>Oridecon/Elunium Enriquecido</b> dá mais chance e a <b>Bênção do Ferreiro</b> impede voltar ou quebrar (Passe, Caixa do Sobrevivente e, a Bênção, na Loja).": {
-   "zh": "找遠征隊隊長旁邊的<b>鐵匠</b>。機率跟 RO 一樣：防具到 +{0} 安全，武器到 +{1}（{2} 級）、+{3}（{4} 級）、+{5}（{6} 級）或 +{7}（{8} 級）安全；之後機率下降。失敗會掉 {9} 級，稀有或更好的道具可能<b>損壞</b>（在修理分頁用另一件相同道具修）。武器用鐵礦石、強化武器金屬-級數二或神之金屬；防具用鋁。<b>濃縮神之金屬／濃縮鋁</b>提高機率，<b>鐵匠的祝福</b>防止掉級或損壞（通行證、生存者禮盒有，祝福在商店）。"
+   "zh": "找遠征隊隊長旁邊的<b>鐵匠</b>。機率跟 RO 一樣：防具到 +{0} 安全，武器到 +{1}（{2} 級）、+{3}（{4} 級）、+{5}（{6} 級）或 +{7}（{8} 級）安全；之後機率下降。失敗會掉 {9} 級，稀有或更好的道具可能<b>損壞</b>（在修理分頁用另一件相同道具修）。武器用強化武器金屬-級數一、強化武器金屬-級數二或神之金屬；防具用鋁。<b>濃縮神之金屬／濃縮鋁</b>提高機率，<b>鐵匠的祝福</b>防止掉級或損壞（通行證、生存者禮盒有，祝福在商店）。"
   },
   "Com o mascote junto do personagem: {l}.": {
    "zh": "寵物跟著角色時：{l}。"
@@ -83876,7 +83876,7 @@
    "zh": "1× 強力石頭"
   },
   "1× Phracon": {
-   "zh": "1× 鐵礦石"
+   "zh": "1× 強化武器金屬-級數一"
   },
   "1× Rough Oridecon": {
    "zh": "1× 神之金屬原石"
@@ -84398,7 +84398,7 @@
    "zh": "2× 提升之石"
   },
   "2× Phracon": {
-   "zh": "2× 鐵礦石"
+   "zh": "2× 強化武器金屬-級數一"
   },
   "2× Reroll Token": {
    "zh": "2× 重擲代幣"
@@ -153722,7 +153722,7 @@
    "zh": "，在遠征隊長旁邊。機率與 Ragnarok 相同：鎧甲到 +4 安全，武器到 +7（1 級）、+6（2 級）、+5（3 級）或 +4（4 級）安全；之後機率下降。失敗時會掉 1 級，稀有或更好的道具可能會"
   },
   "(conserta na aba Consertar com outro item igual). Arma usa Fracon, Emveretarcon ou Oridecon; armadura usa Elunium.": {
-   "zh": "（在修理分頁用另一件相同道具修理）。武器使用鐵礦石、強化武器金屬-級數二或神之金屬；鎧甲使用鋁。"
+   "zh": "（在修理分頁用另一件相同道具修理）。武器使用強化武器金屬-級數一、強化武器金屬-級數二或神之金屬；鎧甲使用鋁。"
   },
   "dá mais chance e a": {
    "zh": "提供更高機率，而"
