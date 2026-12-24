@@ -2049,7 +2049,8 @@
   window.__zhTwDownload = downloadMissing;
 
   // === 懶人模式：自動移動 ===
-  // 座標閉迴路導航：以勾選當下小地圖實際座標為中心，選範圍內目標座標，
+  // 座標閉迴路導航：一開啟自動移動就記錄當下小地圖座標為原點，
+  // 隨便走在原點半徑5格圓內遊走；繞圈圈從中心往外5格、沿半徑5格圓周走，
   // 每 150ms 依目前座標與目標的 dx/dy 決定按哪個 WASD（斜向同時按兩鍵），
   // 到達（距離<=1）換新目標，不再用時間估算步數。讀不到座標才退回虛擬估算。
   // 黑色框框是障礙物：座標 0.7 秒沒變就脫困繞牆（退後→垂直繞行→再朝目標），
@@ -2068,6 +2069,17 @@
     right: { key: 'd', code: 'KeyD', keyCode: 68, dx: 1, dy: 0 },
   };
   const AM_PERP = { up: ['left', 'right'], down: ['right', 'left'], left: ['down', 'up'], right: ['up', 'down'] };
+  // 隨便走（使用者指定）：一開啟自動移動就記錄當下座標為原點，
+  // 以圓形方式在原點半徑5格圓內隨機遊走（x²+y²<=25）；
+  // 被閃怪/閃範圍推出圓外後走回圓內，不重新定原點（原點不漂移）。
+  // 繞圈圈（使用者指定）：從中心往外加5格，沿半徑5格圓周繞圈。
+  const AM_RANDOM_RANGE = 5;
+  const AM_CIRCLE_RANGE = 5;
+  // 半徑恰為5格的整數格點，依序繞圓周（上→右→下→左）
+  const AM_CIRCLE_RING = [[0,-5],[3,-4],[4,-3],[5,0],[4,3],[3,4],[0,5],[-3,4],[-4,3],[-5,0],[-4,-3],[-3,-4]];
+  function amRangeForMode(mode, range) {
+    return mode === 'circle' ? AM_CIRCLE_RANGE : AM_RANDOM_RANGE;
+  }
   // 解析座標文字：回傳 {x,y} 或 null（純函式，可測試）
   function amParseCoord(text) {
     if (!text) return null;
@@ -2081,47 +2093,46 @@
     const rnd = rand || Math.random;
     let legDir = null; let legLeft = 0;
     const inside = (x, y) => Math.abs(x) <= N && Math.abs(y) <= N;
+    const insideCircle = (x, y) => x * x + y * y <= N * N; // 隨便走：原點半徑N圓內
     function randomNext(pos, avoid) {
+      // 被閃怪/閃範圍推出原點半徑N圓外：先往原點走回圓內，不重新定原點
+      if (!insideCircle(pos.x, pos.y)) {
+        if (Math.abs(pos.x) >= Math.abs(pos.y)) return pos.x > 0 ? 'left' : 'right';
+        return pos.y > 0 ? 'up' : 'down';
+      }
       if (avoid && legDir === avoid) { legDir = null; legLeft = 0; }
       if (!legDir || legLeft <= 0) {
         let options = Object.keys(AM_DIRS).filter((d) =>
-          d !== avoid && inside(pos.x + AM_DIRS[d].dx, pos.y + AM_DIRS[d].dy));
+          d !== avoid && insideCircle(pos.x + AM_DIRS[d].dx, pos.y + AM_DIRS[d].dy));
         if (!options.length) options = Object.keys(AM_DIRS).filter((d) =>
-          inside(pos.x + AM_DIRS[d].dx, pos.y + AM_DIRS[d].dy));
+          insideCircle(pos.x + AM_DIRS[d].dx, pos.y + AM_DIRS[d].dy));
         if (!options.length) return 'up'; // N>=1 時不會發生，保底
         legDir = options[Math.floor(rnd() * options.length)];
         legLeft = 1 + Math.floor(rnd() * N); // 一次走 1-N 格
       }
       const d = AM_DIRS[legDir];
-      if (!inside(pos.x + d.dx, pos.y + d.dy)) {
-        legDir = null; legLeft = 0; // 碰到邊界轉向
+      if (!insideCircle(pos.x + d.dx, pos.y + d.dy)) {
+        legDir = null; legLeft = 0; // 碰到圓邊界轉向
         return randomNext(pos, avoid);
       }
       legLeft--;
       return legDir;
     }
     function circleNext(pos, avoid) {
-      // 先走到上邊 (0,-N)，再沿正方形邊緣順時針：右→下→左→上，邊長 2N。
-      // 實際座標可能超出邊界（速度估算誤差）：先往中心方向修正回範圍內。
-      let dir;
-      if (pos.x > N) dir = 'left';
-      else if (pos.x < -N) dir = 'right';
-      else if (pos.y > N) dir = 'up';
-      else if (pos.y < -N) dir = 'down';
-      else if (pos.y === -N && pos.x < N) dir = 'right';
-      else if (pos.x === N && pos.y < N) dir = 'down';
-      else if (pos.y === N && pos.x > -N) dir = 'left';
-      else if (pos.x === -N && pos.y > -N) dir = 'up';
-      else dir = 'up'; // 尚未到邊緣：往上走到上邊
-      if (avoid && dir === avoid) {
-        // 卡住（障礙物擋邊）：沿邊滑行，改走垂直方向且不超出範圍，跳過該邊段
-        for (const p of AM_PERP[dir]) {
-          if (inside(pos.x + AM_DIRS[p].dx, pos.y + AM_DIRS[p].dy)) return p;
-        }
-        const back = { up: 'down', down: 'up', left: 'right', right: 'left' }[dir];
-        if (inside(pos.x + AM_DIRS[back].dx, pos.y + AM_DIRS[back].dy)) return back;
+      // 從中心往外5格到圓周，再沿半徑5格圓周順時針走（上→右→下→左）。
+      if (pos.x === 0 && pos.y === 0) return avoid === 'up' ? 'right' : 'up';
+      // 每步選最貼近半徑5、且順時針切線分量最大的方向，避免切線步進半徑漂移/來回震盪
+      const tx = -pos.y, ty = pos.x;
+      let best = null, bestScore = -Infinity;
+      for (const name of Object.keys(AM_DIRS)) {
+        if (name === avoid) continue;
+        const d = AM_DIRS[name];
+        const nx = pos.x + d.dx, ny = pos.y + d.dy;
+        const radiusErr = Math.abs(nx * nx + ny * ny - AM_CIRCLE_RANGE * AM_CIRCLE_RANGE);
+        const score = -radiusErr * 10 + (d.dx * tx + d.dy * ty);
+        if (score > bestScore) { bestScore = score; best = name; }
       }
-      return dir;
+      return best || 'up';
     }
     return { next: mode === 'circle' ? circleNext : randomNext, range: N };
   }
@@ -2130,9 +2141,9 @@
     const N = Math.max(1, Math.min(30, range | 0));
     const rnd = rand || Math.random;
     let idx = 0;
-    const ring = [[0,-N],[N,-N],[N,0],[N,N],[0,N],[-N,N],[-N,0],[-N,-N]];
+    const ring = AM_CIRCLE_RING; // 繞圈圈：半徑5格圓周格點
     function nextTarget(pos, avoid, oldTarget) {
-      // pos 超出範圍時先夾回範圍內再選目標（呼叫端會先重新定中心，
+      // pos 超出範圍時先夾回範圍內再選目標（隨便走原點不漂移，目標仍在原點範圍，
       // 這裡保底：絕不回傳夾邊界的固定點，否則卡住換目標永遠同一個）
       const px = Math.max(-N, Math.min(N, pos.x));
       const py = Math.max(-N, Math.min(N, pos.y));
@@ -2146,28 +2157,31 @@
         if (a.dy !== 0 && Math.sign(t.y - py) === a.dy) return true;
         return false;
       };
-      const ok = (t) => Math.abs(t.x - px) + Math.abs(t.y - py) > 1 && !badDir(t) && !sameOld(t);
+      const inCircle = (t) => t.x * t.x + t.y * t.y <= N * N;
+      const ok = (t) => Math.abs(t.x - px) + Math.abs(t.y - py) > 1 && !badDir(t) && !sameOld(t) &&
+        (mode !== 'circle' ? inCircle(t) : t.x * t.x + t.y * t.y === AM_CIRCLE_RANGE * AM_CIRCLE_RANGE); // 隨便走圓內、繞圈圈圓周
       if (mode === 'circle') {
-        // 沿正方形邊緣依序走八個邊點，繞圈圈
+        // 從中心往外5格，沿半徑5格圓周依序走格點繞圈
         for (let i = 0; i < ring.length; i++) {
           const t = ring[idx % ring.length]; idx++;
           const cand = { x: t[0], y: t[1] };
           if (ok(cand)) return cand;
         }
-        // 八邊點全被避開/同舊目標：退回隨機選點，保證與舊目標不同
+        // 圓周點全被避開/同舊目標：下方保底仍只選圓周點
       }
-      // 隨便走：範圍內隨機點，避開目前位置附近、卡住方向、舊目標
-      for (let i = 0; i < 50; i++) {
+      // 隨便走：原點半徑N圓內隨機點，避開目前位置附近、卡住方向、舊目標
+      for (let i = 0; mode !== 'circle' && i < 80; i++) {
         const t = { x: Math.floor(rnd() * (2 * N + 1)) - N, y: Math.floor(rnd() * (2 * N + 1)) - N };
         if (ok(t)) return t;
       }
-      // 保底：往卡住方向的反方向選角落，必與舊目標不同（N>=1）
-      const corners = [[-N, -N], [N, -N], [N, N], [-N, N], [0, -N], [0, N], [-N, 0], [N, 0]];
-      for (const c of corners) {
+      // 保底：選圓周/圓內點（隨便走不選方形角落，角落在圓外），必與舊目標不同
+      const fallbacks = mode === 'circle' ? AM_CIRCLE_RING
+        : [[0, -N], [0, N], [-N, 0], [N, 0], [0, 0]];
+      for (const c of fallbacks) {
         const t = { x: c[0], y: c[1] };
         if (!sameOld(t) && Math.abs(t.x - px) + Math.abs(t.y - py) > 1) return t;
       }
-      return { x: px > 0 ? -N : N, y: py > 0 ? -N : N };
+      return mode === 'circle' ? { x: 0, y: -AM_CIRCLE_RANGE } : { x: 0, y: 0 };
     }
     return { nextTarget, range: N };
   }
@@ -2350,6 +2364,70 @@
     if (r >= 105 && r - g >= 20 && r - b >= 12 && g <= 200) return 1;
     return 0;
   }
+  // 詩人光環排除（round110 使用者指定）：光環是以人物為中心的圓圈，
+  // 會變顏色（綠/藍/紅），不要和攻擊紅圓/長條混在一起。判別：聚類
+  // bbox 中心貼近人物中心、且是空心環（密度低，只有圈線沒有填充）；
+  // 真正攻擊圈有半透明填充（密度高）不會被排除。部分被遮擋的弧：
+  // 點幾乎都在同一半徑的環帶上且角度覆蓋大，也算光環。
+  function amIsPlayerAuraRing(cluster, step, tilePx, cx, cy) {
+    if (!cluster || cluster.length < 12) return false;
+    let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+    const radii = []; const sectors = new Set();
+    cluster.forEach((p) => {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+      const dx = (p.x - cx) / tilePx; const dy = (p.y - cy) / (tilePx * 0.92);
+      radii.push(Math.hypot(dx, dy));
+      sectors.add(((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360 / 15 | 0);
+    });
+    const w = maxX - minX + step; const h = maxY - minY + step;
+    if (w < tilePx * 2.2 || h < tilePx * 1.8) return false;
+    const density = (cluster.length * step * step) / (w * h);
+    if (density > 0.30) return false; // 有填充的是攻擊範圍，不是光環圈線
+    const sorted = radii.slice().sort((a, b) => a - b);
+    const med = sorted[sorted.length >> 1];
+    if (med < 1.2 || med > 7) return false;
+    const inBand = radii.filter((r) => Math.abs(r - med) <= 0.35).length;
+    const bandFrac = inBand / radii.length;
+    const offX = Math.abs((minX + maxX) / 2 - cx);
+    const offY = Math.abs((minY + maxY) / 2 - cy);
+    // 置中空心環：點集中在同一環帶（斜向長條密度也低但半徑分散，不排除）
+    if (offX <= tilePx * 0.7 && offY <= tilePx * 0.7) return bandFrac >= 0.65;
+    // 弧形殘段：同一環帶 + 角度覆蓋 >=150 度
+    return bandFrac >= 0.8 && sectors.size >= 10;
+  }
+  // 光環環帶遮罩：光環圈線與真攻擊範圍相交時會黏成同一聚類，
+  // 只靠聚類排除會把攻擊範圍一起丟掉。先找以人物為中心、角度覆蓋
+  // 高的薄環帶；環內若是空心（填充佔比低）才遮掉環帶像素，
+  // 有填充的攻擊圈（環內佔比高）不遮，聚類照常偵測。
+  function amMaskPlayerAura(pts, step, tilePx, cx, cy) {
+    const bins = new Map(); // binIdx(0.25格) -> {sectors:Set,count}
+    const info = [];
+    pts.forEach((p, key) => {
+      const dx = (p.x - cx) / tilePx; const dy = (p.y - cy) / (tilePx * 0.92);
+      const r = Math.hypot(dx, dy);
+      info.push({ key, r });
+      if (r < 1.8 || r > 7) return; // 光環半徑約3格；小半徑環帶多半是穿心長條
+      const bi = Math.round(r / 0.25);
+      if (!bins.has(bi)) bins.set(bi, { sectors: new Set(), count: 0 });
+      const b = bins.get(bi); b.count++;
+      b.sectors.add(((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360 / 15 | 0);
+    });
+    const maskRadii = [];
+    bins.forEach((b, bi) => {
+      if (b.sectors.size < 18 || b.count < 20) return; // 角度覆蓋 >=270 度
+      const r = bi * 0.25;
+      const inside = info.filter((e) => e.r < r - 0.5).length;
+      const discPts = Math.PI * (r * tilePx) * (r * tilePx * 0.92) / (step * step);
+      if (inside / Math.max(1, discPts) < 0.55) maskRadii.push(r);
+    });
+    if (!maskRadii.length) return 0;
+    let removed = 0;
+    info.forEach((e) => {
+      if (maskRadii.some((r) => Math.abs(e.r - r) <= 0.35)) { pts.delete(e.key); removed++; }
+    });
+    return removed;
+  }
   // 掃 canvas 紅色像素聚類找攻擊紅圈（純函式，可測試）：估圓心與半徑，
   // 回傳 [{x,y,rx,ry,dist}] 依人物深入程度排序（dist 為正規化距離，
   // <=1 在圈內）。血條/UI 紅靠尺寸與長寬比排除：紅圈直徑至少約 1.8 格、
@@ -2373,15 +2451,16 @@
         pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, strong: kind === 2 });
       }
     }
+    amMaskPlayerAura(pts, step, tilePx, cx, cy);
     const out = [];
     const seen = new Set();
     pts.forEach((start, key) => {
       if (seen.has(key)) return;
-      const stack = [key]; seen.add(key);
+      const stack = [key]; seen.add(key); const cluster = [];
       let n = 0; let strong = 0; let sx = 0; let sy = 0;
       let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
       while (stack.length) {
-        const k = stack.pop(); const p = pts.get(k);
+        const k = stack.pop(); const p = pts.get(k); cluster.push(p);
         n++; sx += p.x; sy += p.y;
         if (p.strong) strong++;
         if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
@@ -2393,6 +2472,7 @@
           if (pts.has(nk) && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
         }
       }
+      if (amIsPlayerAuraRing(cluster, step, tilePx, cx, cy)) return; // 詩人光環
       const w = maxX - minX + step; const h = maxY - minY + step;
       // 血條是扁長條（高遠小於寬）、UI 圖示太小，都不是紅圈
       if (w < tilePx * 1.8 || h < tilePx * 1.4) return;
@@ -2414,22 +2494,29 @@
     out.sort((a, b) => a.dist - b.dist);
     return out;
   }
-  // 紅圈逃離目標（純函式，可測試）：人物在圈內或邊緣（dist<=1.08）才逃，
-  // 沿遠離圓心的射線走到圈外再多 1.1 格；座標 y 依 flip 換算。
+  // 紅圈逃離目標（純函式，可測試）：看到紅圓就遠離——人物在圈內/邊緣，
+  // 或距圈邊 <=1.5格就主動退開，不等踩進去。沿遠離圓心的射線走到
+  // 圈外再多 1.1 格；座標 y 依 flip 換算。
   // 人物在圓心附近方向不明時，往畫面下方走（半徑較短、較快出圈）。
   function amRedZoneEscape(zone, pos, flip) {
-    if (!zone || zone.dist > 1.08) return null;
+    if (!zone) return null;
     const tilePx = zone.tilePx || 33;
     let ox = (zone.centerX - zone.x) / tilePx; // 人物相對圓心的格數（畫面方向）
     let oy = (zone.centerY - zone.y) / (tilePx * 0.92);
     const rxT = zone.rx / tilePx; const ryT = zone.ry / (tilePx * 0.92);
+    const edgeGapTiles = (zone.dist - 1) * Math.min(rxT, ryT);
+    if (zone.dist > 1.08 && edgeGapTiles > 1.5) return null; // 夠遠不動作
     if (zone.dist < 0.12) { ox = 0; oy = ryT * 0.12; } // 圓心附近：往下逃
     const d = Math.hypot(ox / rxT, oy / ryT) || 0.12;
     const bx = ox / d; const by = oy / d; // 同射線上的圈邊界點（格）
     const bl = Math.hypot(bx, by) || 1;
     const scale = 1 + 1.1 / bl; // 圈外再多走 1.1 格
-    const dx = Math.round(bx * scale - ox);
-    const dy = Math.round(by * scale - oy);
+    let dx = Math.round(bx * scale - ox);
+    let dy = Math.round(by * scale - oy);
+    if (!dx && !dy) { // 圈邊主動退開至少1格，沿遠離圓心方向
+      if (Math.abs(bx) >= Math.abs(by)) dx = bx >= 0 ? 1 : -1;
+      else dy = by >= 0 ? 1 : -1;
+    }
     const o = amScreenOffset(dx, dy, flip);
     return { x: pos.x + o.x, y: pos.y + o.y, redZone: true, kind: 'red' };
   }
@@ -2461,6 +2548,7 @@
         pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, strong: kind === 2 });
       }
     }
+    amMaskPlayerAura(pts, step, tilePx, cx, cy);
     const out = []; const seen = new Set();
     pts.forEach((start, key) => {
       if (seen.has(key)) return;
@@ -2478,6 +2566,7 @@
           if (pts.has(nk) && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
         }
       }
+      if (amIsPlayerAuraRing(cluster, step, tilePx, cx, cy)) return; // 詩人光環
       const w = maxX - minX + step; const h = maxY - minY + step;
       if (Math.max(w, h) < tilePx * 2.2 || Math.min(w, h) < tilePx * 0.9) return;
       if (w > tilePx * 22 || h > tilePx * 22) return;
@@ -2524,6 +2613,149 @@
     const o = amScreenOffset(dx || (zone.vx >= 0 ? 1 : -1), dy, flip);
     return { x: pos.x + o.x, y: pos.y + o.y, redZone: true, kind: 'green' };
   }
+
+  // 長條型攻擊範圍（紅色長條/綠色長條都不能踩）：通用 PCA 聚類，
+  // 長軸>=2.2格、短軸>=0.7格、長寬比>=1.8 才算長條（圓/方塊交給圈偵測）；
+  // 血條太薄（短軸<0.7格）且長度不足，排除。人物投影在長條內（含0.3格邊緣）才逃。
+  function amFindBarZones(data, width, height, opts, pixelFn, kind) {
+    const o = opts || {};
+    const step = Math.max(1, o.step || 4);
+    const tilePx = Math.max(12, o.tilePx || 33);
+    const cx = o.centerX != null ? o.centerX : width / 2;
+    const cy = o.centerY != null ? o.centerY : height / 2;
+    const pts = new Map();
+    for (let y = 0; y < height; y += step) {
+      for (let x = 0; x < width; x += step) {
+        if (x > width * 0.68 && y < height * 0.28) continue;
+        if (x > width * 0.15 && x < width * 0.45 && y > height * 0.86) continue;
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 120) continue;
+        const k = pixelFn(data[i], data[i + 1], data[i + 2]);
+        if (!k) continue;
+        pts.set((x / step | 0) + ',' + (y / step | 0), { x, y, strong: k === 2 });
+      }
+    }
+    amMaskPlayerAura(pts, step, tilePx, cx, cy);
+    const out = []; const seen = new Set();
+    pts.forEach((start, key) => {
+      if (seen.has(key)) return;
+      const stack = [key]; seen.add(key); const cluster = [];
+      let strong = 0;
+      while (stack.length) {
+        const kk = stack.pop(); const p = pts.get(kk); cluster.push(p);
+        if (p.strong) strong++;
+        const gx = kk.split(',')[0] | 0; const gy = kk.split(',')[1] | 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          if (!dx && !dy) continue;
+          const nk = (gx + dx) + ',' + (gy + dy);
+          if (pts.has(nk) && !seen.has(nk)) { seen.add(nk); stack.push(nk); }
+        }
+      }
+      if (amIsPlayerAuraRing(cluster, step, tilePx, cx, cy)) return; // 詩人光環
+      if (strong * step < tilePx * 1.5) return; // 要有強色邊框，血條/UI排除
+      const mx = cluster.reduce((a, p) => a + p.x, 0) / cluster.length;
+      const my = cluster.reduce((a, p) => a + p.y, 0) / cluster.length;
+      let sxx = 0; let syy = 0; let sxy = 0;
+      cluster.forEach((p) => { const dx = p.x - mx; const dy = p.y - my;
+        sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+      const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      let ux = Math.cos(theta); let uy = Math.sin(theta);
+      const varU = sxx * ux * ux + 2 * sxy * ux * uy + syy * uy * uy;
+      const varV = sxx * uy * uy - 2 * sxy * ux * uy + syy * ux * ux;
+      if (varV > varU) { const t = ux; ux = -uy; uy = t; }
+      const vx = -uy; const vy = ux;
+      const projU = cluster.map((p) => (p.x - mx) * ux + (p.y - my) * uy).sort((a, b) => a - b);
+      const projV = cluster.map((p) => (p.x - mx) * vx + (p.y - my) * vy).sort((a, b) => a - b);
+      const pct = (a, q) => a[Math.min(a.length - 1, Math.max(0, Math.floor(a.length * q)))];
+      const halfLen = Math.max(Math.abs(pct(projU, 0.01)), Math.abs(pct(projU, 0.99)));
+      const halfWid = Math.max(Math.abs(pct(projV, 0.01)), Math.abs(pct(projV, 0.99)));
+      if (halfLen < tilePx * 1.1 || halfWid < tilePx * 0.35) return;
+      if (halfLen / Math.max(1, halfWid) < 1.8) return; // 不是長條
+      if (halfLen > tilePx * 14) return;
+      const density = (cluster.length * step * step) / (4 * halfLen * halfWid);
+      if (density < 0.25) return; // 長條填充/邊框密度，雜訊排除
+      const pu = (cx - mx) * ux + (cy - my) * uy;
+      const pv = (cx - mx) * vx + (cy - my) * vy;
+      // 看到長條就遠離：踩到/邊緣，或距長邊 <=1.5格就主動退開
+      const inside = Math.abs(pu) <= halfLen + tilePx * 0.3 &&
+        Math.abs(pv) <= halfWid + tilePx * 1.5;
+      out.push({ x: mx, y: my, ux, uy, vx, vy, halfLen, halfWid, pu, pv,
+        inside, tilePx, centerX: cx, centerY: cy, kind: kind || 'bar',
+        depth: inside ? 1 - Math.abs(pv) / (halfWid + tilePx * 1.5) : -1 });
+    });
+    out.sort((a, b) => b.depth - a.depth);
+    return out;
+  }
+  // 長條逃離：垂直長邊、往最近短邊外走+1.1格，絕不沿長條走。
+  function amBarZoneEscape(zone, pos, flip) {
+    if (!zone || !zone.inside) return null;
+    const tilePx = zone.tilePx || 33;
+    const side = zone.pv >= 0 ? 1 : -1;
+    const distPx = (zone.halfWid + tilePx * 0.3 - Math.abs(zone.pv)) + tilePx * 1.1;
+    let dx = Math.round(zone.vx * side * distPx / tilePx);
+    let dy = Math.round(zone.vy * side * distPx / (tilePx * 0.92));
+    if (!dx && !dy) { if (Math.abs(zone.vx) >= Math.abs(zone.vy)) dx = zone.vx * side >= 0 ? 1 : -1; else dy = zone.vy * side >= 0 ? 1 : -1; }
+    const o = amScreenOffset(dx, dy, flip);
+    return { x: pos.x + o.x, y: pos.y + o.y, redZone: true, kind: zone.kind };
+  }
+
+  // 怪群重心（round110）：暖色飽和精靈像素（粉/棕/紅怪物）重心，
+  // 排除人物中心1格與UI區。地形同色會誤判，僅供保持距離參考。
+  function amMonsterCentroid(data,width,height,opts){
+    const o=opts||{};const step=Math.max(1,o.step||4);const tilePx=Math.max(12,o.tilePx||33);
+    const cx=o.centerX!=null?o.centerX:width/2, cy=o.centerY!=null?o.centerY:height/2;
+    let n=0,sx=0,sy=0;
+    for(let y=0;y<height;y+=step)for(let x=0;x<width;x+=step){
+      if(x>width*0.68&&y<height*0.28)continue;
+      if(y>height*0.86)continue;
+      const dx=(x-cx)/tilePx, dy=(y-cy)/(tilePx*0.92);
+      const d=Math.hypot(dx,dy); if(d<1||d>10)continue;
+      const i=(y*width+x)*4;if(data[i+3]<160)continue;
+      const r=data[i],g=data[i+1],b=data[i+2];
+      const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      if(!(r>=90&&r>=g&&r-b>=25&&mx-mn>=35))continue;
+      n++;sx+=dx;sy+=dy;
+    }
+    if(n<25)return null;
+    return {dx:sx/n,dy:sy/n,count:n,dist:Math.hypot(sx/n,sy/n)};
+  }
+  // 保持距離目標（使用者指定）：人物中心3格內不要有怪物。
+  // 怪群重心進3格就往反方向退到3格外；3格外不動作（不主動靠近）。
+  const AM_KEEP_DIST_TILES=3;
+  function amKeepDistanceTarget(centroid,pos,flip){
+    if(!centroid||centroid.dist<0.3||centroid.dist>=AM_KEEP_DIST_TILES)return null;
+    const ux=centroid.dx/centroid.dist, uy=centroid.dy/centroid.dist;
+    const back=(AM_KEEP_DIST_TILES-centroid.dist)+0.3; // 退到3格外留0.3格餘裕
+    let mx=Math.round(-ux*back), my=Math.round(-uy*back);
+    if(!mx&&!my){ if(Math.abs(ux)>=Math.abs(uy))mx=ux>0?-1:1; else my=uy>0?-1:1; }
+    const o=amScreenOffset(mx,my,flip);
+    if(!o.x&&!o.y)return null;
+    return {x:pos.x+o.x,y:pos.y+o.y,keepDist:true};
+  }
+  // 地圖座標版（round110 使用者指定抓遊戲地圖座標）：人物座標來自小地圖
+  // DOM 文字「地圖名 (x, y)」（amReadCoord，自動移動導航已在用）；
+  // 怪物座標不在 DOM（canvas 精靈），以人物座標為原點把怪群重心畫面
+  // 偏移（格，flip 校準軸向）換算成怪群地圖座標，退避目標用絕對
+  // 地圖座標，導航以實際座標閉迴路走到目標格；每300ms以新座標重算，
+  // 怪群重心離人物座標>=3格才停。讀不到座標退回相對版。
+  function amMonsterWorldCoord(centroid,coord,flip){
+    if(!centroid||!coord)return null;
+    const fx=flip&&flip.x, fy=!flip||flip.y!==false;
+    return {x:coord.x+centroid.dx*(fx?-1:1), y:coord.y-centroid.dy*(fy?1:-1)};
+  }
+  function amKeepDistanceTargetCoord(centroid,coord,center,flip){
+    if(!centroid||!coord||!center||centroid.dist<0.3||centroid.dist>=AM_KEEP_DIST_TILES)return null;
+    const monster=amMonsterWorldCoord(centroid,coord,flip);
+    const ux=centroid.dx/centroid.dist, uy=centroid.dy/centroid.dist;
+    const back=(AM_KEEP_DIST_TILES-centroid.dist)+0.3;
+    let mx=Math.round(-ux*back), my=Math.round(-uy*back);
+    if(!mx&&!my){ if(Math.abs(ux)>=Math.abs(uy))mx=ux>0?-1:1; else my=uy>0?-1:1; }
+    const o=amScreenOffset(mx,my,flip);
+    if(!o.x&&!o.y)return null;
+    const abs={x:coord.x+o.x,y:coord.y+o.y};
+    return {x:abs.x-center.x,y:abs.y-center.y,keepDist:true,absTarget:abs,
+      monsterCoord:{x:Math.round(monster.x),y:Math.round(monster.y)},distTiles:centroid.dist};
+  }
   // 回主城偵測（純函式，可測試）：左上角大標題精確等於「普隆德拉/Prontera」
   // 才算主城——小地圖野外地圖名「普隆德拉原野 (191, 128)」等不精確相等，
   // 不會誤判；小地圖在右上角，位置也不符合左上角。標題字體夠大，或同區
@@ -2567,14 +2799,14 @@
     enabled: false, mode: 'random', range: 10, speed: 300, // speed = 每格毫秒，格數預設 10
     pos: { x: 0, y: 0 }, planner: null, timer: null, watchdog: null,
     pressed: null, pressedDirs: new Set(), navDirs: [], lastDir: null, userKeys: new Set(), paused: false, ui: null,
-    center: null, coord: null, coordEl: null, coordScanAt: 0,
+    center: null, origin: null, coord: null, coordEl: null, coordScanAt: 0,
     lastCoord: null, lastMoveAt: 0, lastPosKey: null, lastPosChangeAt: 0,
     avoidDir: null, stuckMsg: '', background: false, target: null, targetPlanner: null,
     centerSource: '', flip: { x: false, y: true }, // RO 座標 y 往上增加，自動校準可翻轉
     lastVirtualAt: 0,
     canvasOk: null,
     // 遠離紅圈：預設開，跟自動移動一起運作（自動移動沒開時不動作）
-    avoidRed: true, redTarget: null, redScanAt: 0,
+    avoidRed: true, redTarget: null, redScanAt: 0, barTarget: null, barScanAt: 0, keepDist: false, kdTarget: null, kdScanAt: 0,
     detour: null, obstacles: {},
     townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
     stuckHistory: [], posHistory: [], cornerAttempt: 0, coordIntervals: [], lastCoordChangeAt: 0,
@@ -2590,13 +2822,15 @@
     if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
     if (saved.flip && typeof saved.flip === 'object') am.flip = { x: !!saved.flip.x, y: saved.flip.y !== false };
     if (typeof saved.avoidRed === 'boolean') am.avoidRed = saved.avoidRed;
+    if (typeof saved.keepDist === 'boolean') am.keepDist = saved.keepDist;
   } catch (e) { /* ignore */ }
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, avoidRed: am.avoidRed }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 3, flip: am.flip, avoidRed: am.avoidRed, keepDist: am.keepDist }));
     } catch (e) { /* ignore */ }
   }
+  function amEffectiveRange() { return amRangeForMode(am.mode, am.range); }
   // 讀小地圖座標：快取元素，失效時節流重掃。只認短文字節點裡的 (x, y)，
   // 避免抓到道具說明等長文中的括號數字；偏好含地圖名的節點。
   function amReadCoord() {
@@ -2734,15 +2968,20 @@
     if (tag === 'INPUT' && !/^(checkbox|radio|button|range)$/i.test(el.type || '')) return true;
     return false;
   }
-  // 以目前座標重新定中心並重選目標（超出範圍、設定變更時用）
+  // 記錄原點（中心）並重選目標：開啟自動移動當下、首次讀到座標、
+  // 或傳送跳格時用。隨便走超出原點半徑5格圓外不呼叫這裡，原點不漂移。
   function amRecenter(coord, source) {
     am.center = coord;
+    am.origin = coord;
     am.centerSource = source || '';
     am.pos = { x: 0, y: 0 };
     am.target = null;
     am.detour = null;
     am.redTarget = null;
-    am.targetPlanner = amTargetPlanner(am.mode, am.range);
+    am.barTarget = null;
+    am.kdTarget = null;
+    am.planner = amPlanner(am.mode, amEffectiveRange());
+    am.targetPlanner = amTargetPlanner(am.mode, amEffectiveRange());
     am.avoidDir = null;
   }
   // 方向校準：按著方向鍵時座標實際往哪變，與預期相反就翻轉該軸映射。
@@ -2762,22 +3001,22 @@
     });
     if (changed) { amSave(); am.target = null; } // 映射翻轉後重選目標重新導航
   }
-  // 同步實際座標：定中心、校準、超出中心±格數範圍自動重新定中心
+  // 同步實際座標：記錄原點、校準。隨便走原點固定（開啟當下座標），
+  // 超出原點半徑5格圓外不重新定原點，隨機目標仍在原點範圍內、走回去；
+  // 只有座標瞬間跳格（傳送/換圖，單次跳 >40 格走路不可能）才重記原點。
+  // 繞圈圈中心同樣固定（開啟當下座標），被推出圓周外走回半徑5圓周，不重新定中心。
   function amSyncCoord() {
     const coord = amReadCoord();
     if (!coord) { am.coord = null; return null; }
-    if (!am.center) amRecenter(coord, '首次讀到座標');
+    if (!am.center) amRecenter(coord, '開啟後首次讀到座標（原點）');
+    else if (am.lastCoord &&
+        (Math.abs(coord.x - am.lastCoord.x) > 40 || Math.abs(coord.y - am.lastCoord.y) > 40)) {
+      amRecenter(coord, '傳送跳格重新記錄原點');
+      am.stuckMsg = '重新記錄原點';
+    }
     amCalibrate(am.lastCoord, coord);
     am.coord = coord;
     am.pos = { x: coord.x - am.center.x, y: coord.y - am.center.y };
-    if (!am.redTarget && (Math.abs(am.pos.x) > am.range || Math.abs(am.pos.y) > am.range)) {
-      // 目前座標離中心超過範圍（勾選後被傳送/走太遠/中心讀錯）：
-      // 以目前座標重新定中心，目標在目前位置附近重選，不再往遠處目標一直走。
-      // 遠離紅圈中不重新定中心：不受範圍限制，走出範圍是故意的，
-      // 重新定中心會把目標清掉；結束後下次同步再重新定中心。
-      amRecenter(coord, '超出範圍重新定中心');
-      am.stuckMsg = '重新定中心';
-    }
     if (!am.lastCoord || coord.x !== am.lastCoord.x || coord.y !== am.lastCoord.y) {
       const nowC = Date.now();
       if (am.lastCoordChangeAt) {
@@ -2848,7 +3087,7 @@
     if (!am.enabled) { amCaptureOn = false; return; }
     requestAnimationFrame(() => amCaptureLoop(gen));
     if (document.hidden) return;
-    if (!am.avoidRed) return;
+    if (!am.avoidRed && !am.keepDist) return;
     const now = Date.now();
     if (now - amCaptureAt < 120) return;
     amCaptureAt = now;
@@ -2908,12 +3147,40 @@
     }
     return null;
   }
+
+  // 長條型範圍（紅/綠長條都不能踩）：踩到/邊緣回傳垂直短邊逃離目標。
+  function amScanBarZone() {
+    if (!am.avoidRed || document.hidden) return undefined;
+    const img = amCanvasImage();
+    if (!img) return undefined;
+    const reds = amMemoScan(img, 'redbar', () => amFindBarZones(img.data, img.width, img.height,
+      { step: 4, tilePx: img.tilePx }, amRedZonePixel, 'red-bar'));
+    for (const zone of reds) {
+      const escape = amBarZoneEscape(zone, am.pos, am.flip);
+      if (escape) return escape;
+    }
+    const greens = amMemoScan(img, 'greenbar', () => amFindBarZones(img.data, img.width, img.height,
+      { step: 4, tilePx: img.tilePx }, amGreenZonePixel, 'green-bar'));
+    for (const zone of greens) {
+      const escape = amBarZoneEscape(zone, am.pos, am.flip);
+      if (escape) return escape;
+    }
+    return null;
+  }
+  function amScanKeepDist(){
+    if(!am.keepDist||document.hidden)return undefined;
+    const img=amCanvasImage(); if(!img)return undefined;
+    const cent=amMemoScan(img,'cent',()=>amMonsterCentroid(img.data,img.width,img.height,{step:4,tilePx:img.tilePx}));
+    // 有地圖座標用絕對座標閉迴路，讀不到退回相對估算
+    if(am.coord&&am.center)return amKeepDistanceTargetCoord(cent,am.coord,am.center,am.flip);
+    return amKeepDistanceTarget(cent,am.pos,am.flip);
+  }
   function amStatus() {
     if (!am.ui || !am.ui.status) return;
     if (!am.enabled) { am.ui.status.textContent = am.closedReason || '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；遠離紅圈優先顯示
-    let txt = (am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 '
+    let txt = (am.barTarget ? '閃躲長條 ' : am.kdTarget ? '保持距離 ' : am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
     if (am.target) {
@@ -2938,34 +3205,73 @@
       amStatus();
       return;
     }
-    // 座標閉迴路：同步實際座標（定中心/校準/超出範圍重新定中心）；
+    // 座標閉迴路：同步實際座標（定中心/校準，原點不漂移）；
     // 讀不到才用虛擬位置估算
     amSyncCoord();
-    if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, am.range);
-    // 遠離紅圈優先級最高：每 200ms 掃畫面，人物在怪物攻擊紅圈內/邊緣
-    // 就朝遠離圓心方向走出圈外+1格，出圈後恢復隨便走。
-    // 背景 canvas 不更新時不掃，維持原逃離目標走到圈外。
+    if (!am.targetPlanner) am.targetPlanner = amTargetPlanner(am.mode, amEffectiveRange());
+    // 優先序（使用者指定）：長條範圍不能踩（踩到先垂直逃出）>
+    // 1 閃怪保持距離（3格） 2 隨便走撞牆處理/遊走。
+    // 保持距離不被紅圈或舊繞牆擋住；退避中目標不被隨便走換掉，
+    // 繞牆只輔助走到退避目標。紅/綠圈閃躲在無退避需求時才接手。
     if (!am.avoidRed) {
-      if (am.redTarget) { am.redTarget = null; am.target = null; }
-    } else if (Date.now() - am.redScanAt >= 200) {
-      am.redScanAt = Date.now();
-      const escape = amScanRedZone();
-      if (escape) {
-        const cur = am.redTarget;
+      if (am.barTarget) { am.barTarget = null; am.target = null; }
+    } else if (Date.now() - (am.barScanAt || 0) >= 200) {
+      am.barScanAt = Date.now();
+      const barEscape = amScanBarZone();
+      if (barEscape) {
+        const cur = am.barTarget;
         const moved = !cur ||
-          Math.abs(escape.x - cur.x) + Math.abs(escape.y - cur.y) > 2;
-        if (moved) am.detour = null; // 新逃離方向不被舊繞牆拖住
-        am.redTarget = escape; am.target = escape;
-      } else if (escape === null && am.redTarget) {
-        am.redTarget = null; am.target = null; // 已出圈，恢復隨便走
+          Math.abs(barEscape.x - cur.x) + Math.abs(barEscape.y - cur.y) > 2;
+        if (moved) am.detour = null;
+        am.barTarget = barEscape; am.target = barEscape;
+      } else if (barEscape === null && am.barTarget) {
+        am.barTarget = null; am.target = null; am.kdScanAt = 0; // 已離開長條，立刻重判保持距離
       }
     }
-    // 走到逃離目標格：清掉讓下次掃描判斷（還在圈內會再往外逃一段）
-    if (am.redTarget && am.pos.x === am.redTarget.x && am.pos.y === am.redTarget.y) {
-      am.redTarget = null; am.target = null; am.redScanAt = 0;
+    if (am.barTarget && am.pos.x === am.barTarget.x && am.pos.y === am.barTarget.y) {
+      am.barTarget = null; am.target = null; am.barScanAt = 0; am.kdScanAt = 0;
+    }
+    if (!am.barTarget && !am.keepDist) {
+      if (am.kdTarget) { am.kdTarget = null; if (am.target && !am.redTarget) am.target = null; }
+    } else if (!am.barTarget && Date.now() - am.kdScanAt >= 300) {
+      am.kdScanAt = Date.now();
+      const kd = amScanKeepDist();
+      if (kd) {
+        const cur = am.kdTarget;
+        const moved = !cur ||
+          Math.abs(kd.x - cur.x) + Math.abs(kd.y - cur.y) > 2;
+        if (moved) am.detour = null; // 新退避方向不被舊繞牆拖住
+        am.kdTarget = kd; am.target = kd; am.redTarget = null;
+      } else if (kd === null && am.kdTarget) {
+        am.kdTarget = null; am.target = null; // 已保持3格外，交回隨便走
+      }
+    }
+    // 遠離紅圈：每 200ms 掃畫面，人物在怪物攻擊紅圈內/邊緣
+    // 就朝遠離圓心方向走出圈外+1格，出圈後恢復隨便走。
+    // 背景 canvas 不更新時不掃，維持原逃離目標走到圈外。
+    if (!am.barTarget && !am.kdTarget) {
+      if (!am.avoidRed) {
+        if (am.redTarget) { am.redTarget = null; am.target = null; }
+      } else if (Date.now() - am.redScanAt >= 200) {
+        am.redScanAt = Date.now();
+        const escape = amScanRedZone();
+        if (escape) {
+          const cur = am.redTarget;
+          const moved = !cur ||
+            Math.abs(escape.x - cur.x) + Math.abs(escape.y - cur.y) > 2;
+          if (moved) am.detour = null; // 新逃離方向不被舊繞牆拖住
+          am.redTarget = escape; am.target = escape;
+        } else if (escape === null && am.redTarget) {
+          am.redTarget = null; am.target = null; // 已出圈，恢復隨便走
+        }
+      }
+      // 走到逃離目標格：清掉讓下次掃描判斷（還在圈內會再往外逃一段）
+      if (am.redTarget && am.pos.x === am.redTarget.x && am.pos.y === am.redTarget.y) {
+        am.redTarget = null; am.target = null; am.redScanAt = 0;
+      }
     }
     // 到達目標（距離<=1）或還沒目標：選新目標座標（紅圈目標不被覆蓋）
-    const reached = am.target && !am.redTarget &&
+    const reached = am.target && !am.barTarget && !am.redTarget && !am.kdTarget &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
       am.target = am.targetPlanner.nextTarget(am.pos, am.avoidDir, am.target);
@@ -2975,7 +3281,7 @@
       am.detour = null; am.avoidDir = null; am.stuckMsg = '';
       am.lastPosChangeAt = Date.now();
     }
-    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!am.redTarget, am.obstacles);
+    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.barTarget || am.redTarget || am.kdTarget), am.obstacles);
     am.lastDir = dirs[0] || am.lastDir;
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
@@ -3054,8 +3360,9 @@
         // 脫困途中又卡住：往前卡住沿同側再繞更遠，垂直卡住才結束換目標
         if (!amDetourStuck(am.detour, am.pos)) {
           am.detour = null;
-          // 一般遊走脫困失敗：換新目標並避開卡住方向，不再朝同一牆角頂
-          if (!am.redTarget && am.targetPlanner) {
+          // 一般遊走脫困失敗：換新目標並避開卡住方向，不再朝同一牆角頂。
+          // 保持距離/紅圈退避中不換隨機目標（閃怪優先），下次掃描重算退避。
+          if (!am.barTarget && !am.redTarget && !am.kdTarget && am.targetPlanner) {
             am.target = am.targetPlanner.nextTarget(am.pos, stuckDir, am.target);
             am.avoidDir = stuckDir;
           }
@@ -3140,7 +3447,7 @@
   // 回主城自動關閉：取消自動移動、放開按鍵、狀態列顯示原因
   function amCloseTown() {
     // 只停自動移動；閃躲勾選保留，下場勾自動移動就一起運作。
-    am.redTarget = null;
+    am.redTarget = null; am.barTarget = null; am.kdTarget = null;
     am.target = null; am.detour = null; am.paused = false;
     if (am.ui && am.ui.chk) am.ui.chk.checked = false;
     amStop(false, '回主城，已關閉'); // amStop 內含放開按鍵
@@ -3161,19 +3468,23 @@
   function amStart() {
     amStop(true);
     am.enabled = true;
-    am.pos = { x: 0, y: 0 }; // 以勾選當下位置為中心
-    am.center = amReadCoord(); // 讀不到就先 null，第一次讀到時定中心
-    am.centerSource = am.center ? '勾選當下座標' : '';
+    am.pos = { x: 0, y: 0 };
+    // 一開啟自動移動就先記錄當下座標為原點，隨便走只在原點半徑5格圓內；
+    // 當下讀不到座標就先 null，第一次讀到時以該座標為原點。
+    am.center = amReadCoord();
+    am.origin = am.center;
+    am.centerSource = am.center ? '開啟自動移動當下座標（原點）' : '';
     am.coord = am.center;
     am.lastCoord = am.center;
     am.lastMoveAt = Date.now();
     am.lastPosKey = null;
     am.lastPosChangeAt = Date.now();
     am.avoidDir = null; am.stuckMsg = ''; am.lastDir = null;
-    am.planner = amPlanner(am.mode, am.range);
-    am.target = null; am.targetPlanner = amTargetPlanner(am.mode, am.range);
+    am.planner = amPlanner(am.mode, amEffectiveRange());
+    am.target = null; am.targetPlanner = amTargetPlanner(am.mode, amEffectiveRange());
     am.canvasOk = null;
     am.redTarget = null; am.redScanAt = 0;
+    am.barTarget = null; am.barScanAt = 0; am.kdTarget = null; am.kdScanAt = 0;
     am.detour = null; am.obstacles = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
     am.closedReason = '';
@@ -3264,10 +3575,16 @@
     const row2 = document.createElement('label');
     row2.appendChild(document.createTextNode('格數 '));
     const num = document.createElement('input');
-    num.type = 'number'; num.min = '1'; num.max = '30'; num.value = String(am.range);
+    num.type = 'number'; num.min = '1'; num.max = '30'; num.value = String(amEffectiveRange());
+    num.disabled = true; // 隨便走圓內、繞圈圈圓周都固定半徑5格
+    num.title = am.mode === 'random' ? '隨便走固定原點半徑5格圓內' : '';
     num.style.cssText = 'width:84px;font-size:18px;padding:6px 8px;text-align:center;border-radius:6px';
+    // 遊戲 html.ro-cur *{cursor:none!important} 只例外 text/無 type/textarea，
+    // number/search 不在例外內，滑鼠移上去會消失；inline !important 強制文字游標。
+    num.style.setProperty('cursor', 'text', 'important');
     row2.appendChild(num);
-    row2.appendChild(document.createTextNode(' 格（中心往外）'));
+    const rangeNote = document.createTextNode(am.mode === 'random' ? ' 格（原點半徑）' : ' 格（中心往外）');
+    row2.appendChild(rangeNote);
     const rowSpeed = document.createElement('label');
     rowSpeed.appendChild(document.createTextNode('速度 '));
     const speed = document.createElement('input');
@@ -3316,6 +3633,19 @@
     panel.appendChild(row3);
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
+    const rowKd = document.createElement('label');
+    const kdChk = document.createElement('input');
+    kdChk.type = 'checkbox'; kdChk.checked = am.keepDist;
+    kdChk.style.cssText = 'width:20px;height:20px;vertical-align:middle';
+    rowKd.appendChild(kdChk);
+    rowKd.appendChild(document.createTextNode(' 保持距離（3格）'));
+    panel.appendChild(rowKd);
+    panel.appendChild(document.createElement('br'));
+    kdChk.addEventListener('change', () => {
+      am.keepDist = kdChk.checked; amSave();
+      am.kdTarget = null; am.kdScanAt = 0;
+      if (!am.keepDist && am.target && am.target.keepDist) am.target = null;
+    });
     const rowReserve = document.createElement('label');
     const reserveChk = document.createElement('input');
     reserveChk.type = 'checkbox'; reserveChk.checked = brState.enabled;
@@ -3372,7 +3702,11 @@
       if (r.checked) {
         am.mode = r.value;
         amSave();
-        if (am.enabled) amStart();
+        num.value = String(amEffectiveRange());
+        num.disabled = true;
+        num.title = am.mode === 'random' ? '隨便走固定原點半徑5格圓內' : '';
+        rangeNote.textContent = am.mode === 'random' ? ' 格（原點半徑）' : ' 格（中心往外）';
+        if (am.enabled) amStart(); // 切換模式重新開啟：以當下座標重記原點
       }
     }));
     redChk.addEventListener('change', () => {
@@ -3394,13 +3728,16 @@
     isTownCandidate: amIsTownCandidate, townNext: amTownNext,
     redZonePixel: amRedZonePixel, findRedZones: amFindRedZones, redZoneEscape: amRedZoneEscape,
     greenZonePixel: amGreenZonePixel, findGreenZones: amFindGreenZones, greenZoneEscape: amGreenZoneEscape,
-    screenOffset: amScreenOffset,
+    findBarZones: amFindBarZones, barZoneEscape: amBarZoneEscape, isPlayerAuraRing: amIsPlayerAuraRing,
+    monsterCentroid: amMonsterCentroid, keepDistanceTarget: amKeepDistanceTarget,
+    monsterWorldCoord: amMonsterWorldCoord, keepDistanceTargetCoord: amKeepDistanceTargetCoord,
+    screenOffset: amScreenOffset, rangeForMode: amRangeForMode, randomRange: AM_RANDOM_RANGE,
     state: () => ({
-      enabled: am.enabled, mode: am.mode, range: am.range, speed: am.speed,
+      enabled: am.enabled, mode: am.mode, range: am.range, effectiveRange: amEffectiveRange(), speed: am.speed,
       target: am.target,
       canvasOk: am.canvasOk,
       avoidRed: am.avoidRed, redTarget: am.redTarget,
-      pos: { ...am.pos }, coord: am.coord, center: am.center,
+      pos: { ...am.pos }, coord: am.coord, center: am.center, origin: am.origin,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
       townPhase: am.townPhase, closedReason: am.closedReason,
@@ -3521,6 +3858,17 @@
     btn.appendChild(lab);
   }
   let abScanning = false;
+  // round115:面板常駐 DOM 只切 hidden class、格子逐個新增、canvas 後畫,
+  // 舊版只在新增含面板時掃一次且認不出就標 unknown 永不重試 -> 無標籤。
+  // 改:未標籤格子可重試(空白 canvas 不標記),掃描由 observer(class 變化/
+  // 格子新增)+1 秒低頻定時觸發;只標籤,絕不自動點擊。
+  function abCanvasBlank(canvas) {
+    try {
+      const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 3; i < d.length; i += 16) if (d[i] > 0) return false;
+      return true;
+    } catch (e) { return false; }
+  }
   async function antibotScan() {
     if (abScanning || !document.body) return;
     const opts = document.querySelectorAll('.antibot .antibot-opt');
@@ -3529,18 +3877,19 @@
     try {
       const pending = [];
       opts.forEach((btn, idx) => {
-        if (btn.dataset.zhTwAb) return;
+        if (btn.querySelector('[data-zh-tw-ab-label]')) return;
         const canvas = btn.querySelector('canvas.spr') || btn.querySelector('canvas');
-        if (canvas && canvas.width) pending.push({ btn, idx, canvas });
+        if (canvas && canvas.width && !abCanvasBlank(canvas)) pending.push({ btn, idx, canvas });
       });
       if (!pending.length) return;
-      const refs = await abRefs(pending[0].canvas.width);
-      if (!refs) return;
-      for (const { btn, idx, canvas } of pending) {
-        if (!btn.isConnected || btn.dataset.zhTwAb) continue;
-        const name = abMatch(canvas, refs);
-        btn.dataset.zhTwAb = name || 'unknown';
-        if (name) abLabel(btn, name, idx);
+      const bySize = new Map();
+      for (const p of pending) {
+        if (!bySize.has(p.canvas.width)) bySize.set(p.canvas.width, await abRefs(p.canvas.width));
+        const refs = bySize.get(p.canvas.width);
+        if (!refs || !p.btn.isConnected) continue;
+        const name = abMatch(p.canvas, refs);
+        if (name) { p.btn.dataset.zhTwAb = name; abLabel(p.btn, name, p.idx); }
+        // 認不出不標記,下一輪定時/observer 重試(canvas 可能還沒畫完)
       }
     } catch (e) { /* 標籤失敗不影響驗證本身 */ }
     finally { abScanning = false; }
@@ -3570,15 +3919,19 @@
     return Array.from({ length: 6 }, (_, i) => r[i] || null);
   }
   // 純函式校正規劃：回傳要點的 key 清單（先移出、再選入）
-  function brPlan(items, capacity, reserve) {
-    // 同道具指定兩格只算一格(堆疊累加);指定格數上限=容量-1(★格)
+  // opts.settlement:勝利/放棄結算畫面。★已保留不限制任何選取
+  // （round113 使用者指定）：沒設★時不扣格（遊戲 MF() 無★時
+  // 選取可填滿全部容量、★格顯示第 Es 件 sem ★），結算時沒掉落
+  // 的指定道具不再保留空位，手選的非指定道具不被校正踢掉。
+  function brPlan(items, capacity, reserve, opts) {
+    // 同道具指定兩格只算一格(堆疊累加)
     const seenEntry = new Set();
     const uniqReserve = reserve.filter((e) => {
       if (!e) return false;
       const k = typeof e === 'object' ? (e.id != null ? 'id' + e.id : 'zh' + e.zh) : 'id' + e;
       if (seenEntry.has(k)) return false;
       seenEntry.add(k); return true;
-    }).slice(0, Math.max(0, capacity - 1));
+    });
     const configured = uniqReserve.length;
     const saved = items.find((i) => i.saved);
     const claimed = new Set();
@@ -3595,10 +3948,18 @@
       const hit = cands.find((i) => i.selected) || cands[0]; // 同名裝備優先已選的,避免換來換去
       if (hit) { claimed.add(hit.key); reservedKeys.push(hit.key); }
     }
-    // 非指定可占格數 = 容量 - ★格 - 已指定格（指定未到也保留空位）
-    // ★道具同時是指定道具時只占一格,不能重複扣
-    const savedIsReserved = saved && reservedKeys.includes(saved.key);
-    const freeSlots = Math.max(0, capacity - configured - (savedIsReserved ? 0 : 1));
+    // ★只有真的設了且不是指定道具時才占一格；沒設★不扣格，
+    // ★同時是指定道具只占一格。指定道具超出容量時依指定順序截斷。
+    const savedExtra = saved && !reservedKeys.includes(saved.key) ? 1 : 0;
+    if (reservedKeys.length > capacity - savedExtra) {
+      reservedKeys.length = Math.max(0, capacity - savedExtra);
+    }
+    // 非指定可占格數：局內指定未到也保留空位等掉落；結算時只算
+    // 實際在場的指定道具，沒掉落的不再占位（round113）。
+    const effectiveConfigured = opts && opts.settlement
+      ? reservedKeys.length
+      : Math.min(configured, Math.max(0, capacity - savedExtra));
+    const freeSlots = Math.max(0, capacity - effectiveConfigured - savedExtra);
     const keep = new Set(reservedKeys);
     if (saved) keep.add(saved.key);
     let filled = 0;
@@ -3629,7 +3990,11 @@
   function brItemName(data, id) {
     const pt = data.loot.items[id] && data.loot.items[id].n;
     const en = data.en[id] && data.en[id].n;
-    return (pt && DICT[pt]) || (en && DICT[en]) || en || pt || ('Item ' + id);
+    // 與背包顯示完全一致：ID 覆蓋表 > 英文名查字典 > 葡文名查字典。
+    // 葡文名曾誤譯（Fracon=強化武器金屬-級數一 被譯成鐵礦石，round111），
+    // 優先葡文會讓搜尋池中文名與鐵礦石撞名、搜「強化武器金屬」找不到；
+    // 不用 ID 覆蓋表則 Horn/Staff 等同英文異分類名與顯示對不上。
+    return ITEM_ID_NAME[id] || (en && DICT[en]) || (pt && DICT[pt]) || en || pt || ('Item ' + id);
   }
   function brPool(data, map) {
     const ids = new Set(BR_COMMON.filter((id) => data.loot.items[id]));
@@ -3652,6 +4017,56 @@
       norm(i.en).includes(t) || String(i.id).startsWith(t)
     ).slice(0, 8);
   }
+  // 匯出/匯入 TXT（round112）：每行一關，格式
+  // 關卡|道具|道具|道具|道具|道具|道具（6 個道具對應第2~7格，空位留空）
+  function brExportLine(map, reserve, data) {
+    const names = Array.from({ length: 6 }, (_, i) => {
+      const e = reserve[i];
+      if (!e) return '';
+      const id = typeof e === 'object' ? e.id : e;
+      return data ? brItemName(data, id) : ((typeof e === 'object' && e.zh) || '');
+    });
+    return [map[2]].concat(names).join('|');
+  }
+  function brFindMapByName(s) {
+    const t = String(s || '').trim();
+    return BR_MAPS.find((m) => m[0] === t || m[2] === t || m[1] === t) || null;
+  }
+  function brMatchPoolItem(pool, s) {
+    const t = String(s || '').trim();
+    if (!t) return null;
+    return pool.find((i) => i.zh === t || i.en === t || i.pt === t || String(i.id) === t) || null;
+  }
+  // 解析 TXT：回傳 {applied:{mapId:reserve}, errors:[...]}，不直接寫狀態
+  function brParseReserveTxt(text, data) {
+    const applied = {}, errors = [];
+    const lines = String(text || '').replace(/^\ufeff/, '').split(/\r?\n/);
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const parts = line.split('|');
+      const map = brFindMapByName(parts[0]);
+      if (!map) { errors.push('未知關卡：' + parts[0].trim()); continue; }
+      const pool = brPool(data, map);
+      const reserve = Array.from({ length: 6 }, (_, i) => {
+        const name = (parts[i + 1] || '').trim();
+        if (!name) return null;
+        let hit = brMatchPoolItem(pool, name);
+        if (!hit) {
+          // 往返保證：匯出的指定若不在該關搜尋池（如舊清單），全道具表對回
+          for (const id of Object.keys(data.loot.items)) {
+            const cand = { id: +id, zh: brItemName(data, id),
+              pt: data.loot.items[id].n || '', en: (data.en[id] && data.en[id].n) || '' };
+            if (cand.zh === name || cand.en === name || cand.pt === name || String(cand.id) === name) { hit = cand; break; }
+          }
+        }
+        if (!hit) { errors.push(map[2] + ' 未對應：' + name); return null; }
+        return { id: hit.id, zh: hit.zh, en: hit.en, pt: hit.pt };
+      });
+      applied[map[0]] = reserve;
+    }
+    return { applied, errors };
+  }
+  let brImportMsg = '';
   let brManualMap = null; // 使用者手選關卡（本局有效，校正可用）
   let brDetectCache = { at: 0, hit: null };
   function brDetectMap() {
@@ -3702,7 +4117,7 @@
     }).filter((i) => i.id !== null || i.key.startsWith('e'));
   }
   let brCorrecting = false;
-  function brCorrect(root, capacity, onDone) {
+  function brCorrect(root, capacity, onDone, opts) {
     const finish = () => { brCorrecting = false; if (onDone) onDone(); };
     if (!brState.enabled || brCorrecting) { if (onDone) onDone(); return; }
     const map = brCorrectMap();
@@ -3710,14 +4125,14 @@
     const reserve = brReserve(map[0]);
     if (!reserve.some(Boolean)) { if (onDone) onDone(); return; }
     const items = brBagItems(root);
-    const clicks = brPlan(items, capacity, reserve);
+    const clicks = brPlan(items, capacity, reserve, opts);
     if (!clicks.length) { if (onDone) onDone(); return; }
     brCorrecting = true;
     let lastSig = '';
     const step = (n) => {
       if (n > 20 || !root.isConnected) { finish(); return; }
       const cur = brBagItems(root);
-      const plan = brPlan(cur, capacity, reserve);
+      const plan = brPlan(cur, capacity, reserve, opts);
       if (!plan.length) { finish(); return; }
       // 點了沒變化(結算已鎖定/背包滿)就停,不要重複點同一格20次
       const sig = plan.join(',') + '|' + cur.filter((i) => i.selected).map((i) => i.key).join(',');
@@ -3733,9 +4148,10 @@
   // UI 插在 .bag-panel 內、#bag-body 外：遊戲 mr() 每次重渲染都
   // innerHTML 洗掉 bag-body，插裡面會被洗掉（round91 根因之一）。
   // 每一關開背包都出現：判不到關卡也建 UI，附關卡下拉手選。
-  function brBuildUi(bag) {
-    const panel = bag.querySelector('.bag-panel') || bag;
-    const body = document.getElementById('bag-body');
+  function brBuildUi(bag, opts) {
+    const settlement = !!(opts && opts.settlement);
+    const panel = settlement ? bag : (bag.querySelector('.bag-panel') || bag);
+    const body = settlement ? null : document.getElementById('bag-body');
     let box = panel.querySelector('[data-zh-tw-br]');
     const map = brCurrentMap();
     if (box) {
@@ -3772,6 +4188,7 @@
       brState.lastMap = sel.value;
       brSave();
       box.remove();
+      if (settlement) brResCorrectedEl = null;
       brScan();
     });
     sel.addEventListener('keydown', (e) => e.stopPropagation());
@@ -3781,7 +4198,22 @@
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px';
     box.appendChild(grid);
-    if (body && body.parentNode === panel) panel.insertBefore(box, body);
+    if (settlement) {
+      // 結算:插在「選擇要帶走的東西…」文字下方、物品圖示上方(round114)
+      let anchor = null;
+      for (const el of panel.querySelectorAll('div,p,span')) {
+        if (el.closest('[data-zh-tw-br]')) continue;
+        const t = el.textContent || '';
+        if ((t.includes('選擇要帶走') || t.includes('留在關卡')) &&
+            (!anchor || t.length < (anchor.textContent || '').length)) anchor = el;
+      }
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor.nextSibling);
+      else {
+        const slots = panel.querySelector('.bag-slots,.bag-list');
+        if (slots && slots.parentNode) slots.parentNode.insertBefore(box, slots);
+        else panel.appendChild(box);
+      }
+    } else if (body && body.parentNode === panel) panel.insertBefore(box, body);
     else panel.appendChild(box);
     if (!map) {
       const hint = document.createElement('div');
@@ -3802,8 +4234,11 @@
         const input = document.createElement('input');
         input.type = 'search';
         input.placeholder = '第' + (idx + 2) + '格搜尋';
-        input.value = id ? (typeof id === 'object' ? id.zh : brItemName(data, id)) : '';
+        // 已存指定以 id 重算中文名，不用舊存檔 zh（舊版可能存到誤譯名）
+        input.value = id ? brItemName(data, typeof id === 'object' ? id.id : id) : '';
         input.style.cssText = 'width:100%;box-sizing:border-box;font-size:13px;padding:5px 6px;border:1px solid #b79ced;border-radius:6px';
+        // 同上：type=search 不在遊戲 cursor:none 的例外清單，強制文字游標。
+        input.style.setProperty('cursor', 'text', 'important');
         const list = document.createElement('div');
         list.style.cssText = 'position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #b79ced;border-radius:6px;display:none;max-height:180px;overflow:auto';
         input.addEventListener('input', () => {
@@ -3822,6 +4257,7 @@
               brSave();
               input.value = hit.zh;
               list.style.display = 'none';
+              if (settlement) brResCorrectedEl = null; // 明確改指定才再校正一次
               brScan();
             });
             list.appendChild(opt);
@@ -3838,6 +4274,84 @@
         cell.appendChild(list);
         grid.appendChild(cell);
       });
+      // 匯出/匯入 TXT：第6格指定框正下方（右對齊列，round112）
+      const ioRow = document.createElement('div');
+      ioRow.setAttribute('data-zh-tw-ui', '1');
+      ioRow.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:6px';
+      const ioMsg = document.createElement('span');
+      ioMsg.style.cssText = 'font-size:12px;color:#7a5aa8;margin-right:auto;text-align:left';
+      ioMsg.textContent = brImportMsg;
+      const mkIoBtn = (label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.style.cssText = 'font-size:12px;padding:4px 10px;border:1px solid #b79ced;border-radius:6px;background:#f3eafd;color:#5b3a8e;cursor:pointer';
+        b.addEventListener('keydown', (e) => e.stopPropagation());
+        return b;
+      };
+      const btnExport = mkIoBtn('匯出TXT');
+      btnExport.addEventListener('click', () => {
+        const lines = [];
+        for (const m of BR_MAPS) {
+          const r = brReserve(m[0]);
+          if (r.some(Boolean)) lines.push(brExportLine(m, r, data));
+        }
+        if (!lines.length) lines.push(brExportLine(map, brReserve(map[0]), data));
+        const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'],
+          { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '保留清單.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      const btnImport = mkIoBtn('匯入TXT');
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = '.txt,text/plain';
+      fileInput.style.display = 'none';
+      fileInput.addEventListener('keydown', (e) => e.stopPropagation());
+      btnImport.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const f = fileInput.files && fileInput.files[0];
+        fileInput.value = '';
+        if (!f) return;
+        const read = f.text ? f.text()
+          : new Promise((res, rej) => {
+              const r = new FileReader();
+              r.onload = () => res(r.result);
+              r.onerror = rej;
+              r.readAsText(f);
+            });
+        read.then((text) => {
+          const { applied, errors } = brParseReserveTxt(text, data);
+          const ids = Object.keys(applied);
+          if (!ids.length) {
+            brImportMsg = '匯入失敗：' + (errors.join('；') || '檔案無有效行');
+            ioMsg.textContent = brImportMsg;
+            return;
+          }
+          for (const id of ids) brState.maps[id] = applied[id];
+          brManualMap = ids[0];
+          brState.lastMap = ids[0];
+          brSave();
+          brImportMsg = '已匯入 ' + ids.length + ' 關' +
+            (errors.length ? '，未對應：' + errors.join('；') : '');
+          box.remove();
+          if (settlement) brResCorrectedEl = null;
+          brScan(); // 重建 UI 顯示匯入結果並校正
+        }).catch(() => {
+          brImportMsg = '匯入失敗：檔案讀取錯誤';
+          ioMsg.textContent = brImportMsg;
+        });
+      });
+      ioRow.appendChild(ioMsg);
+      ioRow.appendChild(btnExport);
+      ioRow.appendChild(btnImport);
+      ioRow.appendChild(fileInput);
+      box.appendChild(ioRow);
     });
   }
   function brCapacity(root) {
@@ -3852,6 +4366,7 @@
   // 檢查,不query DOM、不讀layout(getClientRects會強制reflow,舊版每次
   // MutationObserver批次都呼叫,是局內掉幀主因)。
   let brBagEl = null, brResEl = null, brLastCorrectAt = 0;
+  let brResCorrectedEl = null; // 結算只校正一次,之後手選不被搶(round113)
   // 進局自動選取（round95）：使用者要求進局內就選好、不手動開背包。
   // 查線上 atlas JS：K_() 開背包會 Di.paused=true（gg 標記），Cc() 關閉
   // 時解除暫停；$_() 有升級卡/補給/暫停/結算/倒下/放棄確認時 K_ 直接
@@ -3868,7 +4383,7 @@
   function brAutoSig(btn) {
     let sel = '';
     try { sel = (JSON.parse(localStorage.getItem('ragna-survivors:bag') || '{}').sel || []).join(','); } catch (e) {}
-    return (btn.textContent || '').trim() + '|' +
+    return (btn.textContent || '').replace('有物品篩選', '').trim() + '|' + // 標籤不算簽名變化
       (btn.classList.contains('more') ? 'm' : '') +
       (btn.classList.contains('full') ? 'f' : '') + '|' + sel;
   }
@@ -3914,11 +4429,26 @@
       setTimeout(done, 3000); // 保險:校正卡住也要關回去還原
     }, 50);
   }
+  // 背包按鈕（5/7）下方小字「有物品篩選」：pointer-events:none 不擋點擊；
+  // 遊戲重渲染洗掉後由 brScan 的 1 秒低頻掃描補上，不另開 observer/timer。
+  let brBagBtnEl = null;
+  function brEnsureBagBtnLabel() {
+    if (!brBagBtnEl || !brBagBtnEl.isConnected) brBagBtnEl = document.getElementById('bag-btn');
+    if (!brBagBtnEl) return;
+    if (brBagBtnEl.querySelector('[data-zh-tw-bag-filter-label]')) return;
+    const label = document.createElement('span');
+    label.setAttribute('data-zh-tw-bag-filter-label', '1');
+    label.textContent = '有物品篩選';
+    label.style.cssText = 'display:block;font-size:10px;line-height:1.1;font-weight:700;pointer-events:none';
+    brBagBtnEl.appendChild(label);
+  }
   function brScan() {
     if (!document.body) return;
+    brEnsureBagBtnLabel();
     if (!brBagEl || !brBagEl.isConnected) brBagEl = document.getElementById('bag');
     const now = Date.now();
     if (brBagEl && !brBagEl.classList.contains('hidden')) {
+      if (!brResEl || brResEl.closest('.hidden')) brResCorrectedEl = null;
       brBuildUi(brBagEl);
       if (now - brLastCorrectAt >= 250) {
         brLastCorrectAt = now;
@@ -3928,14 +4458,24 @@
       return;
     }
     if (!brResEl || !brResEl.isConnected) brResEl = document.getElementById('res-bag');
-    if (brResEl && !brResEl.closest('.hidden') && now - brLastCorrectAt >= 500) {
-      brLastCorrectAt = now;
-      if (brResEl.getClientRects().length) brCorrect(brResEl, brCapacity(brResEl));
+    if (brResEl && !brResEl.closest('.hidden')) {
+      brBuildUi(brResEl, { settlement: true }); // 結算也顯示6格+匯出匯入(round114)
+      // 結算畫面只在出現時校正一次：舊版每 500ms 重校正，使用者
+      // 手選非指定道具（或取消指定）立刻被校正點回去，像被鎖住。
+      // 列表還沒渲染（無 bag-it）時不標記，等下一輪掃描。
+      if (brResCorrectedEl !== brResEl && now - brLastCorrectAt >= 500 &&
+          brResEl.getClientRects().length &&
+          brResEl.querySelector('button.bag-it[data-k]')) {
+        brLastCorrectAt = now;
+        brResCorrectedEl = brResEl;
+        brCorrect(brResEl, brCapacity(brResEl), null, { settlement: true });
+      }
       return;
     }
+    brResCorrectedEl = null; // 結算關閉,下一場重新校正一次
     brMaybeAuto(now); // 局內背包關著:節流自動開→校正→關
   }
-  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto };
+  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto, exportLine: brExportLine, parseTxt: brParseReserveTxt };
   // === 背包保留清單結束 ===
 
   function startDom() {
@@ -3975,7 +4515,7 @@
         setTimeout(brScan, 0); setTimeout(brScan, 200);
       }
     }, true);
-    setInterval(brScan, 1000);
+    setInterval(() => { brScan(); antibotScan(); }, 1000); // antibot 無格子時一次 query 即退
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === 'characterData') {
@@ -3984,14 +4524,15 @@
           const tag = p && (p.tagName || '').toUpperCase();
           if (tag !== 'TEXTAREA' && !(p && p.isContentEditable)) translateNode(m.target);
         }
-        if (m.type === 'attributes') translateNode(m.target); // placeholder 等標籤屬性後到也要翻
+        if (m.type === 'attributes' && m.attributeName !== 'class') translateNode(m.target); // placeholder 等標籤屬性後到也要翻;class 只供 antibot 偵測
         m.addedNodes && m.addedNodes.forEach(translateNode);
       }
       // round103:antibot 只在新增節點含檢查面板時掃,不每批 query
       for (const m of mutations) {
         let hit = false;
-        if (m.addedNodes) for (const n of m.addedNodes) {
-          if (n.nodeType === 1 && (n.classList?.contains('antibot') || n.querySelector?.('.antibot-opt'))) { hit = true; break; }
+        if (m.type === 'attributes' && m.target.classList?.contains('antibot')) hit = true;
+        if (!hit && m.addedNodes) for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && (n.classList?.contains('antibot') || n.classList?.contains('antibot-opt') || n.querySelector?.('.antibot-opt'))) { hit = true; break; }
         }
         if (hit) { antibotScan(); break; }
       }
@@ -4009,7 +4550,7 @@
       if (brTouch) brScan();
     }).observe(document.body, {
       childList: true, subtree: true, characterData: true,
-      attributes: true, attributeFilter: TRANSLATED_ATTRS, // 不監聽 value，玩家輸入不碰
+      attributes: true, attributeFilter: [...TRANSLATED_ATTRS, 'class'], // 不監聽 value，玩家輸入不碰;class 供 antibot 面板顯示偵測
     });
     // round71 即時補翻：點擊/按鍵開啟面板後，遊戲可能在同一幀後才填文字或換節點，
     // 在下一幀與 60/180ms 各補掃一次，第一次點開就正確，不用點旁邊再點回來。
