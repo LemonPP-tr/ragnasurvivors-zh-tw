@@ -2824,6 +2824,81 @@
       repel:{dx:rx,dy:ry,mag:Math.hypot(rx,ry)},
       dist:Math.hypot(sx/n,sy/n)};
   }
+  // 精確怪群重心（round127 使用者決定 atlas 最小 patch 局內開啟、
+  // 局外關閉）：loader 只在 atlas 遊戲類掛 window.__zhGame,不翻
+  // 任何字串。局內(field-hud 顯示中)才讀 enemies[]/px/py 精確
+  // 座標(1格=25邏輯單位,logicToCell y 反向故螢幕 dy 取負,與
+  // 像素重心同慣例);回主城 amCloseTown 關閉讀取並清重心,主城
+  // 商人/抽獎完全不讀。讀不到(未 patch/改版/主城)退回像素估算。
+  // 寵物/詩人不在 enemies 內,天然忽略,不需名牌遮罩。
+  function amInRun(){
+    const fh=document.getElementById('field-hud');
+    return !!fh&&!fh.classList.contains('hidden');
+  }
+  function amExactCentroid(game){
+    if(!game||!Array.isArray(game.enemies))return null;
+    if(typeof game.px!=='number'||typeof game.py!=='number')return null;
+    if(game.over)return null;
+    let n=0,near=0,wx=0,wy=0,ws=0,rx=0,ry=0,nearest=Infinity,ndx=0,ndy=0;
+    for(const e of game.enemies){
+      if(!e||e.dead||typeof e.x!=='number'||typeof e.y!=='number')continue;
+      const dx=(e.x-game.px)/25, dy=-(e.y-game.py)/25; // 格,螢幕慣例
+      const d=Math.hypot(dx,dy); if(d>10)continue;
+      n++; if(d<=5)near++; if(d<nearest){nearest=d;ndx=dx;ndy=dy;}
+      const w=1/Math.max(0.25,d*d); // 近怪權重高,單隻貼身不被遠群稀釋
+      wx+=dx*w; wy+=dy*w; ws+=w;
+      if(d>0.01){rx+=dx/d*w; ry+=dy/d*w;}
+    }
+    if(!n)return {dx:0,dy:0,count:0,nearCount:0,dist:Infinity,exact:true,
+      repel:{dx:0,dy:0,mag:0}};
+    const dx=wx/ws, dy=wy/ws;
+    return {dx,dy,count:n,nearCount:near,exact:true,nearest,nearestDir:{dx:ndx,dy:ndy},
+      dist:Math.min(nearest,Math.hypot(dx,dy)),
+      repel:{dx:rx,dy:ry,mag:Math.hypot(rx,ry)}};
+  }
+  // 遺物/小寶箱/大寶箱精確位置(round128 使用者指定):局內讀
+  // atlas 遊戲實例 relicDrops[](遺物)/crates[](補給小寶箱)/
+  // chests[](大寶箱,含巢穴 ninho.chests、塔 torre.chest、裂隙
+  // atlas.fenda.chest),座標與 px/py 同邏輯單位(1格=25)。
+  // 太遠(>20格)不追直接放棄;勾選關閉的種類不讀;已放棄
+  // (giveUp 未到期)跳過。回傳相對中心目標格(pos 為目前相對格)。
+  const AM_LOOT_MAX_TILES=20;
+  const AM_LOOT_LABEL={relic:'遺物',crate:'小寶箱',chest:'大寶箱'};
+  function amExactLoot(game,pos,flip,opts){
+    if(!game||game.over||typeof game.px!=='number'||typeof game.py!=='number')return null;
+    const o=opts||{}, enabled=o.enabled||{}, maxTiles=o.maxTiles||AM_LOOT_MAX_TILES;
+    const giveUp=o.giveUp||null, now=o.now||Date.now();
+    const sources=[];
+    if(enabled.relic!==false&&Array.isArray(game.relicDrops))
+      for(const it of game.relicDrops)sources.push({kind:'relic',it,bonus:2});
+    if(enabled.crate!==false&&Array.isArray(game.crates))
+      for(const it of game.crates)sources.push({kind:'crate',it,bonus:0});
+    if(enabled.chest!==false){
+      if(Array.isArray(game.chests))for(const it of game.chests)sources.push({kind:'chest',it,bonus:1.5});
+      const sub=[game.ninho&&game.ninho.chests,game.torre&&game.torre.chest,
+        game.atlas&&game.atlas.fenda&&game.atlas.fenda.chest];
+      for(const c of sub){
+        if(Array.isArray(c))for(const it of c)sources.push({kind:'chest',it,bonus:1.5});
+        else if(c)sources.push({kind:'chest',it:c,bonus:1.5});
+      }
+    }
+    let best=null;
+    for(const {kind,it,bonus} of sources){
+      if(!it||typeof it.x!=='number'||typeof it.y!=='number')continue;
+      const dx=(it.x-game.px)/25, dy=-(it.y-game.py)/25; // 格,螢幕慣例
+      const dist=Math.hypot(dx,dy);
+      if(dist>maxTiles)continue; // 太遠就放棄,不追
+      const key=kind+':'+Math.round(it.x)+','+Math.round(it.y);
+      if(giveUp&&giveUp[key]>now)continue; // 拿不到已放棄,冷卻中跳過
+      const score=dist-bonus; // 近的優先,遺物/大寶箱略優先
+      if(!best||score<best.score){
+        const off=amScreenOffset(dx,dy,flip);
+        best={x:pos.x+off.x,y:pos.y+off.y,loot:true,lootKind:kind,
+          lootLabel:AM_LOOT_LABEL[kind],lootKey:key,lootDist:dist,score};
+      }
+    }
+    return best;
+  }
   // 避怪距離強制2格（使用者指定，round122追加）：不論怪群多寡
   // 一律2格，不再依近處怪像素放大到3.5~5格；不主動靠近。
   function amKeepDistTiles(centroid){
@@ -2833,6 +2908,8 @@
     if(centroid.dist>=0.3)return {ux:centroid.dx/centroid.dist,uy:centroid.dy/centroid.dist};
     const r=centroid.repel; // 重心貼身=被包圍，往排斥向量反方向逃
     if(r&&r.mag>0.01)return {ux:r.dx/r.mag,uy:r.dy/r.mag};
+    const nd=centroid.nearestDir; // 對稱包圍 repel=0:往最近怪反方向逃
+    if(nd&&Math.hypot(nd.dx,nd.dy)>0.01){const m=Math.hypot(nd.dx,nd.dy);return {ux:nd.dx/m,uy:nd.dy/m};}
     return null;
   }
   // 保持距離目標（使用者指定）：人物中心2格內不要有怪物，強制2格。
@@ -2969,8 +3046,9 @@
     lastVirtualAt: 0,
     canvasOk: null,
     // 遠離紅圈：預設開，跟自動移動一起運作（自動移動沒開時不動作）
-    avoidRed: true, redTarget: null, redScanAt: 0, barTarget: null, barScanAt: 0, keepDist: true, kdTarget: null, kdScanAt: 0, lastCentroid: null, lastCentroidAt: 0,
-    detour: null, obstacles: {},
+    avoidRed: true, redTarget: null, redScanAt: 0, barTarget: null, barScanAt: 0, keepDist: true, kdTarget: null, kdScanAt: 0, lastCentroid: null, lastCentroidAt: 0, exactOff: false, exactActive: false,
+    detour: null, obstacles: {}, loot: { relic: true, crate: true, chest: true },
+    lootTarget: null, lootScanAt: 0, lootGiveUp: {}, lootSince: 0, lootBestDist: Infinity, lootProgressAt: 0, lootStuck: 0,
     townPhase: 'field', townPending: null, townScanAt: 0, startedAt: 0, closedReason: '',
     stuckHistory: [], posHistory: [], cornerAttempt: 0, coordIntervals: [], lastCoordChangeAt: 0, avoidFrom: null,
   };
@@ -2987,11 +3065,12 @@
     if (saved.speed >= 100 && saved.speed <= 600) am.speed = saved.speed | 0;
     if (saved.flip && typeof saved.flip === 'object') am.flip = { x: !!saved.flip.x, y: saved.flip.y !== false };
     if (typeof saved.avoidRed === 'boolean') am.avoidRed = saved.avoidRed;
+    if (saved.loot && typeof saved.loot === 'object') ['relic','crate','chest'].forEach((k)=>{ if(typeof saved.loot[k]==='boolean') am.loot[k]=saved.loot[k]; });
   } catch (e) { /* ignore */ }
   function amSave() {
     try {
       localStorage.setItem('zhTwAutoMove',
-        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 5, flip: am.flip, avoidRed: am.avoidRed }));
+        JSON.stringify({ mode: am.mode, range: am.range, speed: am.speed, dv: 5, flip: am.flip, avoidRed: am.avoidRed, loot: am.loot }));
     } catch (e) { /* ignore */ }
   }
   function amEffectiveRange() { return amRangeForMode(am.mode, am.range); }
@@ -3143,7 +3222,7 @@
     am.detour = null;
     am.redTarget = null;
     am.barTarget = null;
-    am.kdTarget = null;
+    am.kdTarget = null; am.lootTarget = null;
     am.planner = amPlanner(am.mode, amEffectiveRange());
     am.targetPlanner = amTargetPlanner(am.mode, amEffectiveRange());
     am.avoidDir = null;
@@ -3337,20 +3416,62 @@
     return null;
   }
   function amScanKeepDist(){
-    if(document.hidden)return undefined;
-    const img=amCanvasImage(); if(!img)return undefined;
-    const cent=amMemoScan(img,'cent',()=>amMonsterCentroid(img.data,img.width,img.height,{step:4,tilePx:img.tilePx}));
-    am.lastCentroid=cent; am.lastCentroidAt=Date.now();
+    // round127:局內優先精確座標(背景分頁也能讀,不靠畫布擷取);
+    // 局外(主城/結算 field-hud 隱藏)不讀 __zhGame,自動關閉。
+    let cent=null, exact=false;
+    if(amInRun()&&!am.exactOff){
+      cent=amExactCentroid(window.__zhGame);
+      exact=!!cent;
+    }
+    if(!exact){
+      if(document.hidden)return undefined;
+      const img=amCanvasImage(); if(!img)return undefined;
+      cent=amMemoScan(img,'cent',()=>amMonsterCentroid(img.data,img.width,img.height,{step:4,tilePx:img.tilePx}));
+    }
+    am.lastCentroid=cent&&cent.count?cent:null; am.lastCentroidAt=Date.now();
+    am.exactActive=exact;
+    if(!cent||!cent.count)return null; // 精確讀到無怪:安全,交回遊走
     // 有地圖座標用絕對座標閉迴路，讀不到退回相對估算
     if(am.coord&&am.center)return amKeepDistanceTargetCoord(cent,am.coord,am.center,am.flip);
     return amKeepDistanceTarget(cent,am.pos,am.flip);
+  }
+  // 拿寶掃描(round128):局內才讀(同避怪閘門,回主城自動關);
+  // 拿不到就繞路(卡牆 watchdog 繞牆,繞不過換側再試,見 amWatchdog),
+  // 太遠 amExactLoot 直接不追;追太久/沒進展/站到旁邊還拿不到
+  // (如大寶箱錢不夠)就放棄該目標60秒,交回遊走,不原地卡死。
+  function amLootGiveUpNow(reason){
+    if(am.lootTarget&&am.lootTarget.lootKey)
+      am.lootGiveUp[am.lootTarget.lootKey]=Date.now()+60000;
+    if(am.target&&am.target.loot)am.target=null;
+    am.lootTarget=null; am.detour=null; am.lootStuck=0;
+    am.stuckMsg=reason||'拿不到,放棄';
+  }
+  function amScanLoot(){
+    if(!amInRun()||am.exactOff){ if(am.lootTarget)am.lootTarget=null; return null; }
+    const loot=amExactLoot(window.__zhGame,am.pos,am.flip,
+      {enabled:am.loot,giveUp:am.lootGiveUp});
+    const now=Date.now();
+    if(!loot){ am.lootTarget=null; am.lootStuck=0; return null; }
+    if(!am.lootTarget||am.lootTarget.lootKey!==loot.lootKey){
+      am.lootSince=now; am.lootBestDist=loot.lootDist;
+      am.lootProgressAt=now; am.lootStuck=0;
+    }else if(loot.lootDist<am.lootBestDist-0.5){
+      am.lootBestDist=loot.lootDist; am.lootProgressAt=now;
+    }
+    am.lootTarget=loot;
+    const budget=Math.min(30000,Math.max(12000,loot.lootDist*1500));
+    if(now-am.lootSince>budget||now-am.lootProgressAt>7000||
+        (loot.lootDist<1.3&&now-am.lootProgressAt>3500)){
+      amLootGiveUpNow('拿不到'+loot.lootLabel+',放棄'); return null;
+    }
+    return loot;
   }
   function amStatus() {
     if (!am.ui || !am.ui.status) return;
     if (!am.enabled) { am.ui.status.textContent = am.closedReason || '未啟用'; return; }
     if (am.paused) { am.ui.status.textContent = '已暫停'; return; }
     // 短格式：「移動中 191,128 → 目標 191,189 下」；遠離紅圈優先顯示
-    let txt = (am.barTarget ? '閃躲長條 ' : am.kdTarget ? '保持距離 ' : am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.detour ? '繞牆中 '
+    let txt = (am.barTarget ? '閃躲長條 ' : am.kdTarget ? '保持距離 ' : am.redTarget ? (am.redTarget.kind === 'green' ? '閃躲綠圈 ' : '遠離紅圈 ') : am.lootTarget ? '拿'+am.lootTarget.lootLabel+' ' : am.detour ? '繞牆中 '
       : (am.background ? '後台移動中 ' : '移動中 '))
       + (am.coord ? am.coord.x + ',' + am.coord.y : '估算中');
     if (am.target) {
@@ -3438,17 +3559,33 @@
         am.redTarget = null; am.target = null; am.redScanAt = 0;
       }
     }
+    // 拿寶(round128):避怪優先——長條/保持距離/紅綠圈都沒有才
+    // 朝遺物/小寶箱/大寶箱走;閃躲中只更新目標不搶 am.target,
+    // 閃完自動接回。太遠不追、拿不到繞路/放棄見 amScanLoot。
+    if(Date.now()-am.lootScanAt>=300){
+      am.lootScanAt=Date.now();
+      const loot=amScanLoot();
+      if(loot&&!am.barTarget&&!am.kdTarget&&!am.redTarget){
+        if(!am.target||!am.target.loot||am.target.lootKey!==loot.lootKey||
+            Math.abs(am.target.x-loot.x)+Math.abs(am.target.y-loot.y)>1){
+          if(am.target&&am.target.loot&&am.target.lootKey!==loot.lootKey)am.detour=null;
+          am.target=loot;
+        }else{ am.target.lootDist=loot.lootDist; }
+      }else if(!loot&&am.target&&am.target.loot){
+        am.target=null; // 已拿到/放棄/太遠,交回遊走
+      }
+    }
     // 隨便走避怪（round122）：走途中怪靠近、現目標變不安全就立刻取消
     // 重選，不等保持距離觸發才退（那時已經撞上）。只用600ms內的新鮮
     // 重心，舊資料不誤取消。保持距離/閃躲目標不受影響（優先序不變）。
     const freshCent = (Date.now() - (am.lastCentroidAt || 0) < 600) ? am.lastCentroid : null;
-    if (am.target && !am.barTarget && !am.redTarget && !am.kdTarget &&
+    if (am.target && !am.target.loot && !am.barTarget && !am.redTarget && !am.kdTarget &&
         amWanderTargetUnsafe(freshCent, am.pos, am.target, am.flip)) {
       am.target = null; am.detour = null; // 舊繞牆是往舊目標的，一併取消
     }
     // 到達目標（距離<=1）或還沒目標：選新目標座標（紅圈目標不被覆蓋）。
     // 選點避開怪群方向（稀疏怪也避，不再只怪密時重選4次）。
-    const reached = am.target && !am.barTarget && !am.redTarget && !am.kdTarget &&
+    const reached = am.target && !am.target.loot && !am.barTarget && !am.redTarget && !am.kdTarget &&
       Math.abs(am.target.x - am.pos.x) + Math.abs(am.target.y - am.pos.y) <= 1;
     if (!am.target || reached) {
       am.target = amPickWanderTarget(am.targetPlanner, am.pos, am.avoidDir, am.target, freshCent, am.flip);
@@ -3467,7 +3604,7 @@
       am.detour = null; am.stuckMsg = '';
       am.lastPosChangeAt = Date.now();
     }
-    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.barTarget || am.redTarget || am.kdTarget), am.obstacles);
+    if (!dirs) dirs = amNavDirs(am.pos, am.target, am.avoidDir, am.flip, !!(am.barTarget || am.redTarget || am.kdTarget || (am.target && am.target.loot)), am.obstacles);
     am.lastDir = dirs[0] || am.lastDir;
     // 鍵盤：依 dx/dy 按住方向（斜向兩鍵），座標一變下個 tick 就修正方向
     amPressDirs(dirs);
@@ -3563,7 +3700,14 @@
           am.detour = null;
           // 一般遊走脫困失敗：換新目標並避開卡住方向，不再朝同一牆角頂。
           // 保持距離/紅圈退避中不換隨機目標（閃怪優先），下次掃描重算退避。
-          if (!am.barTarget && !am.redTarget && !am.kdTarget && am.targetPlanner) {
+          if (am.target && am.target.loot && !am.barTarget && !am.redTarget && !am.kdTarget) {
+            // 拿不到就繞路:繞牆失敗換另一側再繞一次,還不行就放棄
+            am.lootStuck++;
+            if (am.lootStuck < 2) {
+              am.detour = amMakeDetour(am.pos, am.target, stuckDir, am.lootStuck, am.flip);
+              am.avoidDir = stuckDir;
+            } else amLootGiveUpNow('繞不過,放棄' + am.target.lootLabel);
+          } else if (!am.barTarget && !am.redTarget && !am.kdTarget && am.targetPlanner) {
             // 卡牆換目標同樣避怪（round122），不換一個往怪衝的目標
             const cent = (Date.now() - (am.lastCentroidAt || 0) < 600) ? am.lastCentroid : null;
             am.target = amPickWanderTarget(am.targetPlanner, am.pos, stuckDir, am.target, cent, am.flip);
@@ -3649,8 +3793,13 @@
   }
   // 回主城自動關閉：取消自動移動、放開按鍵、狀態列顯示原因
   function amCloseTown() {
+    // round127 回主城自動關閉 atlas patch 讀取:不讀 __zhGame、
+    // 清怪群重心/退避目標,主城商人/抽獎不受影響。下場進局
+    // amStart 重新開啟(新遊戲實例由 atlas patch 重新掛上)。
+    am.exactOff = true; am.exactActive = false;
+    am.lastCentroid = null; am.lastCentroidAt = 0;
     // 只停自動移動；閃躲勾選保留，下場勾自動移動就一起運作。
-    am.redTarget = null; am.barTarget = null; am.kdTarget = null;
+    am.redTarget = null; am.barTarget = null; am.kdTarget = null; am.lootTarget = null;
     am.target = null; am.detour = null; am.paused = false;
     if (am.ui && am.ui.chk) am.ui.chk.checked = false;
     amStop(false, '回主城，已關閉'); // amStop 內含放開按鍵
@@ -3664,6 +3813,7 @@
     const next = amTownNext(am.townPhase, amDetectTown(), am.townPending, now, am.startedAt);
     am.townPhase = next.phase;
     am.townPending = next.pending;
+    if (am.townPhase === 'field') am.exactOff = false; // 進局重新開啟 atlas 讀取
     if (!next.close) return false;
     amCloseTown();
     return true;
@@ -3688,6 +3838,7 @@
     am.canvasOk = null;
     am.redTarget = null; am.redScanAt = 0;
     am.barTarget = null; am.barScanAt = 0; am.kdTarget = null; am.kdScanAt = 0;
+    am.lootTarget = null; am.lootScanAt = 0; am.lootGiveUp = {}; am.lootStuck = 0;
     am.detour = null; am.obstacles = {};
     am.lastVirtualAt = Date.now(); am.navDirs = [];
     am.closedReason = '';
@@ -3696,6 +3847,7 @@
     am.townScanAt = am.startedAt;
     // 勾選當下先記基準：在主城勾選不會立刻被關，打完一場回主城才關
     am.townPhase = amDetectTown() ? 'town' : 'field';
+    am.exactOff = am.townPhase === 'town'; // 主城不讀 atlas,進局才開
     amStatus();
     amStartCapture(); // WebGL 同幀擷取迴圈（紅圈/綠圈偵測靠它）
     amStep();
@@ -3837,6 +3989,32 @@
     panel.appendChild(row3);
     panel.appendChild(rowRed);
     panel.appendChild(document.createElement('br'));
+    // round128 使用者指定:遺物/小寶箱/大寶箱勾選(自動移動去拿,
+    // 避怪優先;太遠不追、拿不到繞路、繞不過放棄)
+    const rowLoot = document.createElement('div');
+    rowLoot.appendChild(document.createTextNode('自動拿 '));
+    const lootChks = {};
+    [['relic','遺物'],['crate','小寶箱'],['chest','大寶箱']].forEach(([key,label])=>{
+      const lab=document.createElement('label');
+      lab.style.cssText='margin-right:8px';
+      const c=document.createElement('input');
+      c.type='checkbox'; c.checked=am.loot[key]!==false;
+      c.style.cssText='width:18px;height:18px;vertical-align:middle';
+      lootChks[key]=c;
+      lab.appendChild(c);
+      lab.appendChild(document.createTextNode(' '+label));
+      rowLoot.appendChild(lab);
+      c.addEventListener('change',()=>{
+        am.loot[key]=c.checked; amSave();
+        am.lootScanAt=0; // 立即依新勾選重掃
+        if(!c.checked&&am.lootTarget&&am.lootTarget.lootKind===key){
+          am.lootTarget=null;
+          if(am.target&&am.target.loot&&am.target.lootKind===key)am.target=null;
+        }
+        amStatus();
+      });
+    });
+    panel.appendChild(rowLoot);
     const rowReserve = document.createElement('label');
     const reserveChk = document.createElement('input');
     reserveChk.type = 'checkbox'; reserveChk.checked = brState.enabled;
@@ -3868,7 +4046,7 @@
     // i18n/道具檔。status 元素保留供內部更新,不掛上畫面。
     wrap.appendChild(panel);
     wrap.appendChild(btn);
-    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, redChk };
+    am.ui = { wrap, btn, panel, chk, num, speed, speedVal, radios, status, redChk, lootChks };
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
@@ -3922,6 +4100,7 @@
     greenZonePixel: amGreenZonePixel, findGreenZones: amFindGreenZones, greenZoneEscape: amGreenZoneEscape,
     findBarZones: amFindBarZones, barZoneEscape: amBarZoneEscape, isPlayerAuraRing: amIsPlayerAuraRing,
     monsterCentroid: amMonsterCentroid, keepDistanceTarget: amKeepDistanceTarget, keepDistTiles: amKeepDistTiles,
+    exactCentroid: amExactCentroid, exactLoot: amExactLoot, lootMaxTiles: AM_LOOT_MAX_TILES, inRun: amInRun,
     monsterWorldCoord: amMonsterWorldCoord, keepDistanceTargetCoord: amKeepDistanceTargetCoord,
     wanderTargetUnsafe: amWanderTargetUnsafe, pickWanderTarget: amPickWanderTarget,
     screenOffset: amScreenOffset, rangeForMode: amRangeForMode, randomRange: AM_RANDOM_RANGE,
@@ -3933,7 +4112,8 @@
       pos: { ...am.pos }, coord: am.coord, center: am.center, origin: am.origin,
       avoidDir: am.avoidDir, pressed: am.pressed, pressedDirs: [...am.pressedDirs], navDirs: am.navDirs.slice(), lastDir: am.lastDir,
       stuckMsg: am.stuckMsg, detour: am.detour, obstacles: { ...am.obstacles }, background: am.background, centerSource: am.centerSource, flip: { ...am.flip },
-      townPhase: am.townPhase, closedReason: am.closedReason,
+      townPhase: am.townPhase, closedReason: am.closedReason, exactOff: am.exactOff, exactActive: am.exactActive,
+      loot: { ...am.loot }, lootTarget: am.lootTarget,
     }),
   };
   // === 懶人模式結束 ===
@@ -4284,6 +4464,37 @@
   }
   let brImportMsg = '';
   let brManualMap = null; // 使用者手選關卡（本局有效，校正可用）
+  // round126:關卡下拉沒有隨關卡自動變更、停在獸人洞窟。查線上
+  // main JS:#hud-map 文字=「關卡名 (cellX, cellY)」,是局內最可靠
+  // 來源;但遊戲語言英文時關卡名是英文(Orc Dungeon/Payon Forest),
+  // 舊偵測只比中葡名判不到,就沿用 lastMap/手選的舊關卡不變。
+  // 修:#hud-map 優先、英文名入比對、最長名優先(避免短名先中),
+  // 局內(field-hud 顯示中)有地圖名卻判不到時回 BR_UNKNOWN,
+  // 不沿用舊關卡冒充;判到新關卡清掉舊手選。結算時 field-hud
+  // 隱藏、#hud-map 停在剛打完那關,照用正確。
+  const BR_MAP_EN = {
+    prt_fild08: ['Prontera Fields'], pay_fild08: ['Payon Forest'],
+    prt_fild07: ['Prontera Hills'], pay_dun03: ['Payon Cave'],
+    pay_fild07: ['Bigfoot Forest'], gef_fild10: ['Orc City'],
+    orcsdun01: ['Orc Dungeon'], iz_dun04: ['Byalan Depths'],
+    cmd_fild03: ['Anolian Beach'], in_sphinx4: ['Sphinx'],
+    gl_knt01: ['Glast Heim Knights'], nif_fild01: ['Niflheim Fields'],
+    abyss_03: ['Abyss Lake'], jupe_core: ['Juperos Core'],
+    odin_tem01: ['Odin Temple'], thor_v03: ['Thor Volcano', "Thor's Volcano"],
+  };
+  const BR_UNKNOWN = { unknown: true };
+  function brMatchMapName(txt) {
+    const t = String(txt || '');
+    let best = null, bestLen = 0;
+    for (const m of BR_MAPS) {
+      for (const name of [m[2], m[1]].concat(BR_MAP_EN[m[0]] || [])) {
+        if (name && name.length > bestLen && t.includes(name)) {
+          best = m; bestLen = name.length;
+        }
+      }
+    }
+    return best;
+  }
   let brDetectCache = { at: 0, hit: null };
   function brDetectMap() {
     // FPS:偵測結果快取2秒,避免背包開著時每次掃描都query+讀HUD文字
@@ -4293,22 +4504,34 @@
     return brDetectCache.hit;
   }
   function brDetectMapNow() {
-    // 局內地圖名多半畫在 canvas 或 HUD 角落，DOM 標題不保證有；
-    // 掃 HUD/標題類元素找已知地圖中葡名，找不到回 null（UI 照樣出現）
-    // 不掃 #town-hud/h1-h3:城鎮遠征清單含全部地圖名會誤判第一張
+    const hudMap = document.getElementById('hud-map');
+    const hudTxt = hudMap ? (hudMap.textContent || '').trim() : '';
+    if (hudTxt) {
+      const hit = brMatchMapName(hudTxt);
+      if (hit) return hit;
+      const fh = document.getElementById('field-hud');
+      if (fh && !fh.classList.contains('hidden')) return BR_UNKNOWN;
+    }
+    // 備援:掃 HUD/標題類元素;不掃 #town-hud/h1-h3(城鎮遠征清單
+    // 含全部地圖名會誤判第一張)
     const els = document.querySelectorAll(
       '#field-hud, .map-title, .stage-title, .nh-zone');
     for (const el of els) {
       if (el.closest && el.closest('#bag, [data-zh-tw-br]')) continue;
-      const txt = el.textContent || '';
-      const hit = BR_MAPS.find((m) => txt.includes(m[2]) || txt.includes(m[1]));
+      if (el.id === 'field-hud' && el.classList.contains('hidden')) continue;
+      const hit = brMatchMapName(el.textContent || '');
       if (hit) return hit;
     }
     return null;
   }
   function brCurrentMap() {
     const detected = brDetectMap();
-    if (detected) { if (brState.lastMap !== detected[0]) { brState.lastMap = detected[0]; brSave(); } return detected; }
+    if (detected === BR_UNKNOWN) return null; // 局內判不到:不沿用舊關卡
+    if (detected) {
+      if (brManualMap && brManualMap !== detected[0]) brManualMap = null;
+      if (brState.lastMap !== detected[0]) { brState.lastMap = detected[0]; brSave(); }
+      return detected;
+    }
     if (brManualMap) return BR_MAPS.find((m) => m[0] === brManualMap) || null;
     return BR_MAPS.find((m) => m[0] === brState.lastMap) || null;
   }
