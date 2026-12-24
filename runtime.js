@@ -1905,6 +1905,11 @@
   // 同英文不同分類（道具名 vs UI 類型/怪物/技能）：扁平字典只能選一個，
   // 道具名依 ID 覆蓋，避免短劍類型變大駒短劍、鍬形蟲變硬角之類混淆。
   const ITEM_ID_NAME = {
+    // 常用礦石寫死 ID 覆蓋（round117）：不依賴字典快取版本，
+    // 舊快取字典 Fracon=鐵礦石 時搜尋池仍顯示正確中文。
+    756: '神之金屬原石', 757: '鋁原石', 984: '神之金屬', 985: '鋁',
+    998: '鐵', 999: '鋼鐵', 1002: '鐵礦石',
+    1010: '強化武器金屬-級數一', 1011: '強化武器金屬-級數二',
     947: '硬角', 1213: '大駒短劍', 1214: '大駒短劍', 1215: '大駒短劍',
     1237: '魔短劍 闇噬', 1252: '卡塔勒拳刃', 1253: '卡塔勒拳刃',
     1504: '鐵錘', 1505: '鐵錘', 1506: '鐵錘', 1528: '聖錘 十字星', 1540: '聖錘 十字星',
@@ -3575,7 +3580,7 @@
     const row2 = document.createElement('label');
     row2.appendChild(document.createTextNode('格數 '));
     const num = document.createElement('input');
-    num.type = 'number'; num.min = '1'; num.max = '30'; num.value = String(amEffectiveRange());
+    num.type = 'text'; num.inputMode = 'numeric'; num.min = '1'; num.max = '30'; // type=text 才在遊戲 cursor 例外清單內(round118) num.value = String(amEffectiveRange());
     num.disabled = true; // 隨便走圓內、繞圈圈圓周都固定半徑5格
     num.title = am.mode === 'random' ? '隨便走固定原點半徑5格圓內' : '';
     num.style.cssText = 'width:84px;font-size:18px;padding:6px 8px;text-align:center;border-radius:6px';
@@ -4157,7 +4162,8 @@
     if (box) {
       // 已建：關卡變了重建；loot載入失敗導致沒搜尋框也要重建重試
       const noInputs = map && !box.querySelector('input') && !box.dataset.brLoading;
-      if ((map && box.getAttribute('data-zh-tw-br') !== map[0]) || noInputs) {
+      const noIo = !box.querySelector('[data-zh-tw-br-io]');
+      if ((map && box.getAttribute('data-zh-tw-br') !== map[0]) || noInputs || noIo) {
         box.remove(); box = null;
       } else return;
     }
@@ -4198,6 +4204,91 @@
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px';
     box.appendChild(grid);
+    // 匯出/匯入列同步建立（round118）：舊版放在 loot 非同步回呼內，
+    // 快取舊 runtime 先建的 box 或重渲染洗掉後永遠補不回來，實機沒按鈕。
+    // 匯出/匯入 TXT：第6格指定框正下方（右對齊列，round112）
+    const ioRow = document.createElement('div');
+    ioRow.setAttribute('data-zh-tw-ui', '1');
+    ioRow.setAttribute('data-zh-tw-br-io', '1');
+    ioRow.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:6px';
+    const ioMsg = document.createElement('span');
+    ioMsg.style.cssText = 'font-size:12px;color:#7a5aa8;margin-right:auto;text-align:left';
+    ioMsg.textContent = brImportMsg;
+    const mkIoBtn = (label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText = 'font-size:12px;padding:4px 10px;border:1px solid #b79ced;border-radius:6px;background:#f3eafd;color:#5b3a8e;cursor:pointer';
+      b.addEventListener('keydown', (e) => e.stopPropagation());
+      return b;
+    };
+    const btnExport = mkIoBtn('匯出TXT');
+    btnExport.addEventListener('click', () => {
+      brLoadLoot().then((data) => {
+      if (!data) { ioMsg.textContent = '匯出失敗：道具資料載入失敗'; return; }
+      const lines = [];
+      for (const m of BR_MAPS) {
+        const r = brReserve(m[0]);
+        if (r.some(Boolean)) lines.push(brExportLine(m, r, data));
+      }
+      if (!lines.length && map) lines.push(brExportLine(map, brReserve(map[0]), data));
+      const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'],
+        { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '保留清單.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    });
+    const btnImport = mkIoBtn('匯入TXT');
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.txt,text/plain';
+    fileInput.style.display = 'none';
+    fileInput.addEventListener('keydown', (e) => e.stopPropagation());
+    btnImport.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (!f) return;
+      const read = f.text ? f.text()
+        : new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsText(f);
+          });
+      Promise.all([read, brLoadLoot()]).then(([text, data]) => {
+        if (!data) { ioMsg.textContent = '匯入失敗：道具資料載入失敗'; return; }
+        const { applied, errors } = brParseReserveTxt(text, data);
+        const ids = Object.keys(applied);
+        if (!ids.length) {
+          brImportMsg = '匯入失敗：' + (errors.join('；') || '檔案無有效行');
+          ioMsg.textContent = brImportMsg;
+          return;
+        }
+        for (const id of ids) brState.maps[id] = applied[id];
+        brManualMap = ids[0];
+        brState.lastMap = ids[0];
+        brSave();
+        brImportMsg = '已匯入 ' + ids.length + ' 關' +
+          (errors.length ? '，未對應：' + errors.join('；') : '');
+        box.remove();
+        if (settlement) brResCorrectedEl = null;
+        brScan(); // 重建 UI 顯示匯入結果並校正
+      }).catch(() => {
+        brImportMsg = '匯入失敗：檔案讀取錯誤';
+        ioMsg.textContent = brImportMsg;
+      });
+    });
+    ioRow.appendChild(ioMsg);
+    ioRow.appendChild(btnExport);
+    ioRow.appendChild(btnImport);
+    ioRow.appendChild(fileInput);
+    box.appendChild(ioRow);
     if (settlement) {
       // 結算:插在「選擇要帶走的東西…」文字下方、物品圖示上方(round114)
       let anchor = null;
@@ -4232,7 +4323,7 @@
         const cell = document.createElement('div');
         cell.style.cssText = 'position:relative';
         const input = document.createElement('input');
-        input.type = 'search';
+        input.type = 'text'; // type=search 不在遊戲 cursor 例外清單，滑鼠移上去消失(round118)
         input.placeholder = '第' + (idx + 2) + '格搜尋';
         // 已存指定以 id 重算中文名，不用舊存檔 zh（舊版可能存到誤譯名）
         input.value = id ? brItemName(data, typeof id === 'object' ? id.id : id) : '';
@@ -4274,84 +4365,6 @@
         cell.appendChild(list);
         grid.appendChild(cell);
       });
-      // 匯出/匯入 TXT：第6格指定框正下方（右對齊列，round112）
-      const ioRow = document.createElement('div');
-      ioRow.setAttribute('data-zh-tw-ui', '1');
-      ioRow.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:6px';
-      const ioMsg = document.createElement('span');
-      ioMsg.style.cssText = 'font-size:12px;color:#7a5aa8;margin-right:auto;text-align:left';
-      ioMsg.textContent = brImportMsg;
-      const mkIoBtn = (label) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.style.cssText = 'font-size:12px;padding:4px 10px;border:1px solid #b79ced;border-radius:6px;background:#f3eafd;color:#5b3a8e;cursor:pointer';
-        b.addEventListener('keydown', (e) => e.stopPropagation());
-        return b;
-      };
-      const btnExport = mkIoBtn('匯出TXT');
-      btnExport.addEventListener('click', () => {
-        const lines = [];
-        for (const m of BR_MAPS) {
-          const r = brReserve(m[0]);
-          if (r.some(Boolean)) lines.push(brExportLine(m, r, data));
-        }
-        if (!lines.length) lines.push(brExportLine(map, brReserve(map[0]), data));
-        const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'],
-          { type: 'text/plain;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = '保留清單.txt';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      });
-      const btnImport = mkIoBtn('匯入TXT');
-      const fileInput = document.createElement('input');
-      fileInput.type = 'file';
-      fileInput.accept = '.txt,text/plain';
-      fileInput.style.display = 'none';
-      fileInput.addEventListener('keydown', (e) => e.stopPropagation());
-      btnImport.addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', () => {
-        const f = fileInput.files && fileInput.files[0];
-        fileInput.value = '';
-        if (!f) return;
-        const read = f.text ? f.text()
-          : new Promise((res, rej) => {
-              const r = new FileReader();
-              r.onload = () => res(r.result);
-              r.onerror = rej;
-              r.readAsText(f);
-            });
-        read.then((text) => {
-          const { applied, errors } = brParseReserveTxt(text, data);
-          const ids = Object.keys(applied);
-          if (!ids.length) {
-            brImportMsg = '匯入失敗：' + (errors.join('；') || '檔案無有效行');
-            ioMsg.textContent = brImportMsg;
-            return;
-          }
-          for (const id of ids) brState.maps[id] = applied[id];
-          brManualMap = ids[0];
-          brState.lastMap = ids[0];
-          brSave();
-          brImportMsg = '已匯入 ' + ids.length + ' 關' +
-            (errors.length ? '，未對應：' + errors.join('；') : '');
-          box.remove();
-          if (settlement) brResCorrectedEl = null;
-          brScan(); // 重建 UI 顯示匯入結果並校正
-        }).catch(() => {
-          brImportMsg = '匯入失敗：檔案讀取錯誤';
-          ioMsg.textContent = brImportMsg;
-        });
-      });
-      ioRow.appendChild(ioMsg);
-      ioRow.appendChild(btnExport);
-      ioRow.appendChild(btnImport);
-      ioRow.appendChild(fileInput);
-      box.appendChild(ioRow);
     });
   }
   function brCapacity(root) {
