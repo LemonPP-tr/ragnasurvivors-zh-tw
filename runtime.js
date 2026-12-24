@@ -3782,6 +3782,30 @@
     hookNote.textContent = '源頭攔截：' + ((window.__bodyHook && window.__bodyHook !== 'fallback')
       ? '已啟用' : '未啟用（商人等專用流程需 Tampermonkey 內容腳本 API 動態）');
     panel.appendChild(hookNote);
+    // round104 逐檔二分診斷:勾掉某檔 patch 後重新整理,該檔載入原版。
+    // 預設全勾(全 patch);定位開窗卡住是哪檔 patch 造成時逐項關。
+    const patchDiag = document.createElement('div');
+    patchDiag.style.cssText = 'opacity:.85;margin-top:4px';
+    const patchTitle = document.createElement('div');
+    patchTitle.textContent = '源頭攔截逐檔（取消勾選後重新整理生效）：';
+    patchDiag.appendChild(patchTitle);
+    let patchOffSet = new Set();
+    try { patchOffSet = new Set((localStorage.getItem('zhTwPatchOff') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
+    ['i18n', 'atlas', 'main', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'].forEach((name) => {
+      const lab = document.createElement('label');
+      lab.style.cssText = 'margin-right:8px;white-space:nowrap';
+      const c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = !patchOffSet.has(name);
+      c.style.cssText = 'width:16px;height:16px;vertical-align:middle';
+      c.addEventListener('change', () => {
+        if (c.checked) patchOffSet.delete(name); else patchOffSet.add(name);
+        try { localStorage.setItem('zhTwPatchOff', [...patchOffSet].join(',')); } catch (e) { /* 忽略 */ }
+      });
+      lab.appendChild(c);
+      lab.appendChild(document.createTextNode(' ' + name));
+      patchDiag.appendChild(lab);
+    });
+    panel.appendChild(patchDiag);
     panel.appendChild(status);
     wrap.appendChild(panel);
     wrap.appendChild(btn);

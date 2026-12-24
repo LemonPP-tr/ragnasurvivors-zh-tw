@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.19
+// @version      1.3.7.20
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -231,11 +231,19 @@
     } else {
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
+    // round104 逐檔二分診斷:面板可逐項關某檔 patch(localStorage
+    // zhTwPatchOff 逗號清單),重新整理生效。預設全開;關掉的檔載入
+    // 原版,翻譯退回畫面替換,用來定位哪檔 patch 造成開窗卡住。
+    let patchOff = new Set();
+    try { patchOff = new Set((localStorage.getItem('zhTwPatchOff') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
+    window.__zhTwPatchOff = [...patchOff];
     const imports = {};
     let i18nOk = false;
     try {
-      imports[location.origin + path] = URL.createObjectURL(new Blob([ZH_GUARD + code], { type: 'text/javascript' }));
-      i18nOk = true;
+      if (!patchOff.has('i18n')) {
+        imports[location.origin + path] = URL.createObjectURL(new Blob([ZH_GUARD + code], { type: 'text/javascript' }));
+        i18nOk = true;
+      }
     } catch (e) { /* i18n 失敗不擋本體攔截 */ }
 
     // ===== 本體 JS 源頭攔截（main/atlas/atlaswin/charsheet/account/chars/tabgate/uidialog/index）=====
@@ -339,6 +347,25 @@
       // 身份名源頭不翻(內部比對一致),顯示時 runtime DOM/Canvas 照翻。
       const NPC_IDENTITY = new Set(['Mercador', 'Kafra', 'Ferreiro',
         'Guarda de Prontera', 'Cuidadora de Pets']);
+      // round104 內部欄位/列舉值保護:使用者實測不開 Dynamic 正常、
+      // 開了抽獎/販售/C 卡。patch 把資料表內部值源頭翻壞是同型元兇:
+      // chars 怪物表 "race":"Demon"/"element":"Fire"/"size":"Medium"
+      // 等列舉值被代入中文,與 JSON 資料(loot/items 的 t:"Card" 等)
+      // 及未 patch 查表鍵對不上,開窗 render 查表/篩選例外或無限。
+      // 身份/列舉欄位值源頭不翻,顯示時 runtime DOM/Canvas 照翻。
+      const INTERNAL_KEYS = new Set(['id', 'key', 'name', 'n', 'sprite',
+        'action', 'element', 'race', 'size', 'ele', 'type', 't', 'slot',
+        'kind', 'rar', 'rarity', 'fx', 'icon', 'job', 'class', 'weaponType',
+        'armorType', 'category', 'cat', 'row', 'pool', 'state', 'mode']);
+      const ENUM_VALUES = new Set(['Demon', 'Dark', 'Undead', 'Fire',
+        'Brute', 'Demihuman', 'Demi-Human', 'Formless', 'Water', 'Earth',
+        'Wind', 'Neutral', 'Insect', 'Dragon', 'Fish', 'Plant', 'Holy',
+        'Ghost', 'Angel', 'Poison', 'Shadow', 'Medium', 'Large', 'Small',
+        'Neutro', 'Água', 'Terra', 'Fogo', 'Vento', 'Veneno', 'Sagrado',
+        'Sombrio', 'Fantasma', 'Morto-vivo', 'Card', 'Weapon', 'Armor',
+        'Healing', 'Usable', 'Delayconsume', 'Etc', 'Ammo', 'Petarmor',
+        'Petegg', 'Song', 'Currency', 'Relic', 'Common', 'Rare', 'Epic',
+        'Legendary', 'Comum', 'Raro', 'Rara', 'Épico', 'Lendário']);
       let lastIdent = '';
       const callStack = [];
       const DANGER_CALLS = patchModuleCode.danger || (patchModuleCode.danger = new Set(['includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith',
@@ -360,6 +387,10 @@
         if (next[0] === ':' && (prev.value === '{' || prev.value === ',')) return true;
         if (prev.value === ':' && prev2.type === 'ident' && prev2.value === 'name'
           && val && NPC_IDENTITY.has(val)) return true; // NPC 身份名不源頭翻
+        // 內部欄位值不翻:name:"..."/"race":"Demon"/element:"Fire" 等,
+        // 鍵可能是 ident 或字串字面量(JSON 式資料表)
+        if (prev.value === ':' && INTERNAL_KEYS.has(prev2.lit ?? prev2.value)) return true;
+        if (val && ENUM_VALUES.has(val)) return true; // 列舉值任何位置不翻
         if (/^(===|!==|==|!=)/.test(next)) return true;
         if (['===', '!==', '==', '!='].includes(prev.value)) return true;
         if ((prev.value === '(' || prev.value === ',') && DANGER_CALLS.has(callStack[callStack.length - 1])) return true;
@@ -402,7 +433,7 @@
             else { parts.push('window.__zh.t(' + raw + ')'); wrapped++; }
             segStart = end;
           }
-          prev2 = prev; prev = { type: 'literal', value: 'string' }; i = end; continue;
+          prev2 = prev; prev = { type: 'literal', value: 'string', lit: val }; i = end; continue;
         }
         if (c === '`') {
           const tpl = scanTemplate(src, i);
@@ -448,6 +479,7 @@
       let atlasCode = null;
       if (atlasPath) { try { atlasCode = read(atlasPath); discovery += atlasCode; } catch (e) { atlasCode = null; } }
       for (const prefix of BODY_PREFIXES) {
+        if (patchOff.has(prefix)) { console.warn('[Ragna 繁中] 診斷:跳過 ' + prefix + ' patch'); continue; }
         // 同步抓檔總時限：慢網路時不要白卡載入，逾時就跳過剩餘本體攔截，
         // 已 patch 的照用，其餘退回 runtime 畫面替換（沒開動態 API 也適用）
         // atlas 已預抓在手，不受逾時跳過
