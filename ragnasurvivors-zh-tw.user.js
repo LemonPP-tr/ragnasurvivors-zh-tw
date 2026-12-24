@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.7.20
+// @version      1.3.7.21
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -236,6 +236,12 @@
     // 原版,翻譯退回畫面替換,用來定位哪檔 patch 造成開窗卡住。
     let patchOff = new Set();
     try { patchOff = new Set((localStorage.getItem('zhTwPatchOff') || '').split(',').filter(Boolean)); } catch (e) { /* 忽略 */ }
+    // round105 使用者二分定位:charsheet patch 開著抽獎/販售/C 卡,關掉
+    // 正常。charsheet 是 612KB 資料表+Pixi+UI 混雜檔,源頭代入/包裹
+    // 1,592 處字面量,任一內部比對被翻壞就斷開窗流程。預設不 patch
+    // charsheet(顯示靠 runtime 畫面替換,使用者實證正常);面板勾選
+    // charsheet 寫 zhTwPatchCharsheet=1 可重新開啟供驗證。
+    try { if (localStorage.getItem('zhTwPatchCharsheet') !== '1') patchOff.add('charsheet'); } catch (e) { patchOff.add('charsheet'); }
     window.__zhTwPatchOff = [...patchOff];
     const imports = {};
     let i18nOk = false;
@@ -260,8 +266,15 @@
       const t = v.trim();
       if (t.length < 3 || !/[A-Za-zÀ-ÿ]/.test(t)) return false;
       if (/^([.#\[]|\/|https?:|data:|blob:)/.test(t)) return false;
-      if (/\.(js|css|png|jpg|jpeg|gif|svg|webp|mp3|ogg|wav|json|html?|woff2?|ttf)(\?|$)/i.test(t)) return false;
+      if (/\.(js|css|png|jpg|jpeg|gif|svg|webp|mp3|ogg|wav|json|html?|woff2?|ttf|tga|bmp|dds|webmanifest|atlas|skel)(\?|$)/i.test(t)) return false;
       if (/^(uniform|varying|attribute|precision|#define|#include|gl_|void main|@media|@keyframes)/.test(t)) return false;
+      // round105 危險字面量類別（charsheet 實測翻壞開窗）：i18n 鍵
+      // (item.t.all/pet.lv.cd)、事件名/localStorage 鍵(ragna:vida-start、
+      // ragna-survivors:)、CSS 宣告/cssText、url() 一律不源頭翻
+      if (/^[a-z][\w]*(\.[a-z][\w]*)+$/.test(t)) return false; // dotted i18n key
+      if (/^[a-z][\w-]*:[\w:-]*$/.test(t)) return false; // 事件名/儲存鍵
+      if (/^url\(/i.test(t)) return false;
+      if (/^[a-z-]+\s*:[^;]+;/.test(t)) return false; // CSS 宣告串
       if (/^[a-z]+([A-Z][a-z]+)+$/.test(t)) return false; // camelCase 程式詞
       if (/^[a-z0-9]+([-_][a-z0-9]+)+$/.test(t)) return false; // kebab/snake id/class
       if (/^[\w-]+(\s+[\w-]+)*$/.test(t) && t === t.toLowerCase() && !syncDict[t]) return false; // classname/關鍵字
@@ -438,7 +451,7 @@
         if (c === '`') {
           const tpl = scanTemplate(src, i);
           const end = tpl.end;
-          if (!skipContext(end) && human(tpl.statics)) {
+          if (!skipContext(end) && human(tpl.statics) && !/^[a-z][\w]*(\.[a-z][\w]*)+\.?\s*$/.test(tpl.statics.trim())) {
             parts.push(src.slice(segStart, i), 'window.__zh.t(' + src.slice(i, end) + ')');
             wrapped++; segStart = end;
           }

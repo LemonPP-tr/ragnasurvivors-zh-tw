@@ -3795,9 +3795,17 @@
       const lab = document.createElement('label');
       lab.style.cssText = 'margin-right:8px;white-space:nowrap';
       const c = document.createElement('input');
-      c.type = 'checkbox'; c.checked = !patchOffSet.has(name);
+      c.type = 'checkbox';
+      // round105:charsheet 預設不 patch(開著抽獎/販售/C 卡),勾選才開啟
+      let csOn = false;
+      try { csOn = localStorage.getItem('zhTwPatchCharsheet') === '1'; } catch (e) { /* 忽略 */ }
+      c.checked = name === 'charsheet' ? csOn : !patchOffSet.has(name);
       c.style.cssText = 'width:16px;height:16px;vertical-align:middle';
       c.addEventListener('change', () => {
+        if (name === 'charsheet') {
+          try { localStorage.setItem('zhTwPatchCharsheet', c.checked ? '1' : '0'); } catch (e) { /* 忽略 */ }
+          return;
+        }
         if (c.checked) patchOffSet.delete(name); else patchOffSet.add(name);
         try { localStorage.setItem('zhTwPatchOff', [...patchOffSet].join(',')); } catch (e) { /* 忽略 */ }
       });
