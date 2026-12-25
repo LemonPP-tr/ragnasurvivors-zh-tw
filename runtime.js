@@ -253,14 +253,14 @@
   const NAMED_TEMPLATES = (() => {
     const idx = new Map();
     for (const [k, v] of Object.entries(DICT)) {
-      if (!/\{[a-z]+\}/.test(k) || typeof v !== 'string') continue;
+      if (!/\{[a-z]+%?\}/.test(k) || typeof v !== 'string') continue;
       const names = [];
-      const reSrc = k.split(/(\{[a-z]+\})/).map((part) => {
-        const mm = part.match(/^\{([a-z]+)\}$/);
+      const reSrc = k.split(/(\{[a-z]+%?\})/).map((part) => {
+        const mm = part.match(/^\{([a-z]+%?)\}$/);
         if (mm) {
           names.push(mm[1]);
           // 數值佔位符只捕捉數字/公式，避免 {v} 貪婪吞掉整段組裝句
-          if (['v', 'n', 'p', 'm', 'lv', 'z', 'r', 'a', 'w', 'h', 'c'].includes(mm[1])) return '([+-]?[\\d.,]+|\\([^)]*\\))';
+          if (['v', 'v%', 'n', 'lv', 'z', 'r', 'a', 'h'].includes(mm[1])) return '([+-]?[\\d.,]+|\\([^)]*\\))';
           if (['t', 'x', 'e', 'j'].includes(mm[1])) return '([^,:;]+?)';
           return '(.+?)';
         }
@@ -283,6 +283,7 @@
     if (DICT[t]) r = DICT[t];
     if (!r && typeof templateLookup === 'function') r = templateLookup(t);
     if (!r) r = namedTemplateLookup(t);
+    if (!r && typeof generalTemplateLookup === 'function') r = generalTemplateLookup(t);
     if (!r && typeof PATTERNS !== 'undefined') {
       for (const [re, rep] of PATTERNS) {
         if (re.test(t)) { r = t.replace(re, rep); break; }
@@ -299,7 +300,7 @@
       if (r !== t || !/[A-Za-zÀ-ÿ]{3,}/.test(t)) return r;
     }
     if (name === 'e') return ELE_ZH[t] || nameZh(t);
-    if (name === 'j' || name === 'c') return classListZh(t);
+    if (name === 'j') return classListZh(t);
     if (name === 'l' || name === 'fx') {
       const r = effectZh(t);
       if (!/[A-Za-zÀ-ÿ]{3,}/.test(r.replace(/\b(STR|AGI|VIT|INT|DEX|LUK|HP|SP|ATK|MATK|DEF|MDEF|EXP|MVP|Lv|NPC|VIP)\b/g, ''))) return r;
@@ -331,7 +332,91 @@
       const vals = {};
       e.names.forEach((n, i) => { if (!(n in vals)) vals[n] = captureZh(n, m[i + 1]); });
       let ok = true;
-      const out = e.v.replace(/\{([a-z]+)\}/g, (mm, n) => {
+      const out = e.v.replace(/\{([a-z]+%?)\}/g, (mm, n) => {
+        if (!(n in vals)) { ok = false; return mm; }
+        return vals[n];
+      });
+      if (ok) return out;
+    }
+    return null;
+  }
+
+  // 通用數字範本整串比對（範本半翻譯全面稽核）：字典 {0}{1} 範本以字面
+  // 框架建 regex，字面數字原樣比對（不被數字正規化吃掉造成編號錯位）、
+  // 佔位符捕捉實際代入值（數字/名稱/複數後綴/可選子句，空值也可）。
+  // 捕捉值：數字原樣、名稱查字典、組裝句遞迴、玩家名/公會名/搜尋詞查不到原樣保留。
+  const GENERAL_TEMPLATES = (() => {
+    const idx = new Map();
+    for (const [k, v] of Object.entries(DICT)) {
+      if (!/\{\d+\}/.test(k) || typeof v !== 'string') continue;
+      if (k.includes('<') || k.includes('{{')) continue; // HTML 模板/雙括號不走文字節點
+      const key = k.trim();
+      if (!/[A-Za-zÀ-ÿ\u4e00-\u9fff]{2,}/.test(key.replace(/\{\d+\}/g, ''))) continue;
+      const names = [];
+      const reSrc = key.split(/(\{\d+\})/).map((part) => {
+        const mm = part.match(/^\{(\d+)\}$/);
+        if (mm) { names.push(mm[1]); return '(.*?)'; }
+        return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('');
+      let re;
+      try { re = new RegExp('^' + reSrc + '$'); } catch (e) { continue; }
+      const entry = { k: key, v, names, re };
+      const words = new Set((key.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).map((w) => w.toLowerCase()));
+      if (!words.size) continue;
+      for (const w of words) {
+        if (!idx.has(w)) idx.set(w, []);
+        idx.get(w).push(entry);
+      }
+    }
+    for (const arr of idx.values()) arr.sort((a, b) => b.k.length - a.k.length);
+    return idx;
+  })();
+  function generalCaptureZh(val) {
+    const t = String(val);
+    if (!t.trim()) return t;
+    if (/^[+-]?[\d.,:%/\s-]+$/.test(t.trim())) return t;
+    if (/^(s|es|a|o|as|os)$/.test(t.trim())) return ''; // 葡/英複數性別後綴，中文不需要
+    const trimmed = t.trim();
+    if (DICT[trimmed]) return t.replace(trimmed, () => DICT[trimmed]);
+    if (captureDepth < 3 && /[A-Za-zÀ-ÿ]{3,}/.test(trimmed)) {
+      captureDepth++;
+      try {
+        const r = assembledLookup(trimmed);
+        if (r && r !== trimmed) return t.replace(trimmed, () => r);
+      } finally { captureDepth--; }
+    }
+    const nz = nameZh(trimmed);
+    return nz !== trimmed ? t.replace(trimmed, () => nz) : t;
+  }
+  function generalTemplateLookup(trimmed) {
+    const words = new Set((trimmed.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).map((w) => w.toLowerCase()));
+    if (!words.size) return null;
+    const seen = new Set();
+    const cand = [];
+    for (const w of words) {
+      for (const e of GENERAL_TEMPLATES.get(w) || []) {
+        if (!seen.has(e)) { seen.add(e); cand.push(e); }
+      }
+    }
+    cand.sort((a, b) => b.k.length - a.k.length);
+    for (const e of cand) {
+      const m = trimmed.match(e.re);
+      if (!m) continue;
+      const vals = {};
+      let badCapture = false;
+      e.names.forEach((n, i) => {
+        if (n in vals) return;
+        const rawCap = m[i + 1];
+        const zhCap = generalCaptureZh(rawCap);
+        vals[n] = zhCap;
+        // 捕捉到整段未翻外文框架（{0}{1}% de dano{2} 吞掉尾巴）不算命中，
+        // 讓更精確的命名範本/句型接手；玩家名/公會名/搜尋詞短詞原樣保留不受影響
+        const foreignWords = (rawCap.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length;
+        if (zhCap === rawCap && foreignWords >= 3 && !rawCap.includes('<')) badCapture = true;
+      });
+      if (badCapture) continue;
+      let ok = true;
+      const out = e.v.replace(/\{+(\d+)\}+/g, (mm, n) => {
         if (!(n in vals)) { ok = false; return mm; }
         return vals[n];
       });
@@ -1960,6 +2045,9 @@
       checkPatternResidue(trimmed, done);
       return text.replace(trimmed, () => done);
     };
+    // 整串數字範本先比對（字面數字/名稱佔位符版），避免 · 分段半翻譯搶先
+    const tmplFirst = templateLookup(trimmed) || namedTemplateLookup(trimmed) || generalTemplateLookup(trimmed);
+    if (tmplFirst) return finishPattern(tmplFirst);
     // join 組裝（· 分隔）先逐段翻：段段都乾淨就用分段結果，避免命名範本
     // 貪婪捕捉跨段（+8% damage against bosses · +5% Attack Speed · nível…）
     if (trimmed.includes(' · ') && captureDepth < 3) {
@@ -1981,6 +2069,8 @@
     if (tmpl) return finishPattern(tmpl);
     const named = namedTemplateLookup(trimmed);
     if (named) return finishPattern(named);
+    const general = generalTemplateLookup(trimmed);
+    if (general) return finishPattern(general);
     for (const [re, rep] of PATTERNS) {
       if (re.test(trimmed)) {
         const done = trimmed.replace(re, rep);

@@ -19094,7 +19094,7 @@
   },
   "Vinculad{0}": {
    "en": "Bound",
-   "zh": "綁定{0}"
+   "zh": "綁定"
   },
   "Vincular Discord": {
    "en": "Link Discord",
@@ -33346,7 +33346,7 @@
   },
   "Você tem {0} de {1}. Custa {2} zeny do Banco. As outras não podem estar equipadas.": {
    "en": "You have {0} of {1}. Costs {2} zeny from the Bank. The others must not be equipped.",
-   "zh": "你有 {0} / {1}。花費銀行 {2} zeny。其他的不能處於裝備狀態。"
+   "zh": "你有 {0} / {1}。花費銀行 {2} Zeny。其他的不能處於裝備狀態。"
   },
   "Conecte-se para fundir": {
    "en": "Connect to fuse",
@@ -33358,7 +33358,7 @@
   },
   "Fundir {0}× {1} por {2} zeny? As {3} somem e os bônus são sorteados de novo.": {
    "en": "Fuse {0}× {1} for {2} zeny? All {3} are consumed and the bonuses are rolled again.",
-   "zh": "花 {2} zeny 融合 {0}× {1}？{3} 個都會消失，加成會重新隨機。"
+   "zh": "花 {2} Zeny 融合 {0}× {1}？{3} 個都會消失，加成會重新隨機。"
   },
   "Fundido! A relíquia subiu de Grau.": {
    "en": "Fused! The relic went up a Grade.",
@@ -34623,6 +34623,30 @@
   "Publicar": {
    "en": "Publish",
    "zh": "發布"
+  },
+  "Importar a build \"{0}\" ({1})?": {
+   "zh": "要匯入構築「{0}」（{1}）嗎？"
+  },
+  "Import the build \"{0}\" ({1})?": {
+   "zh": "要匯入構築「{0}」（{1}）嗎？"
+  },
+  "Pegar a build \"{0}\" ({1})?": {
+   "zh": "要拿取構築「{0}」（{1}）嗎？"
+  },
+  "Take the build \"{0}\" ({1})?": {
+   "zh": "要拿取構築「{0}」（{1}）嗎？"
+  },
+  "Publicar a build \"{0}\" ({1})? Ela entra na lista da wiki e na vitrine do jogo com o nome do seu personagem.": {
+   "zh": "要發布構築「{0}」（{1}）嗎？它會進入 wiki 清單與遊戲內展示區，並顯示你的角色名稱。"
+  },
+  "Publish the build \"{0}\" ({1})? It goes to the wiki list and the in-game showcase with your character's name.": {
+   "zh": "要發布構築「{0}」（{1}）嗎？它會進入 wiki 清單與遊戲內展示區，並顯示你的角色名稱。"
+  },
+  "Publicar a build \"{0}\" ({1})? Ela entra na lista da wiki e na vitrine do jogo com o nome, os itens, os atributos e os talentos do seu personagem.": {
+   "zh": "要發布構築「{0}」（{1}）嗎？它會進入 wiki 清單與遊戲內展示區，並顯示你的角色名稱、裝備、能力值與天賦。"
+  },
+  "Publish the build \"{0}\" ({1})? It goes to the wiki list and the in-game showcase with your character's name, items, stats and talents.": {
+   "zh": "要發布構築「{0}」（{1}）嗎？它會進入 wiki 清單與遊戲內展示區，並顯示你的角色名稱、裝備、能力值與天賦。"
   }
  },
  "data": {
@@ -61903,7 +61927,7 @@
    "zh": "購買 {0}"
   },
   "Fundir {0}× {1} por {2} zeny?": {
-   "zh": "花 {2} zeny 融合 {0}× {1}？"
+   "zh": "花 {2} Zeny 融合 {0}× {1}？"
   },
   "Gastar 1 {0} para tirar {1}": {
    "zh": "花費 1 個 {0} 來移除 {1}"
@@ -65373,7 +65397,7 @@
    "zh": "人工生命體生命與傷害 +{v}%。"
   },
   "+{v}% de zeny.": {
-   "zh": "+{v}% zeny。"
+   "zh": "+{v}% Zeny。"
   },
   "+{v}% de área das explosões e do chumbo.": {
    "zh": "+{v}% 爆炸與散彈的範圍。"
@@ -76903,6 +76927,93 @@
   },
   "帳號 對局: {0} of {1}. On run 數字 {2} the 魔法競技場披肩 is guaranteed (win or 敗場, 至少帶 the 1st act of fighting).": {
    "zh": "帳號局數：{0} / {1}。第 {2} 局保證拿到魔法競技場披肩（贏或輸，至少打完第 1 幕）。"
+  },
+  "Usar {0} em {1}?\nO item vai de +{2} para +{3} e o pergaminho some.": {
+   "zh": "要對 {1} 使用 {0} 嗎？\n道具將從 +{2} 升至 +{3}，證書會被消耗。"
+  },
+  "Fundir {0}× {1} por {2} zeny?\nAs {3} somem e os bônus são sorteados de novo.": {
+   "zh": "花 {2} Zeny 融合 {0}× {1}？\n{3} 個都會消失，加成會重新隨機。"
+  },
+  "**Montador de builds e builds na conta.** A wiki ganhou o [Montador de builds](#montador-de-builds): escolha a classe, leia cada habilidade, ponha equipamentos, cartas, pedras, talentos e notas, veja o **DPS estimado com a conta aberta** e toque em **Abrir no jogo**. E as suas builds agora ficam **salvas na conta**: trocou de aparelho, elas vão junto. Ver [Builds](#builds).": {
+   "zh": "**構築規劃器與帳號構築。** wiki 新增了[構築規劃器](#montador-de-builds)：選好職業、看懂每個技能、放上裝備、卡片、石頭、天賦與筆記，查看**計算過程公開的預估 DPS**，再點**在遊戲中開啟**。你的構築現在也會**儲存在帳號中**：換裝置也會跟著走。見[構築](#builds)。"
+  },
+  "**Build planner and builds in your account.** The wiki now has the [Build planner](#montador-de-builds): pick the class, read every skill, add equipment, cards, stones, talents and notes, see the **estimated DPS with the math open** and tap **Open in game**. And your builds are now **saved in your account**: change devices and they come along. See [Builds](#builds).": {
+   "zh": "**構築規劃器與帳號構築。** wiki 新增了[構築規劃器](#montador-de-builds)：選好職業、看懂每個技能、放上裝備、卡片、石頭、天賦與筆記，查看**計算過程公開的預估 DPS**，再點**在遊戲中開啟**。你的構築現在也會**儲存在帳號中**：換裝置也會跟著走。見[構築](#builds)。"
+  },
+  "**Ajuste nas armas do Ninho do Justiceiro e do Ninja e no Sol Rubro.** As duas armas novas batiam em chefe bem mais que as outras do Ninho. Agora, no **mesmo chefe**, a 1ª bala da **Salva da Medula** dá o dano cheio e as outras dão 30%, e até 3 shurikens de cada anel da **Tempestade de Presas** acertam o mesmo monstro. Contra a horda nada muda. O **Sol Rubro no Grau V** com bônus de recarga perdia uma volta sim, outra não, e agora sai em todas. E a relíquia equipada continua equipada depois de fundir. Ver [Ninho da Corrupção](#ninho-da-corrupcao) e [Atlas](#atlas).": {
+   "zh": "**神槍手與忍者巢穴武器、緋紅太陽調整。** 這兩把新武器打首領比巢穴其他武器痛太多。現在打**同一隻首領**時，**骨髓齊射**第 1 發子彈造成完整傷害、其餘造成 30%，**獠牙風暴**每個圓環最多 3 支手裏劍命中同一隻怪物。打怪群不變。帶冷卻加成的**緋紅太陽（V 級）**原本隔一輪才觸發，現在每輪都會觸發。融合後，已裝備的遺物仍會保持裝備。見[腐化巢穴](#ninho-da-corrupcao)與[地圖集](#atlas)。"
+  },
+  "**Tuning for the Gunslinger and Ninja Nest weapons and the Crimson Sun.** The two new weapons hit bosses much harder than the other Nest weapons. Now, on the **same boss**, the 1st bullet of **Marrow Volley** deals full damage and the others deal 30%, and up to 3 shurikens from each **Fang Storm** ring hit the same monster. Nothing changes against the horde. The **Crimson Sun at Grade V** with a cooldown bonus was skipping every other turn, and now it goes off every time. And an equipped relic stays equipped after you fuse it. See [Corruption Nest](#ninho-da-corrupcao) and [Atlas](#atlas).": {
+   "zh": "**神槍手與忍者巢穴武器、緋紅太陽調整。** 這兩把新武器打首領比巢穴其他武器痛太多。現在打**同一隻首領**時，**骨髓齊射**第 1 發子彈造成完整傷害、其餘造成 30%，**獠牙風暴**每個圓環最多 3 支手裏劍命中同一隻怪物。打怪群不變。帶冷卻加成的**緋紅太陽（V 級）**原本隔一輪才觸發，現在每輪都會觸發。融合後，已裝備的遺物仍會保持裝備。見[腐化巢穴](#ninho-da-corrupcao)與[地圖集](#atlas)。"
+  },
+  "**Atlas com mais monstros, Chaves e Velas.** Agora nascem mais monstros em todo ponto do Atlas, e a quantidade cresce com o nível do Mapa: 30% a mais no Nv 1 até 80% a mais no Nv 16. A Chave da Torre e a Vela da Memória também passam a cair lá. Ver [Atlas do Cristal](#atlas).": {
+   "zh": "**地圖集怪物、鑰匙與蠟燭增加。** 現在地圖集每個節點刷出的怪物更多，數量隨地圖等級成長：Lv 1 增加 30%，到 Lv 16 增加 80%。高塔鑰匙與回憶蠟燭也會在那裡掉落。見[水晶地圖集](#atlas)。"
+  },
+  "**More monsters, Keys and Candles in the Atlas.** Every Atlas node now spawns more monsters, and the number grows with the Map level: 30% more on Lv 1 up to 80% more on Lv 16. The Tower Key and the Memory Candle now drop there too. See [Crystal Atlas](#atlas).": {
+   "zh": "**地圖集怪物、鑰匙與蠟燭增加。** 現在地圖集每個節點刷出的怪物更多，數量隨地圖等級成長：Lv 1 增加 30%，到 Lv 16 增加 80%。高塔鑰匙與回憶蠟燭也會在那裡掉落。見[水晶地圖集](#atlas)。"
+  },
+  "**Asa do Arcanjo com o visual clássico e armas para mais classes no Atlas.** A Asa do Arcanjo agora é a asa branca clássica do Ragnarok, também para quem já tem uma. E o Atlas passou a soltar armas para Monge, Arqueiro, Gatuno e Super Aprendiz, e mais opções para Templário, Ninja e Justiceiro. Ver [Atlas](#atlas).": {
+   "zh": "**大天使之翼換回經典造型，地圖集新增更多職業武器。** 大天使之翼現在是 RO 經典的白色翅膀，已擁有的也會跟著變。地圖集也開始掉落武僧、弓箭手、盜賊與超級初心者的武器，十字軍、忍者與神槍手也有更多選擇。見[地圖集](#atlas)。"
+  },
+  "**Archangel Wing with the classic look and weapons for more classes in the Atlas.** The Archangel Wing is now the classic white wing from Ragnarok, also for those who already own one. And the Atlas now drops weapons for Monk, Archer, Thief and Super Novice, and more options for Crusader, Ninja and Gunslinger. See [Atlas](#atlas).": {
+   "zh": "**大天使之翼換回經典造型，地圖集新增更多職業武器。** 大天使之翼現在是 RO 經典的白色翅膀，已擁有的也會跟著變。地圖集也開始掉落武僧、弓箭手、盜賊與超級初心者的武器，十字軍、忍者與神槍手也有更多選擇。見[地圖集](#atlas)。"
+  },
+  "**Abrir tudo nas caixas.** A Velha Caixa Azul, a Velha Caixa Roxa, o Velho Álbum de Cartas e a Caixa de Presente ganharam o botão **Abrir tudo** no Inventário: abre todas as iguais de uma vez e mostra tudo o que saiu. Ver [Caixas do Ragnarok](#materiais-e-quests).": {
+   "zh": "**箱子全部開啟。** 神秘箱子、神秘紫箱、老舊收集冊與禮物箱在物品欄新增了**全部開啟**按鈕：一次開完所有同款箱子，並顯示全部開出的東西。見[RO 箱子](#materiais-e-quests)。"
+  },
+  "**Open all for boxes.** The Old Blue Box, Old Purple Box, Old Card Album and Gift Box now have an **Open all** button in the Inventory: it opens all of the same kind at once and shows everything you got. See [Ragnarok boxes](#materiais-e-quests).": {
+   "zh": "**箱子全部開啟。** 神秘箱子、神秘紫箱、老舊收集冊與禮物箱在物品欄新增了**全部開啟**按鈕：一次開完所有同款箱子，並顯示全部開出的東西。見[RO 箱子](#materiais-e-quests)。"
+  },
+  "**A Torre sem Fim agora continua de onde parou.** Se o jogo fechar no meio da subida, abra a janela da Torre no mesmo aparelho e clique em **Continuar subida**: você volta no andar em que estava, com nível, habilidades e loot. A subida espera por você até 12 horas, e também dá para **desistir** na janela. Ver [Retomar a partida](#retomar-partida).": {
+   "zh": "**無限塔現在可以從中斷處繼續。** 如果爬塔途中遊戲關閉，在同一台裝置打開高塔視窗並點**繼續爬塔**：你會回到原本的樓層，等級、技能與戰利品都在。進度會等你最多 12 小時，也可以在視窗裡**放棄**。見[繼續本局](#retomar-partida)。"
+  },
+  "**The Endless Tower now continues where you left off.** If the game closes in the middle of a climb, open the Tower window on the same device and click **Resume climb**: you come back on the floor you were on, with your level, skills and loot. The climb waits for you for up to 12 hours, and you can also **give up** from the window. See [Resume a run](#retomar-partida).": {
+   "zh": "**無限塔現在可以從中斷處繼續。** 如果爬塔途中遊戲關閉，在同一台裝置打開高塔視窗並點**繼續爬塔**：你會回到原本的樓層，等級、技能與戰利品都在。進度會等你最多 12 小時，也可以在視窗裡**放棄**。見[繼續本局](#retomar-partida)。"
+  },
+  "A Luz de Regene (Lif no Nv 8) funciona mesmo se a Eira estiver caída na hora, e ela volta junto com você. Ao levantar, você fica 3 s imune e os monstros em volta ficam atordoados, dando tempo de sair da horda. Continua valendo uma vez por partida. Ver": {
+   "zh": "再生之光（莉芙 Lv 8）即使艾拉當下倒地也能生效，她會跟你一起回來。起身時，你有 3 秒無敵，周圍怪物會被震暈，讓你有時間衝出怪潮。每場仍只能觸發一次。見"
+  },
+  "Light of Regene (Lif at Lv 8) works even if Eira is down at that moment, and she comes back with you. When you get up, you are immune for 3 s and nearby monsters are stunned, giving you time to leave the horde. Still once per run. See": {
+   "zh": "再生之光（莉芙 Lv 8）即使艾拉當下倒地也能生效，她會跟你一起回來。起身時，你有 3 秒無敵，周圍怪物會被震暈，讓你有時間衝出怪潮。每場仍只能觸發一次。見"
+  },
+  "Os grupos de monstros de Natal e o Antonio agora aparecem também no Atlas, na Torre sem Fim, no Ninho e na Batalha da Magia, não só nas Expedições. O ganho de Meias e Presentes por hora é o mesmo em qualquer mapa. Ver": {
+   "zh": "聖誕怪物群與邪惡老公公現在也會出現在地圖集、無限塔、巢穴與魔法之戰，不只在遠征。每小時獲得的聖誕襪與禮物在任何地圖都一樣。見"
+  },
+  "Christmas monster groups and Antonio now also show up in the Atlas, the Endless Tower, the Nest and the Battle of Magic, not only in Expeditions. Socks and Gifts per hour are the same on every map. See": {
+   "zh": "聖誕怪物群與邪惡老公公現在也會出現在地圖集、無限塔、巢穴與魔法之戰，不只在遠征。每小時獲得的聖誕襪與禮物在任何地圖都一樣。見"
+  },
+  "O Ifrit do Vulcão de Thor agora solta um Mapa do Atlas 4 níveis abaixo do Mapa mais alto que a sua conta já venceu, até o Nv 8 (antes era sempre Nv 1). Quem venceu o Mapa 10 recebe um Nv 6. Vale para personagem Base 99. Ver": {
+   "zh": "托爾火山的伊夫利特現在會掉落比你帳號打贏過的最高地圖低 4 級的地圖集地圖，最高 Lv 8（以前永遠是 Lv 1）。打贏地圖 10 的人會拿到 Lv 6。適用於 Base 99 角色。見"
+  },
+  "Ifrit in Thor's Volcano now drops an Atlas Map 4 levels below the highest Map your account has beaten, up to Lv 8 (it used to be always Lv 1). If you have beaten Map 10, you get a Lv 6 one. For Base 99 characters. See": {
+   "zh": "托爾火山的伊夫利特現在會掉落比你帳號打贏過的最高地圖低 4 級的地圖集地圖，最高 Lv 8（以前永遠是 Lv 1）。打贏地圖 10 的人會拿到 Lv 6。適用於 Base 99 角色。見"
+  },
+  "A Valquíria Randgris agora é o chefe de cerca de 1 em cada 8 pontos do Atlas, o dobro de antes, e com ela vem a chance da Asa do Arcanjo. Alguns pontos do seu Atlas trocaram de chefe. Ver": {
+   "zh": "女武神巴基力蘭特克力斯現在是地圖集約每 8 個節點中 1 個的首領，是以前的兩倍，跟著她來的還有大天使之翼的掉落機會。你的地圖集有些節點換了首領。見"
+  },
+  "Valkyrie Randgris is now the boss of about 1 in 8 Atlas nodes, twice as many as before, and with her comes the chance of the Archangel Wing. Some nodes of your Atlas have a new boss. See": {
+   "zh": "女武神巴基力蘭特克力斯現在是地圖集約每 8 個節點中 1 個的首領，是以前的兩倍，跟著她來的還有大天使之翼的掉落機會。你的地圖集有些節點換了首領。見"
+  },
+  "põe a sua na lista com o nome do seu personagem. As builds publicadas pelo jogo agora também mostram os itens de quem criou.": {
+   "zh": "把你的構築放上清單，並顯示你的角色名稱。從遊戲發布的構築現在也會顯示作者的裝備。"
+  },
+  "puts yours on the list with your character's name. Builds published from the game now show their author's items too.": {
+   "zh": "把你的構築放上清單，並顯示你的角色名稱。從遊戲發布的構築現在也會顯示作者的裝備。"
+  },
+  "Com a praça cheia, Prontera usa menos da metade da memória de antes, o que deve evitar boa parte das vezes em que o jogo fechava sozinho no iPhone. A escolha do personagem abre na hora, a primeira entrada no 4G ficou cerca de um terço mais rápida e, quando sai versão nova, o celular baixa só o que mudou. Na": {
+   "zh": "廣場人滿時，普隆德拉用的記憶體不到以前的一半，應該能避免大部分 iPhone 上遊戲自己關閉的情況。角色選擇立刻開啟，4G 首次進入快了約三分之一，出新版時手機只下載有變的部分。在"
+  },
+  "With a full plaza, Prontera uses less than half the memory it used to, which should prevent many of the times the game closed by itself on iPhone. Character selection opens right away, the first entry on 4G is about a third faster and, when a new version comes out, your phone downloads only what changed. In the": {
+   "zh": "廣場人滿時，普隆德拉用的記憶體不到以前的一半，應該能避免大部分 iPhone 上遊戲自己關閉的情況。角色選擇立刻開啟，4G 首次進入快了約三分之一，出新版時手機只下載有變的部分。在"
+  },
+  "prévia: só você vê antes do dia": {
+   "zh": "預覽：當天之前只有你看得到"
+  },
+  "modo de teste": {
+   "zh": "測試模式"
+  },
+  "Com o Presente do Pioneiro junto.": {
+   "zh": "附先驅者禮物。"
   }
  },
  "collected": {
@@ -155180,13 +155291,13 @@
    "zh": "史詩寵物（磁鐵）： "
   },
   "{0} × 1% no zeny que o monstro solta": {
-   "zh": "{0} × 怪物掉落 zeny 的 1%"
+   "zh": "{0} × 怪物掉落 Zeny 的 1%"
   },
   "× 1% no zeny que o monstro solta": {
    "zh": "× 怪物掉落 zeny 的 1%"
   },
   "{0} no zeny que você pega": {
-   "zh": "{0} 於你撿到的 zeny"
+   "zh": "{0} 於你撿到的 Zeny"
   },
   "no zeny que você pega": {
    "zh": "於你撿到的 zeny"
@@ -155795,7 +155906,7 @@
    "zh": "已販售給 NPC："
   },
   "{0} (zeny do personagem).": {
-   "zh": "{0}（角色的 zeny）。"
+   "zh": "{0}（角色的 Zeny）。"
   },
   "(zeny do personagem).": {
    "zh": "（角色的 zeny）。"
@@ -156995,7 +157106,7 @@
    "zh": "帶來了"
   },
   "{0} zeny!": {
-   "zh": "{0} zeny！"
+   "zh": "{0} Zeny！"
   },
   "zeny!": {
    "zh": "zeny！"
@@ -157007,7 +157118,7 @@
    "zh": "已休息完畢回來了：+"
   },
   "{0} zeny no Banco": {
-   "zh": "{0} zeny 在銀行裡"
+   "zh": "{0} Zeny 在銀行裡"
   },
   "zeny no Banco": {
    "zh": "zeny 在銀行裡"
@@ -158387,10 +158498,10 @@
    "zh": "× {0} + 每對局等級 {1}"
   },
   "{0} × {1} no zeny que o monstro solta": {
-   "zh": "{0} × 怪物掉落 zeny 的 {1}"
+   "zh": "{0} × 怪物掉落 Zeny 的 {1}"
   },
   "× {0} no zeny que o monstro solta": {
-   "zh": "× 怪物掉落 zeny 的 {0}"
+   "zh": "× 怪物掉落 Zeny 的 {0}"
   },
   "{0}%, teto": {
    "zh": "{0}%，上限"
