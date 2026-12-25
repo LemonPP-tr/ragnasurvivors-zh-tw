@@ -4153,13 +4153,18 @@
   // 格子 canvas 無怪物 id；用遊戲自己的 sprite 圖集把題目池 14 隻
   // 以相同公式畫參考圖做像素比對，認出才標英文名。只標名字，
   // 絕不自動點擊/作答；認不出不標、不猜。
+  // round145:標籤改中文在上、英文在下(全大寫加括號),中文用字典
+  // twRO 名;題目「點那隻 綠棉蟲」與選項同語言,不必再對照英文。
   const AB_POOL = [
-    ['poring', 'Poring'], ['lunatic', 'Lunatic'], ['fabre', 'Fabre'],
-    ['rocker', 'Rocker'], ['drops', 'Drops'], ['poporing', 'Poporing'],
-    ['spore', 'Spore'], ['hornet', 'Hornet'], ['smokie', 'Smokie'],
-    ['yoyo', 'Yoyo'], ['creamy', 'Creamy'], ['mandragora', 'Mandragora'],
-    ['skeleton', 'Skeleton'], ['zombie', 'Zombie'],
+    ['poring', 'Poring', '波利'], ['lunatic', 'Lunatic', '瘋兔'],
+    ['fabre', 'Fabre', '綠棉蟲'], ['rocker', 'Rocker', '搖滾蝗蟲'],
+    ['drops', 'Drops', '土波利'], ['poporing', 'Poporing', '波波利'],
+    ['spore', 'Spore', '魔菇'], ['hornet', 'Hornet', '蜂兵'],
+    ['smokie', 'Smokie', '狸貓'], ['yoyo', 'Yoyo', '溜溜猴'],
+    ['creamy', 'Creamy', '克瑞米'], ['mandragora', 'Mandragora', '曼陀蘿魔花'],
+    ['skeleton', 'Skeleton', '邪骸戰士'], ['zombie', 'Zombie', '腐屍'],
   ];
+  const AB_ZH = Object.fromEntries(AB_POOL.map(([, en, zh]) => [en, zh]));
   let abAtlasPromise = null;
   const abRefCache = new Map(); // size -> [{name, data}]
   function abLoadAtlas() {
@@ -4236,26 +4241,31 @@
   function abLabel(btn, name, idx) {
     if (btn.querySelector('[data-zh-tw-ab-label]')) return;
     const cellW = btn.clientWidth || 110;
-    // 字體明顯：粗體盡量大，量測後縮到不超過格子寬度
-    let fs = 22;
+    // round145:兩行標籤「中文\n(ENGLISH)」,字體為舊版 80%
+    // (22px→約18px),長名量測後再縮到不超過格子寬度。
+    const zh = AB_ZH[name] || name;
+    const enLine = '(' + name.toUpperCase() + ')';
+    let fs = 18;
     const meas = document.createElement('canvas').getContext('2d');
     const fits = (px) => {
       meas.font = '900 ' + px + 'px Nunito, Arial, sans-serif';
-      return meas.measureText(name).width + 14 <= cellW;
+      return Math.max(meas.measureText(zh).width,
+        meas.measureText(enLine).width) + 14 <= cellW;
     };
-    while (fs > 13 && !fits(fs)) fs -= 1;
+    while (fs > 11 && !fits(fs)) fs -= 1;
     const lab = document.createElement('span');
     lab.setAttribute('data-zh-tw-ui', '1');
     lab.setAttribute('data-zh-tw-ab-label', name);
-    lab.textContent = name;
+    lab.textContent = zh + '\n' + enLine;
     const firstRow = idx < 3;
     lab.style.cssText =
       'position:absolute;left:50%;transform:translateX(-50%);' +
-      (firstRow ? 'top:-15px;' : 'bottom:-15px;') +
-      'z-index:5;pointer-events:none;white-space:nowrap;' +
+      // 第一排貼格子內側上緣往下長,不往上溢出擋確認區;第二排在格子下方
+      (firstRow ? 'top:4px;' : 'bottom:-15px;') +
+      'z-index:5;pointer-events:none;white-space:pre;text-align:center;' +
       'font:900 ' + fs + 'px Nunito, Arial, sans-serif;line-height:1.15;' +
       'color:#fff;background:rgba(90,40,160,.92);border:2px solid #fff;' +
-      'border-radius:999px;padding:1px 8px;box-shadow:0 1px 4px rgba(0,0,0,.45);' +
+      'border-radius:12px;padding:1px 8px;box-shadow:0 1px 4px rgba(0,0,0,.45);' +
       'text-shadow:0 1px 2px rgba(0,0,0,.6)';
     if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
     btn.style.overflow = 'visible';
@@ -4301,7 +4311,9 @@
   // === antibot 標籤結束 ===
 
   // === 冒險家背包保留清單（round90）===
-  // 第1格★已保留不碰；第2~7格每格搜尋指定一種當前關卡掉落物，
+  // 第1格★已保留不碰；第2格起每格搜尋指定一種當前關卡掉落物，
+  // 指定格數 = 當下容量-1（round145 動態格數：容量9→第2~9格8個
+  // 選項，背包石/斗篷加格後自動跟著長；讀不到容量退回舊6格）。
   // 每關一份清單存 localStorage zhTwBagReserve。遊戲選取狀態 ve 在
   // atlas 模組內部、視窗關閉時列表不渲染，無法背景即時改 ve；
   // 校正點：背包視窗開啟時 + 結算畫面（commit 前），最終帶出結果
@@ -4318,9 +4330,16 @@
   function brSave() {
     try { localStorage.setItem('zhTwBagReserve', JSON.stringify(brState)); } catch (e) {}
   }
-  function brReserve(mapId) {
+  // 指定格數：容量-1(★保存格排除)。容量讀不到/異常退回舊版6格。
+  function brSlots(capacity) {
+    const cap = Number(capacity);
+    return Number.isFinite(cap) && cap >= 2 ? cap - 1 : 6;
+  }
+  function brReserve(mapId, slots) {
     const r = (mapId && brState.maps[mapId]) || [];
-    return Array.from({ length: 6 }, (_, i) => r[i] || null);
+    // 未指定格數時保留存檔全部指定(至少舊版6格),匯出/校正不截斷
+    const len = slots ? Math.max(1, slots) : Math.max(6, r.length);
+    return Array.from({ length: len }, (_, i) => r[i] || null);
   }
   // 純函式校正規劃：回傳要點的 key 清單（先移出、再選入）
   // opts.settlement:勝利/放棄結算畫面。★已保留不限制任何選取
@@ -4443,9 +4462,10 @@
     }).slice(0, 8);
   }
   // 匯出/匯入 TXT（round112）：每行一關，格式
-  // 關卡|道具|道具|道具|道具|道具|道具（6 個道具對應第2~7格，空位留空）
+  // 關卡|道具|道具|…（道具數=指定格數對應第2格起，空位留空；
+  // round145 匯出跟著容量變長，匯入舊6格格式仍可）
   function brExportLine(map, reserve, data) {
-    const names = Array.from({ length: 6 }, (_, i) => {
+    const names = Array.from({ length: Math.max(6, reserve.length) }, (_, i) => {
       const e = reserve[i];
       if (!e) return '';
       const id = typeof e === 'object' ? e.id : e;
@@ -4474,7 +4494,7 @@
       const map = brFindMapByName(parts[0]);
       if (!map) { errors.push('未知關卡：' + parts[0].trim()); continue; }
       const pool = brPool(data, map);
-      const reserve = Array.from({ length: 6 }, (_, i) => {
+      const reserve = Array.from({ length: Math.max(6, parts.length - 1) }, (_, i) => {
         const name = (parts[i + 1] || '').trim();
         if (!name) return null;
         let hit = brMatchPoolItem(pool, name);
@@ -4691,6 +4711,9 @@
     const body = settlement ? null : document.getElementById('bag-body');
     let box = panel.querySelector('[data-zh-tw-br]');
     const map = brCurrentMap();
+    // round145:指定格數依當下容量(局內/結算同一套讀法);容量中途
+    // 變大(斗篷/背包石)時格數不同就重建,按鈕跟著長出來。
+    const slots = brSlots(brCapacity(bag));
     if (box) {
       // 已建：關卡變了重建；loot載入失敗導致沒搜尋框也要重建重試
       // round132:只算搜尋框(type=text);匯入的 file input 也在 box 內,
@@ -4698,19 +4721,21 @@
       const noInputs = map && !box.querySelector('input[type="text"]:not([disabled])') &&
         !box.dataset.brLoading;
       const noIo = !box.querySelector('[data-zh-tw-br-io]');
-      if ((map && box.getAttribute('data-zh-tw-br') !== map[0]) || noInputs || noIo) {
+      const slotsChanged = Number(box.dataset.brSlots || 6) !== slots;
+      if ((map && box.getAttribute('data-zh-tw-br') !== map[0]) || noInputs || noIo || slotsChanged) {
         box.remove(); box = null;
       } else return;
     }
     box = document.createElement('div');
     box.setAttribute('data-zh-tw-ui', '1');
     box.setAttribute('data-zh-tw-br', map ? map[0] : '');
+    box.dataset.brSlots = String(slots);
     box.style.cssText = 'padding:8px 12px 0;font-size:13px';
     const head = document.createElement('div');
     head.setAttribute('data-zh-tw-ui', '1');
     head.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:bold;color:#5b3a8e;margin-bottom:6px';
     const title = document.createElement('span');
-    title.textContent = '保留清單 第2~7格指定，★格不動';
+    title.textContent = '保留清單 第2~' + (slots + 1) + '格指定，★格不動';
     const sel = document.createElement('select');
     sel.setAttribute('data-zh-tw-ui', '1');
     sel.style.cssText = 'font-size:13px;padding:3px 6px;border:1px solid #b79ced;border-radius:6px;background:#fff;color:#5b3a8e';
@@ -4749,7 +4774,8 @@
       box.appendChild(note);
     }
     const grid = document.createElement('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:6px';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(' +
+      Math.min(slots, 6) + ',1fr);gap:6px';
     box.appendChild(grid);
     // 匯出/匯入列同步建立（round118）：舊版放在 loot 非同步回呼內，
     // 快取舊 runtime 先建的 box 或重渲染洗掉後永遠補不回來，實機沒按鈕。
@@ -4856,13 +4882,13 @@
     } else if (body && body.parentNode === panel) panel.insertBefore(box, body);
     else panel.appendChild(box);
     if (!map) {
-      // round132:判不到關卡搜尋格不消失——6格照常顯示但停用,
+      // round132:判不到關卡搜尋格不消失——搜尋格照常顯示但停用,
       // 上方選了關卡就重建啟用;舊版只剩一行提示,看起來像壞掉。
       const hint = document.createElement('div');
       hint.textContent = '判不到目前關卡，請先在上方選擇關卡，再指定每格要保留的道具。';
       hint.style.cssText = 'color:#7a5aa8;padding:2px 0 6px;grid-column:1/-1';
       grid.appendChild(hint);
-      for (let idx = 0; idx < 6; idx++) {
+      for (let idx = 0; idx < slots; idx++) {
         const input = document.createElement('input');
         input.type = 'text';
         input.disabled = true;
@@ -4879,7 +4905,7 @@
       delete box.dataset.brLoading;
       if (!data || !box.isConnected) return;
       const pool = brPool(data, map);
-      const reserve = brReserve(map[0]);
+      const reserve = brReserve(map[0], slots);
       reserve.forEach((id, idx) => {
         const cell = document.createElement('div');
         cell.style.cssText = 'position:relative';
@@ -4907,7 +4933,7 @@
             opt.textContent = hit.zh;
             opt.style.cssText = 'display:block;width:100%;text-align:left;font-size:13px;padding:5px 8px;background:none;border:none;cursor:pointer';
             opt.addEventListener('click', () => {
-              const r = brReserve(map[0]);
+              const r = brReserve(map[0], slots);
               r[idx] = { id: hit.id, zh: hit.zh, en: hit.en, pt: hit.pt };
               brState.maps[map[0]] = r;
               brSave();
@@ -4919,7 +4945,7 @@
             list.appendChild(opt);
           }
           if (!input.value.trim()) {
-            const r = brReserve(map[0]);
+            const r = brReserve(map[0], slots);
             r[idx] = null;
             brState.maps[map[0]] = r;
             brSave();
@@ -5049,7 +5075,7 @@
     }
     if (!brResEl || !brResEl.isConnected) brResEl = document.getElementById('res-bag');
     if (brResEl && !brResEl.closest('.hidden')) {
-      brBuildUi(brResEl, { settlement: true }); // 結算也顯示6格+匯出匯入(round114)
+      brBuildUi(brResEl, { settlement: true }); // 結算也顯示指定格+匯出匯入(round114)
       // 死亡結算遊戲鎖定只帶出1件,點選校正無效,跳過不做無效點擊(round121)
       if (brIsDeathSettlement(brResEl)) return;
       // 結算畫面只在出現時校正一次：舊版每 500ms 重校正，使用者
@@ -5070,7 +5096,7 @@
     brResCorrectedEl = null; // 結算關閉,下一場重新校正一次
     brMaybeAuto(now); // 局內背包關著:節流自動開→校正→關
   }
-  window.__zhTwBagReserve = { plan: brPlan, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto, exportLine: brExportLine, parseTxt: brParseReserveTxt, isDeath: brIsDeathSettlement, detect: () => { const m = brCurrentMap(); return m ? m[0] : null; } };
+  window.__zhTwBagReserve = { plan: brPlan, slots: brSlots, reserve: brReserve, search: brSearch, state: () => brState, maps: BR_MAPS, maybeAuto: brMaybeAuto, exportLine: brExportLine, parseTxt: brParseReserveTxt, isDeath: brIsDeathSettlement, detect: () => { const m = brCurrentMap(); return m ? m[0] : null; } };
   // === 背包保留清單結束 ===
 
   function startDom() {

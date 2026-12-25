@@ -3,7 +3,7 @@
 // @namespace    https://github.com/LemonPP-tr/ragnasurvivors-zh-tw
 // @downloadURL  https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
 // @updateURL    https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/ragnasurvivors-zh-tw.user.js
-// @version      1.3.8
+// @version      1.3.81
 // @description  Ragna Survivors（RO 同人遊戲）繁體中文翻譯（載入器：字典與 runtime 從 GitHub 抓取，更新翻譯不用重裝；字典沒翻到的字串收集進未翻譯清單）
 // @author       米米
 // @match        https://ragnasurvivors.online/*
@@ -57,14 +57,18 @@
       }
     } catch (e) { /* 改寫失敗仍靠下方 localStorage 與 runtime 畫面替換 */ }
     try { localStorage.setItem('ragna-survivors:lang', 'en'); } catch (e) { /* 忽略 */ }
-    // 載入 watchdog 降級層級（同分頁 session 內）：full=本體+i18n、i18n=只攔語言檔、none=不攔
-    let hookLevel = 'full';
-    try { hookLevel = sessionStorage.getItem('zhTwHookLevel') || 'full'; } catch (e) { /* 忽略 */ }
+    // 載入 watchdog 降級層級（同分頁 session 內）：i18n=只攔翻譯主要文本
+    // 4 來源（en/data/ui 語言檔 + items.json）、none=不攔。
+    // round145 使用者決定：本體 9 檔（main/atlas/atlaswin/charsheet/
+    // account/chars/tabgate/uidialog/index）不再源頭攔截，硬編文字
+    // 交給 runtime 畫面替換；舊 session 的 full 值一律視同 i18n。
+    let hookLevel = 'i18n';
+    try { hookLevel = sessionStorage.getItem('zhTwHookLevel') === 'none' ? 'none' : 'i18n'; } catch (e) { /* 忽略 */ }
     window.__zhTwHookLevel = hookLevel;
     if (hookLevel === 'none') { window.__i18nHook = 'fallback'; window.__bodyHook = 'fallback'; return; }
     // 注入太晚（Firefox Tampermonkey 常見）：模組 script 已在 DOM 代表載入
     // 已開始，import map 插了也會被瀏覽器拒絕；直接退回畫面替換，
-    // 不要先同步抓 i18n＋9 檔本體 JS 白白卡住載入
+    // 不要先同步抓 i18n 白白卡住載入
     if (document.querySelector('script[type=module][src]')) {
       window.__i18nHook = 'fallback'; window.__bodyHook = 'fallback';
       console.warn('[Ragna 繁中] import map 攔截失敗，退回畫面替換：注入太晚，模組已載入');
@@ -292,17 +296,20 @@
     } else {
       console.warn('[Ragna 繁中] patch2 未命中，道具維持 runtime 攔截');
     }
-    // round135 使用者 1.3.7.32A 全部勾選重新整理正常,刪除懶人
-    // 模式 JS 勾選,9 個本體(main/atlas/atlaswin/charsheet/account/
-    // chars/tabgate/uidialog/index)預設全 patch 保持。舊勾選鍵清除
-    // 不再讀取。i18n/道具檔攔截照常運作。
+    // round145 使用者決定:只攔截翻譯主要文本 4 來源——en(英文語言
+    // 檔)、data(data_en 遊戲資料語言檔)、ui(ui_en 介面語言檔)由
+    // 上方 patch1 applySafe 涵蓋,items.json(道具資料檔)由 patch2
+    // 涵蓋;本體 9 檔(main/atlas/atlaswin/charsheet/account/chars/
+    // tabgate/uidialog/index)不攔截,patchOn 空集合停用本體 patch,
+    // 硬編文字交給 runtime 畫面替換。舊勾選鍵與本體檔名快取清除。
     const BODY_NAMES = ['main', 'atlas', 'atlaswin', 'charsheet', 'account', 'chars', 'tabgate', 'uidialog', 'index'];
     const patchOff = new Set();
-    const patchOn = new Set(BODY_NAMES);
+    const patchOn = new Set();
     try {
       localStorage.removeItem('zhTwPatchOn');
       localStorage.removeItem('zhTwPatchOff');
       localStorage.removeItem('zhTwPatchCharsheet');
+      localStorage.removeItem('zhTwBodyPaths');
     } catch (e) { /* 忽略 */ }
     window.__zhTwPatchOff = [...patchOff];
     window.__zhTwPatchOn = [...patchOn];
@@ -320,7 +327,7 @@
     // 直接代入譯文；沒有就包 window.__zh.t，字典到齊後函式執行時翻），再以
     // import map 導向 patch 版。任一檔失敗只跳過該檔，遊戲照常載入原版。
     let syncDict = {};
-    // round135:本體預設全 patch,syncDict 需要才解析快取字典。
+    // round145:本體不 patch(patchOn 空集合),syncDict 不解析快取字典。
     try {
       if (patchOn.size && cacheObj && cacheObj.dictText) syncDict = JSON.parse(cacheObj.dictText) || {};
     } catch (e) { syncDict = {}; }
@@ -548,7 +555,8 @@
       parts.push(src.slice(segStart));
       return { code: parts.join(''), wrapped, substituted };
     }
-    // round135:9 個本體預設全 patch。檔名探索:快取 zhTwBodyPaths
+    // round145:本體不 patch,以下探索/patch 區塊因 patchOn 空集合
+    // 永不執行(保留程式碼供日後需要時重開)。檔名探索:快取 zhTwBodyPaths
     // 命中直接用;未命中抓首頁+index,atlaswin 只出現在 atlas 的
     // mapDeps,找不到再抓 atlas 補探索。任一檔失敗只跳過該檔。
     try { localStorage.removeItem('zhTwAtlasPath'); } catch (e) { /* 忽略 */ }
@@ -602,7 +610,7 @@
       } catch (e) { console.warn('[Ragna 繁中] 本體攔截探索失敗', e && e.message); }
     }
     window.__bodyHook = patched.length ? patched.join(',') : 'off';
-    if (!Object.keys(imports).length) throw new Error('i18n 與本體攔截皆失敗');
+    if (!Object.keys(imports).length) throw new Error('i18n 語言檔攔截失敗');
     if (document.querySelector('script[type=module][src]')) throw new Error('注入太晚，模組已載入');
     const map = document.createElement('script');
     map.type = 'importmap';
@@ -619,10 +627,10 @@
   // 畫面，連續無進度就降級為不攔截重載一次，保證遊戲進得去；
   // 翻譯退回畫面替換。載入成功就清降級狀態。
   (function loadingWatchdog() {
-    const level = window.__zhTwHookLevel || 'full';
+    const level = window.__zhTwHookLevel || 'i18n';
     if (level === 'none') return;
-    // round109:舊版等 45 秒、full->i18n->none 降兩次重載,但本體 patch
-    // 已預設全關,full 與 i18n 實際相同,等於卡 90 秒才降到不攔截。
+    // round109:舊版等 45 秒、full->i18n->none 降兩次重載;round145
+    // 本體不攔截,只剩 i18n 一層,卡住直接降到不攔截。
     // 改為進度感知:載入畫面文字/進度有變化就重置計時(慢網路不誤殺),
     // 連續 15 秒毫無進度才直接降到 none 重載一次,保證進得去原版。
     let lastSig = null, lastChange = Date.now();
