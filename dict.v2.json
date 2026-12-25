@@ -76885,6 +76885,24 @@
   },
   "A equipe do Ragna Survivors advertiu a sua conta em {date}.\n\nMotivo: {reason}": {
    "zh": "Ragna Survivors 團隊在 {date} 警告了你的帳號。\n\n原因：{reason}"
+  },
+  "Uma vez por dia em 每個 角色, a partir do nível {0}. No fundo do Ninho espera o 骸骨迪塔勒泰晤勒斯, que pode soltar uma das {1} armas únicas.": {
+   "zh": "每個角色每天一次，{0} 級起。巢穴深處等著骸骨迪塔勒泰晤勒斯，牠可能掉落 {1} 把獨特武器之一。"
+  },
+  "Entradas hoje deste 角色: {0} 共 {1}. A entrada 帳號 assim que 你 entra.": {
+   "zh": "這個角色今天的入場次數：{0} / {1}。一進去就算一次。"
+  },
+  "Entries today for this 角色: {0} of {1}. The entry counts as 即將推出 as you go in.": {
+   "zh": "這個角色今天的入場次數：{0} / {1}。一進去就算一次。"
+  },
+  "Once a day per 角色, from 等級 {0}. 有 {1} 幕 (火, 冰, 風 and 地): 該 horde comes in through the 大門, the 裁判 在塔上施放 地板上的法術 and 每個 act's champion steps into the arena. 在 end, 潘利爾從皇家包廂躍出. Run 來自 red floor: it fills up and strikes.": {
+   "zh": "每個角色每天一次，{0} 級起。共 {1} 幕（火、冰、風、地）：怪群從大門湧入，塔上的裁判對地板施法，每幕的冠軍會走進競技場。最後潘利爾從皇家包廂躍出。躲開紅色地板，它填滿就會打下來。"
+  },
+  "每 run 給予 the 戰鬥寶箱 在 倉庫. On a win, by 排名: 塔鑰匙, 記憶蠟燭, a 記憶石 與 披肩機率 (2% at C up to 5% at S). Without a win, 1 根回憶蠟燭 per act won. 排名 S: win by {0} taking at most {1} spells; A: by {2} and {3} spells; B: by {4}; 之後 that, C.": {
+   "zh": "每一局都會給倉庫裡的戰鬥寶箱。獲勝時依排名給：塔之鑰匙、回憶蠟燭、回憶石與披肩機率（C 級 2% 到 S 級 5%）。沒贏的話，每贏一幕給 1 根回憶蠟燭。排名 S：在 {0} 前獲勝且承受最多 {1} 個法術；A：在 {2} 前且 {3} 個法術；B：在 {4} 前；之後是 C。"
+  },
+  "帳號 對局: {0} of {1}. On run 數字 {2} the 魔法競技場披肩 is guaranteed (win or 敗場, 至少帶 the 1st act of fighting).": {
+   "zh": "帳號局數：{0} / {1}。第 {2} 局保證拿到魔法競技場披肩（贏或輸，至少打完第 1 幕）。"
   }
  },
  "collected": {

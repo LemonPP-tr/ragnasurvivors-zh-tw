@@ -507,6 +507,29 @@
 
   // 含動態數字的句型
   const PATTERNS = [
+    // ===== 腐化巢穴/魔法之戰進入對話框（main.js 範本先插值等級/次數
+    // 再查 ui_en，key 是 {0} 佔位符版，插值後整串對不到；本體 patch
+    // 只換字面片段，攔截時同樣半翻譯。改由 runtime 整段句型處理，
+    // 葡文/英文/半翻譯三版都命中，不靠攔截）=====
+    [/^(?:Uma vez por dia em (?:cada personagem|每個 ?角色), a partir do nível|Once a day per (?:character|角色), from (?:level|等級)) (\d+)[.。] (?:No fundo do Ninho espera o (?:Detardeurus Esquelético|骸骨迪塔勒泰晤勒斯|骷髏迪塔勒泰晤勒斯), que pode soltar uma das|At the bottom of the Nest waits the (?:Skeletal Detardeurus|骸骨迪塔勒泰晤勒斯|骷髏迪塔勒泰晤勒斯), which can drop one of the) (\d+) (?:armas únicas|unique weapons)[.。]$/,
+      '每個角色每天一次，$1 級起。巢穴深處等著骸骨迪塔勒泰晤勒斯，牠可能掉落 $2 把獨特武器之一。'],
+    [/^(?:Uma vez por dia em|Once a day per) .{0,40}?(?:nível|level|等級) (\d+)[.。] (?:São|There are|有) (\d+) (?:atos|acts|幕) \(.*(?:Fuja do chão vermelho: ele enche e cai|Run (?:from|來自) (?:the )?red floor: it fills up and strikes)[.。]$/,
+      '每個角色每天一次，$1 級起。共 $2 幕（火、冰、風、地）：怪群從大門湧入，塔上的裁判對地板施法，每幕的冠軍會走進競技場。最後潘利爾從皇家包廂躍出。躲開紅色地板，它填滿就會打下來。'],
+    [/^(?:Toda ida dá o Baú da Batalha no Armazém|Every run gives the Battle Chest in the Storage|每 run 給予 the 戰鬥寶箱 在 倉庫)[.。].*(?:Rank S|排名 S)[:：] (?:vencer até|win by) (\d+:\d{2}) (?:levando até|taking at most) (\d+) (?:feitiços|spells); A: (?:até|by) (\d+:\d{2}) (?:e|and) (\d+) (?:feitiços|spells); B: (?:até|by) (\d+:\d{2}); (?:depois|after that|之後 that), C[.。]$/,
+      '每一局都會給倉庫裡的戰鬥寶箱。獲勝時依排名給：塔之鑰匙、回憶蠟燭、回憶石與披肩機率（C 級 2% 到 S 級 5%）。沒贏的話，每贏一幕給 1 根回憶蠟燭。排名 S：在 $1 前獲勝且承受最多 $2 個法術；A：在 $3 前且 $4 個法術；B：在 $5 前；之後是 C。'],
+    [/^(?:Idas da conta|Account runs|帳號 (?:對局|局數|前往次數))[:：] (\d+) (?:de|of|共|\/) (\d+)[.。] (?:Na|On run(?: number| 數字)?|第) ?(\d+)(?:ª ida| 局)?.*(?:sai garantida|is guaranteed|保證拿到).*$/,
+      '帳號局數：$1 / $2。第 $3 局保證拿到魔法競技場披肩（贏或輸，至少打完第 1 幕）。'],
+    [/^(?:Você já tem a|You already have the|你已經有) (?:Capa da Arena da Magia|Arena of Magic Cape|魔法競技場(?:披肩|斗篷|披風))[.。]$/,
+      '你已經有魔法競技場披肩了。'],
+    [/^(?:Entradas hoje deste (?:personagem|角色)|Entries today for this (?:character|角色))[:：] (\d+) (?:de|of|共|\/) (\d+)[.。] (?:A entrada (?:conta|帳號) assim que (?:você|你) entra|The entry (?:counts as 即將推出 as|counts as soon as|帳號 assim que) (?:you go in|你 entra|你進去))[.。]$/,
+      '這個角色今天的入場次數：$1 / $2。一進去就算一次。'],
+    [/^(?:Você precisa do nível de base|You need base level|你需要 Base 等級) (\d+) \((?:está no|you're at|目前|你目前) (\d+)\)[.。]$/,
+      '你需要 Base 等級 $1（目前 $2）。'],
+    [/^(?:Este personagem já (entrou|lutou) hoje|This character already (entered|fought) today|這個角色今天已經(?:進去過了|打過了))[.。] (?:A próxima entrada dele abre às|Its next entry opens at|Their next entry opens at|下次入場在) (\d+:\d{2})(?: 開放| 開啟)?[.。] (?:Seus outros personagens têm a entrada deles|Your other characters have their own entr(?:y|ies)|你的其他角色有各自的入場次數)[.。]$/,
+      (m, pt, en, t) => '這個角色今天已經' + ((pt === 'lutou' || en === 'fought') ? '打過了' : '進去過了')
+        + '。下次入場在 ' + t + ' 開放。你的其他角色有各自的入場次數。'],
+    [/^(?:Fechad[oa] para os jogadores: só você \(ADM\) entra enquanto (?:a arena|a instância) é montada|Closed to players: only you \((?:ADM|admin)\) can enter while the (?:arena is being built|instance is being built))[.。]$/,
+      '不對玩家開放：架設期間只有你（ADM）能進。'],
     // ===== round131：清單 __25 源頭整類（精煉活動/PvP/二轉/續玩/葉子）=====
     // PvP 排隊公告（伺服器組裝；聊天渲染剝前綴，本體無前綴也要命中；人數動態單複數）
     [/^(\[PvP\] |⚔ (?:Arena PvP|PvP Arena)[:：] )?([\d.,]+) (?:jogador(?:es)? (?:está|estão)|players? (?:is|are)) (?:na fila esperando rival|in the queue waiting for a rival)[!！] (?:Fale com a Valquíria da Arena em Prontera|Talk to the Arena Valkyrie in Prontera) \((?:nível|level) (\d+)\+\)[.。]$/,
@@ -1966,16 +1989,18 @@
     }
     const prefixZh = longPrefixZh(trimmed);
     if (prefixZh) return text.replace(trimmed, () => prefixZh);
-    // join 組裝（多行/· 分隔）：逐段整串比對再組回，避免行內組裝句半翻譯
+    // join 組裝（多行/· 分隔）：逐段整串比對再組回，避免行內組裝句半翻譯。
+    // 多段落對話框以 \n\n 分段，空行不可讓拆分失敗（舊版 every 非空
+    // 檢查讓整串退回子字串片段替換，變半翻譯）；保留分隔符原樣組回。
     if ((trimmed.includes('\n') || trimmed.includes(' · ')) && captureDepth < 3) {
-      const sep = trimmed.includes('\n') ? '\n' : ' · ';
-      const parts = trimmed.split(sep);
-      if (parts.length > 1 && parts.every((x) => x.trim())) {
+      const sepRe = trimmed.includes('\n') ? /(\n+)/ : /( · )/;
+      const parts = trimmed.split(sepRe);
+      if (parts.length > 1 && parts.some((x) => x.trim())) {
         captureDepth++;
         try {
-          const doneParts = parts.map((x) => translate(x));
+          const doneParts = parts.map((x) => (x.trim() ? translate(x) : x));
           if (doneParts.some((x, i) => x !== parts[i])) {
-            return finishPattern(doneParts.join(sep));
+            return finishPattern(doneParts.join(''));
           }
         } finally { captureDepth--; }
       }
