@@ -3549,7 +3549,8 @@
   function amCaptureNow() {
     const canvas = amGameCanvas();
     if (!canvas || !amOffCtx) { am.canvasOk = false; return null; }
-    const scale = Math.min(1, 1280 / canvas.width);
+    // 閃躲關閉時只剩保持距離在用擷取：解析度降到 854 省幀數（2026-12-26 用戶選降頻方案）
+    const scale = Math.min(1, (am.avoidRed ? 1280 : 854) / canvas.width);
     const w = Math.max(2, Math.round(canvas.width * scale));
     const h = Math.max(2, Math.round(canvas.height * scale));
     if (amOff.width !== w || amOff.height !== h) { amOff.width = w; amOff.height = h; }
@@ -3579,7 +3580,7 @@
     if (document.hidden) return;
     // 保持距離預設就在，擷取跟自動移動一起跑
     const now = Date.now();
-    if (now - amCaptureAt < 120) return;
+    if (now - amCaptureAt < (am.avoidRed ? 120 : 500)) return; // 閃躲關閉降頻 500ms
     amCaptureAt = now;
     if (amCaptureNow()) { amBlankStreak = 0; return; }
     amBlankStreak++;
@@ -3605,7 +3606,8 @@
   }
   function amCanvasImage() {
     const now = Date.now();
-    if (amCanvasCache && now - amCanvasCache.at < 250) return amCanvasCache;
+    if (amCanvasCache && now - amCanvasCache.at < (am.avoidRed ? 250 : 500)) return amCanvasCache;
+    if (!am.avoidRed && amCanvasCache && now - amCanvasCache.at < 1000) return amCanvasCache; // 閃躲關閉不直接擷取，等迴圈 500ms 節奏
     if (am.enabled) amStartCapture();
     return amCaptureNow() || (amCanvasCache && now - amCanvasCache.at < 1000 ? amCanvasCache : null);
   }
@@ -3725,7 +3727,7 @@
     if (am.barTarget && am.pos.x === am.barTarget.x && am.pos.y === am.barTarget.y) {
       am.barTarget = null; am.target = null; am.barScanAt = 0; am.kdScanAt = 0;
     }
-    if (!am.barTarget && Date.now() - am.kdScanAt >= 100) { // 保命為主：退避重判150ms，遊走不搶退避目標
+    if (!am.barTarget && Date.now() - am.kdScanAt >= (am.avoidRed ? 100 : 500)) { // 閃躲關閉時保持距離重判降頻 500ms 省幀數
       am.kdScanAt = Date.now();
       const kd = amScanKeepDist();
       if (kd) {
